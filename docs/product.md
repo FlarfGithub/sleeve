@@ -1,6 +1,6 @@
 # Sleeve — product and implementation scope
 
-The current Hackstage master plan (Laravel, Inertia, Vue 3, PostgreSQL, MinIO, FFmpeg) governs the build. The earlier Studio plan supplies product detail where compatible. Both apps share the artist identity and approved release; they have distinct workflows for artists and fans.
+The current Hackstage master plan (Laravel, Inertia, Vue 3, PostgreSQL, local storage, FFmpeg) governs the build. The earlier Studio plan supplies product detail where compatible. Both apps share the artist identity and approved release; they have distinct workflows for artists and fans.
 
 ## Product map
 
@@ -14,7 +14,7 @@ The current Hackstage master plan (Laravel, Inertia, Vue 3, PostgreSQL, MinIO, F
 ## Master-plan stack and shared domain
 
 - **Frontend:** Vue 3 + TypeScript + Tailwind, Vite, Inertia; WaveSurfer.js for audio and planned vue-konva for layered artwork/merch. A fixture-backed demo and Laravel API adapter use one shared contract. No server dependency for the standalone frontend.
-- **Backend:** Laravel + Inertia, PostgreSQL 17 with JSONB for structured creative data, MinIO/S3 for source media and exports, native FFmpeg/ffprobe and Laravel queue workers. SQLite is the local lightweight development and test fallback, with PostgreSQL the integration target. Docker Compose manages PostgreSQL and MinIO only.
+- **Backend:** Laravel + Inertia, PostgreSQL 17 with JSONB for structured creative data, local filesystem storage for source media and exports, native FFmpeg/ffprobe and Laravel queue workers. SQLite is the local lightweight development and test fallback, with PostgreSQL the integration target. Docker Compose manages PostgreSQL only.
 - **AI adapters:** text/hooks, audio transcription (e.g. Whisper), and mask-aware image editing. Provider credentials stay server-side; use local fixtures/cached results when offline. Protect source media and approved revisions; render candidates without replacing originals.
 - **Domain records:** `artists`, `releases`, `tracks`, `cover_designs`, `website_configs`, `merch_products`, `jackpot_videos`, `playlist_pitches`, `show_demands`, `events`, `ticket_tiers`, `tickets`. Extend with versioned release manifests, delivery histories, editable render timelines/jobs, attributed campaign events and reservation idempotency as features mature. `contracts/demo.json` is the current shared prototype fixture, not the complete production schema.
 - **Boundaries:** Studio owns release/media/campaign/site/merch workflows. Tickets owns event inventory, reservations and payouts. Artist and release identifiers, published assets, event availability and campaign attribution connect them. Private uploads, drafts, credentials and budgets must never leak into public routes. Keep validated public projections separate from private artist data as the API grows.
@@ -39,8 +39,8 @@ The master PDF defines confirmation against gross reserved revenue. The current 
 
 | Developer | Owns | Independent acceptance |
 | --- | --- | --- |
-| Frontend | `frontend/` | Four screens open in mock mode offline; use representative data, playable local sample media, loading/error states and a responsive fan journey. Build a static preview with no Laravel/PostgreSQL/MinIO dependency. |
-| Backend | `backend/`, `compose.yaml` | Validate API and persistence via HTTP/feature tests with no Vue build. Manage storage, media jobs, AI adapters, release revisions, attribution, event inventory and transactions. Integrate with PostgreSQL and MinIO; keep local test fallback. |
+| Frontend | `frontend/` | Four screens open in mock mode offline; use representative data, playable local sample media, loading/error states and a responsive fan journey. Build a static preview with no Laravel/PostgreSQL dependency. |
+| Backend | `backend/`, `compose.yaml` | Validate API and persistence via HTTP/feature tests with no Vue build. Manage storage, media jobs, AI adapters, release revisions, attribution, event inventory and transactions. Integrate with PostgreSQL and local filesystem storage; keep SQLite test fallback. |
 | Shared | `contracts/` | Agree field names, IDs, money semantics, status transitions and errors before implementing changes. Extend fixture, frontend adapter and backend tests together. Never silently change a field's meaning. |
 
 Integration checkpoint: approve both cover routes → publish demo release → show playable A/B clips → change an opening and export MP4 → follow a tagged link to the public Hub → request a city or reserve the final VIP place → verify attribution, capacity, fees, confirmed status and persistence after refresh. Test failed render recovery, repeated publish/reservation and concurrent checkout; frontend mock should match actual API behavior for completed features.

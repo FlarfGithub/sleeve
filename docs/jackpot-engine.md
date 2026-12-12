@@ -1,6 +1,6 @@
 # Jackpot Engine — engineering research and build plan
 
-Research snapshot: 12 December 2026. This is a proposed design for Sleeve, aligned with the master plan's Laravel + Inertia/Vue 3 + PostgreSQL 17 + MinIO + native FFmpeg stack. Provider capabilities and advertised USD prices were checked against first-party documentation; quality and remote latency require actual paid evaluation. No provider keys or unpublished artist files were used in this research.
+Research snapshot: 12 December 2026. This is a proposed design for Sleeve, aligned with the master plan's Laravel + Inertia/Vue 3 + PostgreSQL 17 + local filesystem storage + native FFmpeg stack. Provider capabilities and advertised USD prices were checked against first-party documentation; quality and remote latency require actual paid evaluation. No provider keys or unpublished artist files were used in this research.
 
 ## 1. Product and architecture
 
@@ -13,7 +13,7 @@ The recommended architecture is **AI-assisted editorial planning + deterministic
       → Speech timestamps + music cues + detected video shots
       → Gemini structured editorial suggestions
       → Validated recipes and versioned timeline
-      → Local FFmpeg worker → MinIO previews/MP4/captions
+      → Local FFmpeg worker → Local storage previews/MP4/captions
       → Vue editor / export → tagged Artist Hub link
       → Analytics and ticket attribution → evidence-based diagnosis
 
@@ -138,7 +138,7 @@ Keep repository structure. Add backend interfaces and jobs under backend/app/Ser
 | MusicCueService | Manual/optional beat and lyric timing, source mapping |
 | EditorialPlanner | Gemini schema call, validated semantic labels, recipe ranking and fallback |
 | TimelineCompiler | Typed deterministic recipe and variant generation; version/hash |
-| RenderVariant | FFmpeg command builder, progress, validation, MinIO publish |
+| RenderVariant | FFmpeg command builder, progress, validation, local storage publish |
 | CampaignAttribution | Unique redirect/link, append-only events, diagnostic denominators |
 | ReleasePublished listener | Schedule generation from approved revision, one idempotent batch per revision |
 
@@ -184,7 +184,7 @@ Posting handoff: export original licensed music clip, MP4, thumbnail, caption an
 
 | Hours | Backend (media/AI/API) | Frontend (Vue/UI) |
 | --- | --- | --- |
-| 0–2 | Agree timeline/job schema; validate FFmpeg and assets; PostgreSQL/MinIO setup | Fixture timeline and screens, media inputs, demo navigation |
+| 0–2 | Agree timeline/job schema; validate FFmpeg and assets; PostgreSQL/local storage setup | Fixture timeline and screens, media inputs, demo navigation |
 | 2–6 | Ingest, cues, scene detector, two deterministic recipes and local rendering | Waveform and shot selection, protected cover preview, publish and playable variant cards |
 | 6–10 | Groq adapter and Gemini schema planner; offline fallback; variant cache | Timeline opening/caption changes, mute, safe areas and job status |
 | 10–16 | Immutable approved release, real 1080p export, attributed links and job recovery | Edit-to-export walkthrough, Hub/site preview, variant-linked ticket flow |

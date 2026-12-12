@@ -7,7 +7,7 @@
 | `frontend/` | Frontend developer | Vue 3, TypeScript, Tailwind, WaveSurfer.js, Inertia adapter; four screens and standalone mock demo |
 | `backend/` | Backend developer | Laravel 13, API, database, storage, media jobs and business rules |
 | `contracts/` | Both | Shared fixture and agreed data shapes, starting with [`demo.json`](../contracts/demo.json) |
-| `compose.yaml`, `demo-assets/` | Backend / shared | PostgreSQL 17, MinIO and licensed local demo media |
+| `compose.yaml`, `demo-assets/` | Backend / shared | PostgreSQL 17 and licensed local demo media |
 
 Each developer clones the entire repository and installs only their own dependencies. Use separate feature branches, agree shared contract changes first and merge via the independent frontend/backend CI checks. The frontend mock and API use the same `Store` interface in `frontend/src/data.ts`.
 
@@ -63,7 +63,7 @@ curl -H 'Accept: application/json' --json '{"tierId":3,"sourceVideoId":1}' http:
 2. In `frontend/`, run `pnpm dev:api` or `SLEEVE_API=http://IP_LAPTOP_BACKEND:8000 pnpm dev:api`. Vite proxies `/api`; API failures remain visible.
 3. For the integrated Laravel + Inertia app run `pnpm build:inertia` in `frontend/` on the backend laptop, then open [localhost:8000](http://127.0.0.1:8000). Rebuild after frontend changes.
 
-For PostgreSQL 17 and MinIO, run `docker compose up -d` from the root. Configure `backend/.env` with these local development values, then run `php artisan migrate --seed` in `backend/`.
+For PostgreSQL 17, run `docker compose up -d` from the root. Configure `backend/.env` with these local development values, then run `php artisan migrate --seed` in `backend/`.
 
 ```dotenv
 DB_CONNECTION=pgsql
@@ -79,7 +79,7 @@ AWS_BUCKET=sleeve
 AWS_USE_PATH_STYLE_ENDPOINT=true
 ```
 
-Create bucket `sleeve` in the [MinIO console](http://127.0.0.1:9001) and set `FILESYSTEM_DISK=s3` for media integration. Compose pins an S3-compatible MinIO image; override via `MINIO_IMAGE` if needed. Run `php artisan queue:work` when testing media jobs. Keep AI credentials in local backend environment settings and out of Git. The planned canvas dependency `vue-konva` and actual FFmpeg/AI media job integration remain to be implemented.
+Media files are stored in `backend/storage/app/private/` with Laravel's local filesystem driver. Run `php artisan queue:work` when testing media jobs. Keep AI credentials in local backend environment settings and out of Git. The planned canvas dependency `vue-konva` and actual FFmpeg/AI media job integration remain to be implemented.
 
 
 ## Reset and limits
