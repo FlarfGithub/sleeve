@@ -1,3 +1,4 @@
+use App'sControllers'MerchController;
 <?php
 
 use App\Http\Controllers\Auth\SessionController;
@@ -121,6 +122,9 @@ Route::middleware(['auth', 'verified'])->group(function () use ($authPage) {
         Route::post('/shows/{id}/publish', [ShowController::class, 'publish'])->whereNumber('id')->middleware('throttle:10,10,show-publish:');
         Route::post('/shows/{id}/check', [ShowController::class, 'check'])->whereNumber('id')->middleware('throttle:120,1,show-check:');
         Route::post('/show-reservations/{token}', [ShowController::class, 'reserve'])->where('token', '[A-Za-z0-9]{32}')->middleware('throttle:10,1,show-reserve:');
+        Route::get('/merch', [\App\Http\Controllers\MerchController::class, 'index']);
+        Route::post('/merch', [\App\Http\Controllers\MerchController::class, 'create'])->middleware('throttle:10,10,merch-create:');
+        Route::get('/merch/{id}/{file}', [\App\Http\Controllers\MerchController::class, 'download'])->whereNumber('id')->where('file', 'mockup|print')->middleware('throttle:60,1,merch-download:');
         Route::get('/releases', [WorkspaceController::class, 'index']);
         Route::post('/releases', [WorkspaceController::class, 'create'])->middleware('throttle:10,10,release-create:');
         Route::middleware(OwnsWorkspaceResource::class)->group(function () {
