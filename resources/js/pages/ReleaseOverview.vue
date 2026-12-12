@@ -15,6 +15,14 @@ const props = defineProps<{
 }>();
 const emit = defineEmits<{ distribute: [] }>();
 const released = computed(() => props.distribution.status === 'distributed');
+const statusLabel = computed(() => {
+  switch (props.distribution.status) {
+    case 'distributed': return tr('Live · Demo', 'Live · Demo', 'En vivo · Demo', 'En ligne · Démo');
+    case 'needs_correction': return tr('Correction needed · Demo', 'Corecție necesară · Demo', 'Corrección pendiente · Demo', 'Correction requise · Démo');
+    case 'queued': return tr('In progress · Demo', 'În curs · Demo', 'En curso · Demo', 'En cours · Démo');
+    default: return tr('Draft · Demo', 'Ciornă · Demo', 'Borrador · Demo', 'Brouillon · Démo');
+  }
+});
 </script>
 
 <template>
@@ -38,11 +46,7 @@ const released = computed(() => props.distribution.status === 'distributed');
         </div>
         <div class="status" :class="{ ready: released }">
           <span aria-hidden="true">{{ released ? '✓' : '○' }}</span>
-          {{
-            released
-              ? tr('Distributed · Demo', 'Distribuită · Demo', 'Distribuido · Demo', 'Distribuée · Démo')
-              : tr('Draft · Demo', 'Ciornă · Demo', 'Borrador · Demo', 'Brouillon · Démo')
-          }}
+          {{ statusLabel }}
         </div>
         <h2 id="release-heading" tabindex="-1">{{ title }}<span>.</span></h2>
         <p v-if="released">
@@ -58,10 +62,10 @@ const released = computed(() => props.distribution.status === 'distributed');
         <p v-else>
           {{
             tr(
-              'Simulate your release in one click and move straight into the creative workspace.',
-              'Simulează lansarea cu un clic și intră direct în spațiul de creație.',
-              'Simula tu lanzamiento con un clic y entra directamente en tu espacio creativo.',
-              'Simulez votre sortie en un clic et accédez directement à votre espace de création.',
+              'Complete the audio and artwork, approve your masters, then choose distribution destinations.',
+              'Completează audio și coperta, aprobă masterele, apoi alege destinațiile de distribuție.',
+              'Completa el audio y la portada, aprueba los másters y elige destinos.',
+              'Finalisez les pistes et la pochette, approuvez les masters, puis choisissez les destinations.',
             )
           }}
         </p>
@@ -88,7 +92,6 @@ const released = computed(() => props.distribution.status === 'distributed');
           </p>
         </div>
         <button
-          v-if="!released"
           type="button"
           class="distribute"
           :disabled="busy"
@@ -96,19 +99,14 @@ const released = computed(() => props.distribution.status === 'distributed');
         >
           {{
             tr(
-              'Simulate distribution',
-              'Simulează distribuția',
-              'Simular distribución',
-              'Simuler la distribution',
+              'Manage distribution',
+              'Gestionează distribuția',
+              'Gestionar distribución',
+              'Gérer la distribution',
             )
           }}
           ↗
         </button>
-        <div v-else class="approval" role="status">
-          {{
-            tr('Simulation complete', 'Simulare încheiată', 'Simulación finalizada', 'Simulation terminée')
-          }}
-        </div>
       </div>
       <Destinations :key="title" :distribution="distribution" />
       <div class="next">

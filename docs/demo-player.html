@@ -369,8 +369,8 @@ dialog button{background:#254675;border-radius:.4em}
   <div id="visual">
    <div class="pair">
     <div id="vinyl"></div>
-    <figure id="a"><figcaption>A</figcaption><video src="../demo-assets/stan-zoom-A.mp4" preload="auto" muted playsinline aria-label="Varianta A cu copertă fixă"></video></figure>
-    <figure id="b"><figcaption>B</figcaption><video src="../demo-assets/stan-zoom-B.mp4" preload="auto" playsinline aria-label="Varianta B cu zoom și chenar turcoaz"></video></figure>
+    <figure id="a"><figcaption>A</figcaption><video src="../demo-assets/stan-social-A.mp4" preload="auto" muted playsinline aria-label="Reclamă A cu montaj și text animat"></video></figure>
+    <figure id="b"><figcaption>B</figcaption><video src="../demo-assets/stan-social-B.mp4" preload="auto" playsinline aria-label="Reclamă B cu montaj și text animat"></video></figure>
    </div>
    <div id="proof"><div id="paper"><img id="record" alt=""><div id="focus"></div></div></div>
   </div>
@@ -471,22 +471,22 @@ dialog button{background:#254675;border-radius:.4em}
        <button id="jack-examples">Vezi reclamele MP4 A/B reale →</button>
       </div>
      </div>
-     <video id="jack-footage" src="../demo-assets/stan-zoom-B.mp4" preload="auto" muted playsinline hidden></video>
+     <video id="jack-footage" src="../demo-assets/stan-social-B.mp4" preload="auto" muted playsinline hidden></video>
      <audio id="jack-audio" src="../resources/js/demo.mp3" preload="auto" hidden></audio>
     </div>
    </article>
    <article class="module-slide" data-scene="e" hidden>
     <div class="module-intro"><span class="tag">06 / Jackpot · exporturi social media</span>
      <h2>Două reclame.<br>Același release.</h2>
-     <p>Acestea sunt fișiere MP4 reale, pregătite din masterul și asset-urile demo. A păstrează coperta fixă; B folosește un zoom și un chenar în introducere. Apasă pe fiecare pentru a compara.</p>
-     <div class="evidence-steps"><div><strong>0–3 s</strong><small>Hook vizual A/B diferit · 90 cadre la 30 fps</small></div><div><strong>3–15 s</strong><small>Conținut identic și același audio</small></div><div><strong>9:16 MP4</strong><small>H.264 + AAC · 1080 × 1920 · FFmpeg</small></div></div>
-     <p class="module-note">Export local real. Redarea este live în acest player; încărcarea pe TikTok, Reels sau Shorts nu este automatizată.</p>
+     <p>Reclame verticale editate efectiv: patru scene, tăieturi pe timeline, titluri animate, prezentarea artistei și CTA. Varianta A deschide cu single-ul; B testează un hook de descoperire. Redă ambele montaje cu sunet.</p>
+     <div class="evidence-steps"><div><strong>0–3 s</strong><small>Hook A/B + text animat · 90 cadre</small></div><div><strong>3–15 s</strong><small>3 scene comune + același master audio</small></div><div><strong>9:16 MP4</strong><small>H.264 + AAC · 720 × 1280 · 30 fps</small></div></div>
+     <p class="module-note">Exporturi video reale din asset-urile demo cu rendererul local FFmpeg. Planificarea AI, randarea prin API și publicarea automată rămân pași separați ai workflow-ului.</p>
     </div>
     <div class="module-card stack">
      <div class="scene-top"><span class="tag">Output / music_video_ab</span><span class="pill good">Două MP4 randate</span></div>
      <div class="ad-preview">
-      <figure><video id="ad-example-a" src="../demo-assets/stan-zoom-A.mp4" preload="metadata" playsinline aria-label="Reclamă social media varianta A"></video><figcaption>A · copertă fixă<small>Intro control</small></figcaption></figure>
-      <figure><video id="ad-example-b" src="../demo-assets/stan-zoom-B.mp4" preload="metadata" playsinline aria-label="Reclamă social media varianta B"></video><figcaption>B · zoom + chenar<small>Intro alternativ</small></figcaption></figure>
+      <figure><video id="ad-example-a" src="../demo-assets/stan-social-A.mp4" preload="metadata" playsinline aria-label="Reclamă social media editată varianta A"></video><figcaption>A · single-first<small>Hook + titluri + montaj + CTA</small></figcaption></figure>
+      <figure><video id="ad-example-b" src="../demo-assets/stan-social-B.mp4" preload="metadata" playsinline aria-label="Reclamă social media editată varianta B"></video><figcaption>B · discovery-first<small>Hook alternativ + același corp</small></figcaption></figure>
      </div>
      <div class="row"><button id="ad-play-a" class="primary">▶ Redă A</button><button id="ad-play-b" class="primary">▶ Redă B</button><button id="ad-stop">■ Oprește</button></div>
      <p id="ad-state" class="state-line" role="status">Alege A sau B. Audio-ul aparține clipului selectat; muzica de fundal rămâne oprită.</p>

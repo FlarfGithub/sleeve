@@ -23,9 +23,9 @@ const consent = ref(false), busy = ref(false), completed = ref<string | null>(nu
 const error = computed(() => {
   switch (failure.value) {
     case '': return '';
-    case 'Event limit reached.': return tr('Event limit reached.', 'Ai atins limita de evenimente.', 'Has alcanzado el límite de eventos.', 'Limite d'événements atteinte.');
+    case 'Event limit reached.': return tr('Event limit reached.', 'Ai atins limita de evenimente.', 'Has alcanzado el límite de eventos.', "Limite d'événements atteinte.");
     case 'Choose an upcoming event.': return tr('Choose an upcoming event.', 'Alege un eveniment viitor.', 'Elige un evento próximo.', 'Choisissez un événement à venir.');
-    case 'The date field must be a date after or equal to today.': return tr('Choose today or a later date.', 'Alege ziua de azi sau o dată ulterioară.', 'Elige hoy o una fecha posterior.', 'Choisissez aujourd'hui ou une date ultérieure.');
+    case 'The date field must be a date after or equal to today.': return tr('Choose today or a later date.', 'Alege ziua de azi sau o dată ulterioară.', 'Elige hoy o una fecha posterior.', "Choisissez aujourd'hui ou une date ultérieure.");
     case 'A proposed show needs its fixed costs.': return tr('A proposed show needs its fixed costs.', 'Un show propus necesită costuri fixe.', 'Un show propuesto necesita costos fijos.', 'Un spectacle proposé nécessite des coûts fixes.');
     default: return tr('Request failed.', 'Cererea a eșuat.', 'La solicitud ha fallado.', 'Échec de la requête.');
   }

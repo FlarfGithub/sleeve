@@ -14,7 +14,7 @@ if (process.argv.includes('--verify')) {
   const master = probe(local('../resources/js/demo.mp3'));
   assert.equal(Number(master.format.duration), 24, 'Expected the 24-second demo master');
   const [a,b] = ['A','B'].map(id => {
-    const file = local('../demo-assets/stan-zoom-' + id + '.mp4');
+    const file = local('../demo-assets/stan-social-' + id + '.mp4');
     const {streams} = probe(file);
     const video = streams.find(s => s.codec_type === 'video');
     assert.equal(video.r_frame_rate, '30/1');
@@ -28,10 +28,12 @@ if (process.argv.includes('--verify')) {
     return {frames, audio:decode('0:a:0','hash')};
   });
   assert.equal(a.audio,b.audio,'Decoded audio differs between A and B');
-  a.frames.forEach((frame,i) => {
-    assert.equal(frame === b.frames[i], i >= 90, 'Unexpected A/B match or difference at frame ' + i);
+  const differentHooks = a.frames.slice(0,90).filter((frame,i) => frame !== b.frames[i]).length;
+  assert.ok(differentHooks >= 60, `Only ${differentHooks}/90 hook frames differ`);
+  a.frames.slice(90).forEach((frame,i) => {
+    assert.equal(frame,b.frames[i+90], 'A/B bodies differ at frame ' + (i+90));
   });
-  console.log('Verified 24 s master, two 15 s exports, 90 different frames, 360 identical frames and matching audio.');
+  console.log(`Verified 24 s master, two 15 s exports, ${differentHooks}/90 different hook frames, 360 identical body frames and matching audio.`);
 }
 
 const read = path => readFileSync(new URL(path, import.meta.url));

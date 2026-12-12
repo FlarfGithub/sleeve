@@ -88,9 +88,7 @@ final class DistributionWorkflow
                 ]);
                 self::event($releaseId, $revisionId, $platform, null, $status, $note);
             }
-            DB::table('releases')->where('id', $releaseId)->update([
-                'demo_distributed_at' => now(), 'updated_at' => now(),
-            ]);
+            DB::table('releases')->where('id', $releaseId)->update(['updated_at' => now()]);
         });
     }
 
@@ -144,6 +142,12 @@ final class DistributionWorkflow
                 'updated_at' => now(),
             ]);
             self::event($releaseId, $revisionId, $platform, $from, $to, $note);
+            if ($to === 'live' && !DB::table('distribution_destinations')->where('release_id', $releaseId)
+                ->where('status', '!=', 'live')->exists()) {
+                DB::table('releases')->where('id', $releaseId)->update([
+                    'demo_distributed_at' => now(), 'updated_at' => now(),
+                ]);
+            }
         });
     }
 

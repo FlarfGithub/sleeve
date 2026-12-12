@@ -8,6 +8,7 @@ import HubPanel from './HubPanel.vue';
 import ReleaseOverview from './ReleaseOverview.vue';
 import JackpotEditor from './JackpotEditor.vue';
 import AlbumImport from './AlbumImport.vue';
+import MasteringPanel from './MasteringPanel.vue';
 import type { Design } from '../lib/jackpotEditor';
 import type { Distribution } from '../lib/distribution';
 type Release = {
@@ -130,8 +131,9 @@ let timer: ReturnType<typeof setTimeout> | undefined,
   epoch = 0,
   stopped = false;
 const masters = computed(() =>
-    assets.value.filter((a) => a.role === 'master' && a.duration_ms !== null && a.duration_ms >= 15000),
+    assets.value.filter((a) => ['master', 'mastered'].includes(a.role) && a.duration_ms !== null && a.duration_ms >= 15000),
   ),
+  originalMasters = computed(() => masters.value.filter((a) => a.role === 'master')),
   covers = computed(() => assets.value.filter((a) => a.role === 'cover')),
   openingClips = computed(() => assets.value.filter((a) => a.role === 'phone_clip'));
 const rendering = computed(() => projects.value.some(p => p.variants.some(v => ['queued', 'running'].includes(v.status))));
@@ -214,6 +216,14 @@ async function imported(id: number, masterId: number, coverId: number) {
     cover.value = coverId;
   });
 }
+async function masterApproved(assetId: number) {
+  if (!release.value) return;
+  const id = release.value.id, version = epoch;
+  await perform(async () => {
+    await refreshAssets(id, version);
+    if (version === epoch && masters.value.some(a => a.id === assetId)) master.value = assetId;
+  });
+}
 async function focusRelease() {
   await nextTick();
   document.getElementById('release-heading')?.focus({ preventScroll: false });
@@ -223,7 +233,6 @@ async function create() {
     const result = await request<{ id: number; distribution: Distribution }>('/api/v1/releases', 'POST', {
       title: title.value,
       release_type: releaseType.value,
-      simulate_distribution: true,
     });
     title.value = '';
     await loadReleases();
@@ -236,19 +245,7 @@ async function create() {
 }
 async function distribute() {
   if (!release.value) return;
-  const id = release.value.id;
-  await perform(async () => {
-    const result = await request<{ id: number; distribution: Distribution }>(
-      `/api/v1/releases/${id}/distribution`,
-      'POST',
-    );
-    const item = releases.value.find((r) => r.id === id);
-    if (item) item.distribution = result.distribution;
-    if (release.value?.id === id) {
-      release.value = { ...release.value, distribution: result.distribution };
-      await focusRelease();
-    }
-  });
+  location.assign(`/workspace/distribution?release=${release.value.id}`);
 }
 function chooseFile(e: Event) {
   file.value = (e.target as HTMLInputElement).files?.[0] ?? null;
@@ -324,6 +321,7 @@ onBeforeUnmount(() => {
       </div>
       <a class="rail-link active" href="/workspace">◉ &nbsp; Studio / Jackpot / Hub</a
       ><a class="rail-link" href="/workspace/albums">Album Engine</a>
+      <a class="rail-link" href="/workspace/distribution">↗ &nbsp; {{ tr('Distribution', 'Distribuție', 'Distribución', 'Distribution') }}</a>
       <a class="rail-link" href="/workspace/artist">{{
         tr('Artist website', 'Site-ul artistului', 'Web del artista', 'Site de l’artiste')
       }}</a>
@@ -407,10 +405,10 @@ onBeforeUnmount(() => {
           <p>
             {{
               tr(
-                'Create a release and simulate instant distribution to open your toolkit.',
-                'Creează o lansare și simulează distribuția instantanee pentru a accesa instrumentele.',
-                'Crea un lanzamiento y simula la distribución instantánea para acceder a tus herramientas.',
-                'Créez une sortie et simulez sa distribution instantanée pour accéder à vos outils.',
+                'Create a release, upload media, approve mastering, then prepare distribution.',
+                'Creează lansarea, încarcă fișierele, aprobă masteringul și pregătește distribuția.',
+                'Crea el lanzamiento, sube los archivos, aprueba el mastering y prepara la distribución.',
+                'Créez la sortie, importez vos fichiers, approuvez le mastering et préparez la distribution.',
               )
             }}
           </p>
@@ -434,19 +432,19 @@ onBeforeUnmount(() => {
             ><button :disabled="busy">
               {{
                 tr(
-                  'Create & distribute (demo)',
-                  'Creează și distribuie (demo)',
-                  'Crear y distribuir (demo)',
-                  'Créer et distribuer (démo)',
+                  'Create release',
+                  'Creează lansare',
+                  'Crear lanzamiento',
+                  'Créer la sortie',
                 )
               }}
               ↗</button
             ><small class="demo-note">{{
               tr(
-                'Simulation only. No distributor accounts or approvals are needed.',
-                'Doar o simulare. Nu ai nevoie de conturi la distribuitori sau de aprobări.',
-                'Solo es una simulación. No necesitas cuentas de distribuidor ni aprobaciones.',
-                'Simulation uniquement. Aucun compte de distributeur ni aucune approbation ne sont nécessaires.',
+                'Distribution is simulated after you approve your audio masters.',
+                'Distribuția este simulată după aprobarea masterelor audio.',
+                'La distribución se simula después de aprobar los másters.',
+                'La distribution est simulée après l’approbation des masters.',
               )
             }}</small>
           </form>
@@ -476,13 +474,12 @@ onBeforeUnmount(() => {
                   >{{ releaseTypes[r.release_type] ?? r.release_type }} ·
                   {{
                     r.distribution.status === 'distributed'
-                      ? tr(
-                          'Distributed (demo)',
-                          'Distribuită (demo)',
-                          'Distribuido (demo)',
-                          'Distribuée (démo)',
-                        )
-                      : tr('Draft', 'Ciornă', 'Borrador', 'Brouillon')
+                      ? tr('Live (demo)', 'Live (demo)', 'En vivo (demo)', 'En ligne (démo)')
+                      : r.distribution.status === 'needs_correction'
+                        ? tr('Needs correction', 'Necesită corecție', 'Requiere corrección', 'Correction requise')
+                        : r.distribution.status === 'queued'
+                          ? tr('In distribution (demo)', 'În distribuție (demo)', 'En distribución (demo)', 'En distribution (démo)')
+                          : tr('Draft', 'Ciornă', 'Borrador', 'Brouillon')
                   }}</small
                 ></span
               ><span>↗</span>
@@ -585,6 +582,7 @@ onBeforeUnmount(() => {
               </div>
             </div>
           </section>
+          <MasteringPanel :key="'mastering-' + release.id" :release-id="release.id" :sources="originalMasters" :disabled="busy" @approved="masterApproved" />
           <WorkspaceAi :key="'ai-' + release.id" :release-id="release.id" />
           <section id="release-jackpot" class="card jackpot">
             <div class="eyebrow">03 / JACKPOT</div>
@@ -715,10 +713,10 @@ onBeforeUnmount(() => {
           <p>
             {{
               tr(
-                'Simulate distribution and immediately open Studio, Jackpot, Hub and Tickets.',
-                'Simulează distribuția și accesează imediat Studio, Jackpot, Hub și Bilete.',
-                'Simula la distribución y accede al instante a Studio, Jackpot, Hub y Entradas.',
-                'Simulez la distribution et accédez immédiatement à Studio, Jackpot, Hub et Billets.',
+                'Start in Studio, finish the masters, then prepare your demo distribution.',
+                'Începe în Studio, finalizează masterele, apoi pregătește distribuția demo.',
+                'Empieza en Studio, finaliza los másters y prepara la distribución demo.',
+                'Commencez dans Studio, finalisez les masters, puis préparez la distribution démo.',
               )
             }}
           </p>

@@ -5,12 +5,24 @@ import { Check, Search, Clock3, ChevronDown } from '@lucide/vue';
 import type { Distribution } from '../lib/distribution';
 const props = defineProps<{ distribution: Distribution }>();
 const query = ref('');
+const selected = computed(() => props.distribution.status === 'draft'
+  ? props.distribution.platforms : props.distribution.platforms.filter(item => item.status !== 'draft'));
 const found = computed(() =>
-  props.distribution.platforms.filter((item) =>
+  selected.value.filter((item) =>
     item.label.toLocaleLowerCase().includes(query.value.trim().toLocaleLowerCase()),
   ),
 );
-const sent = computed(() => props.distribution.status === 'distributed');
+const sent = computed(() => props.distribution.status !== 'draft');
+const statusText = (status: string) => {
+  switch (status) {
+    case 'queued': return tr('Queued', 'În așteptare', 'En cola', 'En attente');
+    case 'review': return tr('In review', 'În revizuire', 'En revisión', 'En examen');
+    case 'scheduled': return tr('Scheduled', 'Programat', 'Programado', 'Planifié');
+    case 'live': case 'distributed': return tr('Live (demo)', 'Live (demo)', 'En vivo (demo)', 'En ligne (démo)');
+    case 'needs_correction': return tr('Correction needed', 'Necesită corecție', 'Corrección necesaria', 'Correction requise');
+    default: return tr('Available', 'Disponibil', 'Disponible', 'Disponible');
+  }
+};
 </script>
 <template>
   <details class="destinations">
@@ -21,13 +33,13 @@ const sent = computed(() => props.distribution.status === 'distributed');
             ? tr('Sent to', 'Trimis la', 'Enviado a', 'Envoi vers')
             : tr('Preview', 'Previzualizare:', 'Vista previa:', 'Aperçu :')
         }}
-        {{ distribution.platforms.length }}
+        {{ selected.length }}
         {{
-          distribution.platforms.length === 1
+          selected.length === 1
             ? tr('destination', 'destinație', 'destino', 'destination')
             : tr(
                 'destinations',
-                distribution.platforms.length >= 20 ? 'de destinații' : 'destinații',
+                selected.length >= 20 ? 'de destinații' : 'destinații',
                 'destinos',
                 'destinations',
               )
@@ -61,12 +73,8 @@ const sent = computed(() => props.distribution.status === 'distributed');
         :key="item.platform"
         :style="{ animationDelay: Math.min(n, 8) * 32 + 'ms' }"
       >
-        <Check v-if="item.status === 'distributed'" :size="15" /><Clock3 v-else :size="15" />
-        <strong>{{ item.label }}</strong><small>{{
-          item.status === 'distributed'
-            ? tr('Sent', 'Trimis', 'Enviado', 'Envoyé')
-            : tr('Draft', 'Ciornă', 'Borrador', 'Brouillon')
-        }}</small>
+        <Check v-if="['live', 'distributed'].includes(item.status)" :size="15" /><Clock3 v-else :size="15" />
+        <strong>{{ item.label }}</strong><small>{{ statusText(item.status) }}</small>
       </li>
     </ul>
     <p v-if="!found.length" role="status">

@@ -11,7 +11,7 @@ class DatabaseSeeder extends Seeder
     public function run(): void
     {
         $data = json_decode(
-            file_get_contents(base_path('../contracts/demo.json')),
+            file_get_contents(base_path('contracts/demo.json')),
             true,
             flags: JSON_THROW_ON_ERROR,
         );
