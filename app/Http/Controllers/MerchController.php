@@ -46,7 +46,7 @@ final class MerchController extends Controller
             $mockupPath = 'merch/'.$release->id.'/mockup_'.Str::random(12).'.png';
             Storage::disk(config('media.disk'))->put($mockupPath, $result['mockup']);
 
-            $printPath = 'merch/'.$release->id.'/print_'.Str::random(12).pdf';
+            $printPath = 'merch/'.$release->id.'/print_'.Str::random(12).'.jpg';
             Storage::disk(config('media.disk'))->put($printPath, $result['print']);
 
             $id = DB::table('merch_products')->insertGetId([
