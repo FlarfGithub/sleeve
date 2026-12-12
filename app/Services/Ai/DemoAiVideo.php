@@ -208,7 +208,9 @@ final class DemoAiVideo
 
     public function file(string $slot, bool $ad = false)
     {
-        $row = $this->row($slot);
+        $this->slot($slot);
+        $row = DB::table('demo_ai_videos')->where('slot', $slot)->first();
+        abort_if(! $row, 404);
         $path = $ad ? $row->ad_path : $row->video_path;
         if ($row->status !== 'READY' || ! $path || ($ad && ! $row->ad_body_request_id)
             || ! Storage::disk('local')->exists($path)) {

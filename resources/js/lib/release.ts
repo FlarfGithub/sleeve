@@ -10,7 +10,7 @@ function createRelease(data: State) {
     audio: demoAudio,
     filename: "unde-scurte.mp3",
     image: portrait,
-    artMode: "photo" as "photo" | "lines" | "upload",
+    artMode: "photo" as "photo" | "poster" | "lines" | "upload",
     alternate: false,
     locked: true,
     position: "bottom",

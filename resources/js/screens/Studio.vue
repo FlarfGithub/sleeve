@@ -80,7 +80,7 @@ function changeStep(index: number) {
   draft.step = steps.value[index][0];
   window.scrollTo(0, 0);
 }
-function choose(mode: "photo" | "lines") {
+function choose(mode: "photo" | "poster" | "lines") {
   revoke(draft.image);
   draft.image = sample.image;
   draft.artMode = mode;
@@ -143,16 +143,17 @@ function publish() {
         <div class="panel" v-show="draft.step === 'audio'"><AudioEditor /></div>
         <div class="panel stack" v-if="draft.step === 'art'">
           <h2><Layers /> {{ tr('Cover editor', 'Editor de copertă', 'Editor de portada', 'Éditeur de pochette') }}</h2>
-          <div class="grid grid-cols-2 gap-3">
+          <div class="grid grid-cols-3 gap-2">
             <Button
-              v-for="mode of ['photo', 'lines'] as const"
+              v-for="mode of ['photo', 'poster', 'lines'] as const"
               :key="mode"
               :disabled="reading"
               :variant="draft.artMode === mode ? 'default' : 'outline'"
               @click="choose(mode)"
-              >{{ mode === "photo" ? tr('Portrait', 'Portret', 'Retrato', 'Portrait') : tr('Waves', 'Unde', 'Ondas', 'Ondes') }}</Button
+              >{{ mode === "photo" ? tr('Portrait', 'Portret', 'Retrato', 'Portrait') : mode === 'poster' ? tr('Portrait + type', 'Portret + text', 'Retrato + tipo', 'Portrait + texte') : tr('Waves', 'Unde', 'Ondas', 'Ondes') }}</Button
             >
           </div>
+          <p class="hint">{{ tr('The demo portrait is AI-generated artwork. Layouts and lettering are edited locally.', 'Portretul din demo este imagine generată cu AI. Layouturile și textele sunt editate local.', 'El retrato de demostración es una imagen generada por IA. La composición es local.', 'Le portrait de démonstration a été généré par IA. La composition est locale.') }}</p>
           <Upload
             accept="image/png,image/jpeg,image/webp"
             :label="tr('Upload a cover', 'Încarcă o copertă', 'Subir una portada', 'Importer une pochette')"

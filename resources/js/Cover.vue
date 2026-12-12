@@ -29,10 +29,19 @@ const lines = Array.from({ length: 105 }, (_, i) => {
   <div
     v-if="draft.artMode !== 'lines'"
     class="art photo-cover"
-    :class="{ flipped: alternate ?? draft.alternate }"
+    :class="{ flipped: alternate ?? draft.alternate, 'poster-cover': draft.artMode === 'poster' }"
   >
     <img :src="draft.image" :alt="tr('Cover', 'Copertă', 'Portada', 'Pochette') + ' · ' + title" />
-    <div v-if="draft.showTitle" class="lettering" :class="draft.position">
+    <div v-if="draft.artMode === 'poster'" class="poster-layout">
+      <div class="poster-top"><span>SLEEVE RECORDS</span><span>MV — 001</span></div>
+      <div class="poster-side" aria-hidden="true">SONIC PORTRAITS / 01</div>
+      <div class="poster-bottom">
+        <span class="poster-kicker">{{ tr('A sound from the city', 'Un sunet din oraș', 'Un sonido de la ciudad', 'Un son de la ville') }}</span>
+        <strong v-if="draft.showTitle">{{ title }}</strong>
+        <b>{{ artist }}</b>
+      </div>
+    </div>
+    <div v-else-if="draft.showTitle" class="lettering" :class="draft.position">
       <span
         :style="{
           fontSize: Math.min(24, 240 / Math.max(1, title.length)) + 'cqi',
@@ -111,6 +120,63 @@ const lines = Array.from({ length: 105 }, (_, i) => {
 }
 .flipped img {
   filter: hue-rotate(26deg) saturate(0.72);
+}
+.poster-cover img {
+  filter: contrast(1.13) saturate(0.84);
+}
+.poster-cover.flipped img {
+  filter: hue-rotate(26deg) saturate(0.84);
+}
+.poster-layout {
+  position: absolute;
+  inset: 4.5%;
+  border: 0.6cqi solid #dfe5ff;
+  color: #f7f8ff;
+  background: linear-gradient(180deg, #0b1c441e 25%, #08183a00 42%, #061129e8 100%);
+  font-family: Manrope, sans-serif;
+  text-shadow: 0 1px 5px #0611298c;
+}
+.poster-top {
+  display: flex;
+  justify-content: space-between;
+  margin: 4% 5%;
+  font-size: 2.4cqi;
+  letter-spacing: 0.18em;
+  font-weight: 800;
+}
+.poster-side {
+  position: absolute;
+  right: -1%;
+  top: 24%;
+  font-size: 2cqi;
+  letter-spacing: 0.24em;
+  writing-mode: vertical-rl;
+}
+.poster-bottom {
+  position: absolute;
+  left: 5%;
+  right: 5%;
+  bottom: 5%;
+  display: flex;
+  flex-direction: column;
+  gap: 1cqi;
+}
+.poster-kicker {
+  font-size: 2.3cqi;
+  letter-spacing: 0.25em;
+  text-transform: uppercase;
+}
+.poster-bottom strong {
+  font-size: 13cqi;
+  font-weight: 800;
+  letter-spacing: -0.07em;
+  line-height: 0.95;
+  overflow-wrap: anywhere;
+}
+.poster-bottom b {
+  font-size: 3cqi;
+  letter-spacing: 0.28em;
+  text-transform: uppercase;
 }
 .lettering {
   position: absolute;
