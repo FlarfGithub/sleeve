@@ -85,7 +85,7 @@ class VideoRenderService
                 time()
             );
 
-            Storage::disk('s3')->put($outputKey, file_get_contents($finalPath));
+            Storage::disk('local')->put($outputKey, file_get_contents($finalPath));
 
             // Generate poster frame
             $posterKey = $this->generatePoster($finalPath, $timeline->project_id, $variantId);
@@ -124,7 +124,7 @@ class VideoRenderService
             throw new RuntimeException("Asset {$assetId} not found");
         }
 
-        $sourcePath = Storage::disk('s3')->path($asset->object_key);
+        $sourcePath = Storage::disk('local')->path($asset->object_key);
         $outputPath = "{$tempDir}/{$name}.mp4";
 
         // Extract timing
@@ -207,7 +207,7 @@ class VideoRenderService
             throw new RuntimeException("Audio asset {$assetId} not found");
         }
 
-        $sourcePath = Storage::disk('s3')->path($asset->object_key);
+        $sourcePath = Storage::disk('local')->path($asset->object_key);
         $outputPath = "{$tempDir}/audio.aac";
 
         $sourceInMs = $audioDef['sourceInMs'] ?? 0;
@@ -312,7 +312,7 @@ class VideoRenderService
         ]);
 
         if ($result->successful() && file_exists($tempPoster)) {
-            Storage::disk('s3')->put($posterKey, file_get_contents($tempPoster));
+            Storage::disk('local')->put($posterKey, file_get_contents($tempPoster));
             unlink($tempPoster);
             return $posterKey;
         }

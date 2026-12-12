@@ -65,7 +65,7 @@ class AssetIngestService
         );
 
         // Upload to storage
-        Storage::disk('s3')->putFileAs(
+        Storage::disk('local')->putFileAs(
             dirname($objectKey),
             $file,
             basename($objectKey),
@@ -187,9 +187,9 @@ class AssetIngestService
             return null;
         }
 
-        $sourcePath = Storage::disk('s3')->path($asset->object_key);
+        $sourcePath = Storage::disk('local')->path($asset->object_key);
         $proxyKey = str_replace('.', '_proxy.', $asset->object_key);
-        $proxyPath = Storage::disk('s3')->path($proxyKey);
+        $proxyPath = Storage::disk('local')->path($proxyKey);
 
         // Generate 540p proxy with FFmpeg
         $result = Process::run([

@@ -20,7 +20,7 @@ class AudioMasteringService
             throw new RuntimeException('Asset is not audio');
         }
 
-        $sourcePath = Storage::disk('s3')->path($asset->object_key);
+        $sourcePath = Storage::disk('local')->path($asset->object_key);
         
         // Two-pass loudnorm: first pass analyzes
         $firstPassResult = Process::run([
@@ -48,7 +48,7 @@ class AudioMasteringService
 
         // Second pass: apply normalization
         $normalizedKey = str_replace('.', '_normalized.', $asset->object_key);
-        $normalizedPath = Storage::disk('s3')->path($normalizedKey);
+        $normalizedPath = Storage::disk('local')->path($normalizedKey);
 
         $secondPassResult = Process::run([
             'ffmpeg',
@@ -91,9 +91,9 @@ class AudioMasteringService
             throw new RuntimeException('Asset is not video');
         }
 
-        $videoPath = Storage::disk('s3')->path($asset->object_key);
+        $videoPath = Storage::disk('local')->path($asset->object_key);
         $audioKey = preg_replace('/\.(mp4|mov|avi)$/i', '_audio.mp3', $asset->object_key);
-        $audioPath = Storage::disk('s3')->path($audioKey);
+        $audioPath = Storage::disk('local')->path($audioKey);
 
         $result = Process::run([
             'ffmpeg',

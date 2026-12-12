@@ -41,7 +41,7 @@ class AssetController extends Controller
             if ($result['metadata']['width'] ?? false) {
                 try {
                     $proxyKey = $ingestService->generateProxy($result['asset_id']);
-                    $result['proxy_url'] = $proxyKey ? Storage::disk('s3')->url($proxyKey) : null;
+                    $result['proxy_url'] = $proxyKey ? Storage::disk('local')->url($proxyKey) : null;
                 } catch (\Exception $e) {
                     // Proxy generation failed, but asset is uploaded
                     $result['proxy_error'] = $e->getMessage();
@@ -51,7 +51,7 @@ class AssetController extends Controller
             return response()->json([
                 'asset_id' => $result['asset_id'],
                 'existed' => $result['existed'],
-                'url' => Storage::disk('s3')->url($result['object_key']),
+                'url' => Storage::disk('local')->url($result['object_key']),
                 'metadata' => $result['metadata'] ?? [],
                 'proxy_url' => $result['proxy_url'] ?? null,
             ], $result['existed'] ? 200 : 201);
@@ -82,7 +82,7 @@ class AssetController extends Controller
                     'width' => $asset->width,
                     'height' => $asset->height,
                     'orientation' => $asset->orientation,
-                    'url' => Storage::disk('s3')->url($asset->object_key),
+                    'url' => Storage::disk('local')->url($asset->object_key),
                     'created_at' => $asset->created_at,
                 ];
             });

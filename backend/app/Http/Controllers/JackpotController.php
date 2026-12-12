@@ -7,6 +7,7 @@ use App\Services\Jackpot\RecipeRegistry;
 use App\Services\Jackpot\TimelineCompilerService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
 class JackpotController extends Controller
@@ -26,7 +27,7 @@ class JackpotController extends Controller
         // Verify recipe is available for this release
         $availableRecipes = RecipeRegistry::getAvailableRecipes($releaseId);
         $recipeTypes = array_column($availableRecipes, 'type');
-        
+
         if (!in_array($data['recipe_type'], $recipeTypes)) {
             return response()->json([
                 'error' => 'Recipe not available for this release',
@@ -36,7 +37,7 @@ class JackpotController extends Controller
 
         // Create or get project
         $revisionId = 'rel_' . $releaseId . '_v' . time();
-        
+
         $projectId = DB::table('jackpot_projects')->insertGetId([
             'release_id' => $releaseId,
             'revision_id' => $revisionId,
@@ -71,7 +72,7 @@ class JackpotController extends Controller
 
             // Dispatch render job
             RenderVariantJob::dispatch($jobId, $timelineId, $variant['id']);
-            
+
             $renderJobs[] = [
                 'job_id' => $jobId,
                 'variant_id' => $variant['id'],
@@ -97,7 +98,7 @@ class JackpotController extends Controller
     public function show(int $projectId)
     {
         $project = DB::table('jackpot_projects')->where('id', $projectId)->first();
-        
+
         if (!$project) {
             abort(404, 'Project not found');
         }
@@ -126,8 +127,8 @@ class JackpotController extends Controller
                     'variant_id' => $job->variant_id,
                     'status' => $job->status,
                     'progress_percent' => $job->progress_percent,
-                    'export_url' => $export ? Storage::disk('s3')->url($export->export_url) : null,
-                    'poster_url' => $export && $export->poster_url ? Storage::disk('s3')->url($export->poster_url) : null,
+                    'export_url' => $export ? Storage::disk('local')->url($export->export_url) : null,
+                    'poster_url' => $export && $export->poster_url ? Storage::disk('local')->url($export->poster_url) : null,
                     'duration_ms' => $export->duration_ms ?? null,
                 ];
             }
@@ -150,7 +151,7 @@ class JackpotController extends Controller
     public function render(Request $request, int $projectId, string $variantId)
     {
         $project = DB::table('jackpot_projects')->where('id', $projectId)->first();
-        
+
         if (!$project) {
             abort(404, 'Project not found');
         }
@@ -180,7 +181,7 @@ class JackpotController extends Controller
                 'job_id' => $existingJob->id,
                 'variant_id' => $variantId,
                 'status' => 'completed',
-                'export_url' => $export ? Storage::disk('s3')->url($export->export_url) : null,
+                'export_url' => $export ? Storage::disk('local')->url($export->export_url) : null,
             ]);
         }
 

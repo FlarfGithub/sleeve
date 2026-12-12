@@ -30,7 +30,7 @@ class SceneDetectionService
             return json_decode($cached->shot_boundaries, true);
         }
 
-        $videoPath = Storage::disk('s3')->path($asset->object_key);
+        $videoPath = Storage::disk('local')->path($asset->object_key);
 
         // Use FFmpeg scene detection
         $result = Process::timeout(300)->run([
@@ -81,7 +81,7 @@ class SceneDetectionService
             throw new RuntimeException('Asset not found');
         }
 
-        $videoPath = Storage::disk('s3')->path($asset->object_key);
+        $videoPath = Storage::disk('local')->path($asset->object_key);
         $keyframes = [];
 
         foreach ($timestampsMs as $timeMs) {
@@ -93,7 +93,7 @@ class SceneDetectionService
             );
 
             // Check if keyframe already exists
-            if (Storage::disk('s3')->exists($keyframeKey)) {
+            if (Storage::disk('local')->exists($keyframeKey)) {
                 $keyframes[$timeMs] = $keyframeKey;
                 continue;
             }
@@ -112,7 +112,7 @@ class SceneDetectionService
             ]);
 
             if ($result->successful() && file_exists($tempPath)) {
-                Storage::disk('s3')->put($keyframeKey, file_get_contents($tempPath));
+                Storage::disk('local')->put($keyframeKey, file_get_contents($tempPath));
                 $keyframes[$timeMs] = $keyframeKey;
                 unlink($tempPath);
             }
