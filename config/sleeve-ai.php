@@ -11,8 +11,8 @@ return [
     |
     */
 
-    // Operation mode: 'mock' (no API calls) or 'fal' (actual provider queue)
-    'mode' => env('SLEEVE_AI_MODE', 'mock'),
+    // The gateways accept mock for explicit fixtures and fal for connected operation.
+    'mode' => env('SLEEVE_AI_MODE', 'fal'),
 
     // Workspace AI providers (comma-separated list of enabled providers)
     'workspace_providers' => array_filter(explode(',', env('SLEEVE_AI_WORKSPACE_PROVIDERS', ''))),
@@ -70,7 +70,7 @@ return [
     // Fallback Strategy
     'fallback' => [
         'enabled' => true,
-        'strategy' => 'mock', // 'mock', 'cached', or 'error'
+        'strategy' => env('SLEEVE_AI_FALLBACK', 'error'),
         'cache_ttl' => 3600, // 1 hour
     ],
 

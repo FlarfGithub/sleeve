@@ -13,7 +13,7 @@ type Show = {
 const shows = ref<Show[]>([]);
 const title = ref(''), city = ref(''), venue = ref(''), date = ref(''), kind = ref('confirmed'), deadline = ref('');
 const fixedCosts = ref(0), perks = ref<Array<{ name: string; capacity: number }>>([]);
-const tiers = ref<Array<{ name: string; section?: string; price: number; capacity: number; perk_cost?: number; perk?: number; max_per_order?: number }>>([
+const tiers = ref<Array<{ name: string; section?: string; price: number; capacity: number; perk_cost?: number; perk?: number; max_per_order?: number; sale_ends_at?: string }>>([
   { name: 'Early Bird', price: 20, capacity: 100, perk_cost: 0 },
   { name: 'General Admission', price: 25, capacity: 200, perk_cost: 0 },
   { name: 'VIP', price: 50, capacity: 50, perk_cost: 10 },
@@ -74,6 +74,7 @@ async function create() {
 }
 
 async function publish(s: Show) {
+  if (!consent.value) return;
   await run(async () => {
     await request(`/api/v1/shows/${s.id}/publish`, 'POST', { publication_consent: true });
     consent.value = false;
@@ -131,6 +132,23 @@ onMounted(() => run(refresh));
             <label>{{ tr('Fixed costs (EUR)', 'Costuri fixe (EUR)', 'Costos fijos (EUR)', 'Coûts fixes (EUR)') }}
               <input type="number" v-model.number="fixedCosts" :min="kind === 'proposed' ? 1 : 0" required>
             </label>
+            <fieldset v-for="(tier, i) in tiers" :key="i">
+              <legend>{{ tier.name }}</legend>
+              <label>Name<input v-model="tier.name" required maxlength="80"></label>
+              <label>All-in price (EUR)<input v-model.number="tier.price" type="number" min="1" max="5000" required></label>
+              <label>Capacity<input v-model.number="tier.capacity" type="number" min="1" max="10000" required></label>
+              <label>Section<input v-model="tier.section" maxlength="60"></label>
+              <label>Per-ticket perk costs (EUR)<input v-model.number="tier.perk_cost" type="number" min="0" max="5000"></label>
+              <label>Order limit<input v-model.number="tier.max_per_order" type="number" min="1" max="10" placeholder="4"></label>
+              <label>Sale ends<input v-model="tier.sale_ends_at" type="datetime-local"></label>
+              <label>Shared perk<select v-model.number="tier.perk"><option :value="undefined">None</option><option v-for="(perk, p) in perks" :key="p" :value="p">{{ perk.name }}</option></select></label>
+            </fieldset>
+            <fieldset v-for="(perk, i) in perks" :key="i"><legend>Shared perk</legend>
+              <label>Name<input v-model="perk.name" required maxlength="120"></label>
+              <label>Shared capacity<input v-model.number="perk.capacity" type="number" min="1" max="10000" required></label>
+            </fieldset>
+            <button type="button" v-if="perks.length < 4" @click="perks.push({name:'Soundcheck',capacity:10})">Add shared perk</button>
+            <p>Demo rates: 5% + EUR 0.30 per ticket, capped at EUR 5. No payments are taken.</p>
             <button :disabled="busy">+ {{ tr('Create draft', 'Creează o schiță', 'Crear borrador', 'Créer un brouillon') }}</button>
           </form>
         </section>
@@ -142,6 +160,7 @@ onMounted(() => run(refresh));
             </div>
             <button class="outline" :disabled="busy" @click="run(refresh)">{{ tr('Refresh', 'Actualizează', 'Actualizar', 'Actualiser') }} ↻</button>
           </div>
+          <label><input type="checkbox" v-model="consent">I approve publishing the show details and prices.</label>
           <article v-for="s in shows" :key="s.id" class="event-card">
             <div class="top">
               <div>
@@ -150,12 +169,13 @@ onMounted(() => run(refresh));
               </div>
               <span class="badge">{{ s.url ? tr('● LIVE', '● PUBLICAT', '● PUBLICADO', '● EN LIGNE') : tr('DRAFT', 'SCHIȚĂ', 'BORRADOR', 'BROUILLON') }}</span>
             </div>
-            <p v-if="s.kind === 'proposed'">{{ s.break_even.viable ? '✓' : '✗' }} {{ s.raised_cents / 100 | 0 }}€ / {{ s.fixed_costs_cents / 100 | 0 }}€ · {{ s.break_even.tickets_needed ?? '?' }} {{ tr('more tickets', 'mai multe bilete', 'más entradas', 'billets supplémentaires') }}</p>
+            <p>{{ s.funding || s.kind }}</p>
+            <p v-if="s.kind === 'proposed'">{{ s.break_even.viable ? '✓' : '✗' }} {{ (s.raised_cents / 100).toFixed(2) }}€ / {{ (s.fixed_costs_cents / 100).toFixed(2) }}€ · {{ s.break_even.tickets_needed ?? '?' }} {{ tr('more tickets', 'mai multe bilete', 'más entradas', 'billets supplémentaires') }}</p>
             <div v-if="s.url" class="actions">
               <a :href="s.url" target="_blank" rel="noopener noreferrer">{{ tr('Open show', 'Deschide show-ul', 'Abrir show', 'Ouvrir le spectacle') }} ↗</a>
             </div>
             <input v-if="s.url" :value="share(s.url)" readonly :aria-label="tr('Public show link', 'Link public al show-ului', 'Enlace público del show', 'Lien public du spectacle')" @focus="($event.target as HTMLInputElement).select()">
-            <button v-if="!s.url" :disabled="busy" @click="publish(s)">{{ tr('Publish show', 'Publică show-ul', 'Publicar show', 'Publier le spectacle') }} ↗</button>
+            <button v-if="!s.url" :disabled="busy || !consent" @click="publish(s)">{{ tr('Publish show', 'Publică show-ul', 'Publicar show', 'Publier le spectacle') }} ↗</button>
           </article>
         </section>
       </div>
@@ -164,6 +184,8 @@ onMounted(() => run(refresh));
 </template>
 
 <style scoped>
+fieldset {border:1px solid var(--border);padding:12px;display:grid;gap:8px}input[type=checkbox]{width:auto}
+@media(max-width:700px){.workspace{grid-template-columns:1fr}.workspace aside{position:static;height:auto}.workspace .grid{grid-template-columns:1fr}.workspace .brand{margin-bottom:0}}
 .workspace { min-height: 100vh; display: grid; grid-template-columns: var(--rail) 1fr; background: var(--background); color: var(--navy) }
 aside { position: sticky; top: 0; height: 100vh; padding: 28px 20px; display: flex; flex-direction: column; background: var(--navy); color: white; gap: 12px }
 .brand { font-size: 39px; font-weight: 850; letter-spacing: -.09em; margin-bottom: 35px }

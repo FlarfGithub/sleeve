@@ -15,7 +15,7 @@ const pages = import.meta.glob<{ default: DefineComponent }>([
   './pages/Workspace.vue', './pages/Marketing.vue', './pages/Auth.vue',
   './pages/DistributionWorkspace.vue',
   './pages/Hub.vue', './pages/PublicEvent.vue', './pages/TicketsWorkspace.vue',
-  './pages/ShowsWorkspace.vue', './pages/PublicShow.vue', './pages/SiteBuilder.vue',
+  './pages/ShowsWorkspace.vue', './pages/PublicShow.vue', './pages/SiteBuilder.vue', './pages/MerchWorkspace.vue',
 ]);
 
 createInertiaApp({

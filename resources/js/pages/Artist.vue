@@ -6,7 +6,12 @@ import { Head } from '@inertiajs/vue3';
 import { ArrowUpRight, ChevronLeft, ChevronRight, Play, X, ShoppingBag, Search, Ticket } from '@lucide/vue';
 import { mainRelease, theme, searchShows, storeLink, type ArtistSite } from '../lib/artist';
 
-const props = defineProps<ArtistSite & {preview?:boolean}>();
+type Block = {kind: string; order: number; hidden?: boolean; text?: string; color?: string};
+const props = defineProps<ArtistSite & {preview?:boolean; blocks?: Block[] | null}>();
+const block = (kind: string) => props.blocks?.find(b => b.kind === kind);
+const visible = (kind: string) => !props.blocks || !!block(kind) && !block(kind)?.hidden;
+const order = (kind: string) => props.blocks ? {order: block(kind)?.order ?? 99} : undefined;
+const biography = computed(() => block('bio')?.text ?? props.profile.bio);
 const index = ref(mainRelease(props.releases, props.design.featured));
 const shop = computed(() => storeLink(props.design.shop));
 const search = ref('');
@@ -81,7 +86,7 @@ function play() {
         <button v-if="events.length" @click="findShows"><Ticket :size="20" />{{ tr('Find shows','Caută concerte','Buscar conciertos','Trouver un concert') }}</button>
       </div>
     </dialog>
-    <header class="stage" :class="{ screening }">
+    <header v-if="visible('hero')" class="stage" :class="{ screening }">
       <div class="print" aria-hidden="true">{{ profile.name.slice(0, 2) }}</div>
       <video v-if="featured && !failed" :key="featured.url" ref="video" :src="featured.url + '/preview#t=0.5'"
         playsinline preload="metadata" :controls="screening" :aria-hidden="!screening"
@@ -115,14 +120,14 @@ function play() {
     </header>
 
     <div class="shell sections">
-      <section v-if="releases.length" id="music">
+      <section v-if="releases.length" id="music" :style="order('hero')">
         <h2>{{ tr('Releases', 'Lansări', 'Lanzamientos', 'Sorties') }}</h2>
         <a v-for="(release, i) in releases" :key="release.url" class="record" :href="release.url">
           <small>{{ String(i + 1).padStart(2, '0') }}</small>
           <strong>{{ release.title }}</strong><small>{{ releaseLabel(release.type) }}</small><ArrowUpRight />
         </a>
       </section>
-      <section v-if="events.length" id="shows">
+      <section v-if="events.length && visible('events')" id="shows" :style="order('events')">
         <h2>{{ tr('Live', 'Concerte', 'Conciertos', 'Concerts') }}</h2>
         <label class="lookup"><Search :size="20" />
           <input ref="query" type="search" v-model="search" :placeholder="tr('City, venue or show','Oraș, sală sau concert','Ciudad, sala o concierto','Ville, salle ou concert')" :aria-label="tr('Find shows','Caută concerte','Buscar conciertos','Chercher des concerts')" />
@@ -134,8 +139,14 @@ function play() {
           <ArrowUpRight />
         </a>
       </section>
-      <section v-if="profile.bio" id="about">
-        <h2>{{ tr('About', 'Despre', 'Biografía', 'À propos') }}</h2><p>{{ profile.bio }}</p>
+      <section v-if="biography && visible('bio')" id="about" :style="order('bio')">
+        <h2>{{ tr('About', 'Despre', 'Biografía', 'À propos') }}</h2><p>{{ biography }}</p>
+      </section>
+      <section v-if="shop && visible('merch')" id="merch" :style="order('merch')">
+        <h2>Merch</h2><a :href="shop" target="_blank" rel="noopener noreferrer">{{ tr('Shop merch','Cumpără merch','Ver tienda','Boutique') }} ↗</a>
+      </section>
+      <section v-if="featured && visible('cta')" :style="order('cta')">
+        <a :href="featured.url">{{ block('cta')?.text || tr('Listen now','Ascultă acum','Escuchar ahora','Écouter') }} ↗</a>
       </section>
       <footer><strong>{{ profile.name }}</strong><a href="/">{{ tr('Made with sleeve', 'Creat cu sleeve', 'Hecho con sleeve', 'Créé avec sleeve') }} <ArrowUpRight :size="16" /></a></footer>
     </div>
@@ -177,7 +188,7 @@ section strong { font-size:1.65rem; line-height:1.25; }
 .show p { color:inherit; margin-top:4px; }
 #about p { color:inherit; white-space:pre-line; max-width:52ch; font-size:1.3rem; }
 footer { border-top:2px solid; margin-top:64px; padding:20px 0; justify-content:space-between; }
-footer { flex-wrap:wrap; }
+footer { flex-wrap:wrap; order:100; }
 footer a { gap:4px; }
 .stage :focus-visible { outline-color:var(--lime); }
 .stage a:hover, .switcher button:hover { color:var(--lime); }

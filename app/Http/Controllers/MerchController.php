@@ -13,6 +13,9 @@ final class MerchController extends Controller
     private function owned(Request $request)
     {
         return DB::table('merch_products as m')->join('artists as a', 'a.id', '=', 'm.artist_id')
+            ->join('releases as r', function ($join) {
+                $join->on('r.id', '=', 'm.release_id')->on('r.artist_id', '=', 'm.artist_id');
+            })
             ->where('a.user_id', $request->user()->id)->select('m.*');
     }
 
@@ -33,29 +36,30 @@ final class MerchController extends Controller
             'allow_pickup' => 'nullable|boolean',
         ]);
 
-        abort_unless(DB::table('releases')->where('id', $data['release_id'])->exists(), 404);
         $user = $request->user();
         $id = DB::transaction(function () use ($data, $user) {
-            $artist = DB::table('artists')->where('user_id', $user->id)->firstOrFail();
-            $release = DB::table('releases')->where('id', $data['release_id'])->first();
+            $release = DB::table('releases as r')->join('artists as a', 'a.id', '=', 'r.artist_id')
+                ->where('a.user_id', $user->id)->where('r.id', $data['release_id'])->select('r.*')->firstOrFail();
 
             $result = Merch::generate($data['kind'], $data['design'], $release);
             $artworkPath = 'merch/'.$release->id.'/'.$data['kind'].'_'.Str::random(12).'.png';
-            Storage::disk(config('media.disk'))->put($artworkPath, $result['artwork']);
+            $disk = Storage::disk(config('media.disk'));
+            abort_unless($disk->put($artworkPath, $result['print'], 'private'), 500, 'Unable to save print artwork.');
 
             $mockupPath = 'merch/'.$release->id.'/mockup_'.Str::random(12).'.png';
-            Storage::disk(config('media.disk'))->put($mockupPath, $result['mockup']);
-
-            $printPath = 'merch/'.$release->id.'/print_'.Str::random(12).'.jpg';
-            Storage::disk(config('media.disk'))->put($printPath, $result['print']);
-
-            $id = DB::table('merch_products')->insertGetId([
-                'artist_id' => $artist->id, 'release_id' => $data['release_id'],
-                'product_type' => $data['kind'], 'print_artwork_url' => $artworkPath,
-                'mockup_url' => $mockupPath, 'dpi_verified' => true,
-                'price_eur' => $data['price_eur'], 'allow_concert_pickup' => $data['allow_pickup'] ?? false,
-                'created_at' => now(), 'updated_at' => now(),
-            ]);
+            try {
+                abort_unless($disk->put($mockupPath, $result['mockup'], 'private'), 500, 'Unable to save mockup.');
+                $id = DB::table('merch_products')->insertGetId([
+                    'artist_id' => $release->artist_id, 'release_id' => $release->id,
+                    'product_type' => $data['kind'], 'print_artwork_url' => $artworkPath,
+                    'mockup_url' => $mockupPath, 'dpi_verified' => false,
+                    'price_eur' => $data['price_eur'], 'allow_concert_pickup' => $data['allow_pickup'] ?? false,
+                    'created_at' => now(), 'updated_at' => now(),
+                ]);
+            } catch (\Throwable $exception) {
+                $disk->delete([$artworkPath, $mockupPath]);
+                throw $exception;
+            }
             return $id;
         });
         return response()->json(['id' => $id], 201);
@@ -63,16 +67,19 @@ final class MerchController extends Controller
 
     public function download(Request $request, int $id, string $file)
     {
-        abort_unless($this->owned($request)->where('m.id', $id)->exists(), 404);
-        $product = DB::table('merch_products')->where('id', $id)->firstOrFail();
+        $product = $this->owned($request)->where('m.id', $id)->firstOrFail();
 
         $path = match ($file) {
             'mockup' => $product->mockup_url,
-            'print' => str_replace('.png', '.pdf', $product->print_artwork_url),
+            'print' => $product->print_artwork_url,
             default => abort(404),
         };
 
-        abort_unless(Storage::disk(config('media.disk'))->exists($path), 404);
-        return Storage::disk(config('media.disk'))->download($path);
+        $disk = Storage::disk(config('media.disk'));
+        abort_unless(is_string($path) && $path !== '' && $disk->exists($path), 404);
+        $headers = ['Cache-Control' => 'private, no-store', 'X-Content-Type-Options' => 'nosniff'];
+        return $file === 'mockup'
+            ? $disk->response($path, null, $headers)
+            : $disk->download($path, null, $headers);
     }
 }

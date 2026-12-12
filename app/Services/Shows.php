@@ -16,7 +16,7 @@ final class Shows
 
     public static function fee(int $priceCents): int
     {
-        return $priceCents > 0 ? (int) round($priceCents * self::FEE_RATE) + self::FEE_FIXED_CENTS : 0;
+        return $priceCents > 0 ? min(500, (int) round($priceCents * self::FEE_RATE) + self::FEE_FIXED_CENTS) : 0;
     }
 
     // What one ticket of this tier contributes towards the show's fixed costs.
@@ -41,7 +41,16 @@ final class Shows
         $perks = DB::table('show_perks')->where('event_id', $event->id)->get()->keyBy('id');
         $remaining = max(0, $event->fixed_costs_cents - $event->contribution_cents);
         $cheapest = $tiers->map(fn ($t) => self::contribution($t))->filter()->min();
-        $potential = $tiers->sum(fn ($t) => self::contribution($t) * $t->total_capacity);
+        $potential = $event->contribution_cents;
+        $perkCapacity = $perks->map(fn ($p) => max(0, $p->capacity - $p->used))->all();
+        foreach ($tiers->sortByDesc(fn ($t) => self::contribution($t)) as $tier) {
+            $count = max(0, $tier->total_capacity - $tier->sold_count);
+            if ($tier->shared_perk_id) {
+                $count = min($count, $perkCapacity[$tier->shared_perk_id] ?? 0);
+                $perkCapacity[$tier->shared_perk_id] -= $count;
+            }
+            $potential += self::contribution($tier) * $count;
+        }
 
         return [
             'id' => $event->id, 'title' => $event->title, 'city' => $event->city, 'venue' => $event->venue_name,
@@ -89,9 +98,21 @@ final class Shows
     {
         return DB::transaction(function () {
             $ids = DB::table('events')->where('kind', 'proposed')->where('funding_status', 'proposed')
-                ->where('reservation_deadline', '<', now()->toDateString())->lockForUpdate()->pluck('id');
+                ->where('reservation_deadline', '<', now()->toDateString())->orderBy('id')->lockForUpdate()->pluck('id');
             if ($ids->isEmpty()) return 0;
-            DB::table('events')->whereIn('id', $ids)->update(['funding_status' => 'expired', 'updated_at' => now()]);
+            foreach ($ids as $eventId) {
+                $tiers = DB::table('ticket_tiers')->where('event_id', $eventId)->orderBy('id')->lockForUpdate()->get();
+                DB::table('show_perks')->where('event_id', $eventId)->orderBy('id')->lockForUpdate()->get();
+                foreach ($tiers as $tier) {
+                    $quantity = (int) DB::table('reservations')->where('event_id', $eventId)->where('ticket_tier_id', $tier->id)->where('status', 'pledged')->sum('quantity');
+                    DB::table('ticket_tiers')->where('id', $tier->id)->update(['sold_count' => max(0, $tier->sold_count - $quantity), 'updated_at' => now()]);
+                    if ($tier->shared_perk_id) {
+                        $perk = DB::table('show_perks')->where('id', $tier->shared_perk_id)->first();
+                        DB::table('show_perks')->where('id', $perk->id)->update(['used' => max(0, $perk->used - $quantity), 'updated_at' => now()]);
+                    }
+                }
+            }
+            DB::table('events')->whereIn('id', $ids)->update(['funding_status' => 'expired', 'contribution_cents' => 0, 'updated_at' => now()]);
             DB::table('reservations')->whereIn('event_id', $ids)->where('status', 'pledged')->update(['status' => 'released', 'updated_at' => now()]);
             return $ids->count();
         });

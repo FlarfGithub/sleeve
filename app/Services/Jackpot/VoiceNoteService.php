@@ -11,65 +11,69 @@ final class VoiceNoteService
     public static function ingest(int $releaseId, string $filePath, string $type = 'demo'): array
     {
         abort_unless(in_array($type, ['demo', 'rehearsal', 'commentary']), 422, 'Unknown voice type');
-        $path = 'voice_notes/'.uniqid().'.'.\File::extension($filePath);
-        Storage::disk(config('media.disk'))->put($path, \File::get($filePath));
-
+        DB::table('releases')->where('id', $releaseId)->firstOrFail();
         $duration = self::getDuration($filePath);
-        $id = DB::table('voice_notes')->insertGetId([
-            'release_id' => $releaseId,
-            'type' => $type,
-            'audio_path' => $path,
-            'duration_ms' => (int) ($duration * 1000),
-            'transcript' => null,
-            'cue_points' => json_encode([]),
-            'created_at' => now(),
-            'updated_at' => now(),
-        ]);
+        $path = 'voice_notes/'.uniqid().'.'.\File::extension($filePath);
+        $disk = Storage::disk(config('media.disk'));
+        abort_unless($disk->put($path, \File::get($filePath), 'private'), 500, 'Unable to save voice note.');
 
-        self::transcribe($id, $filePath);
+        try {
+            $id = DB::table('voice_notes')->insertGetId([
+                'release_id' => $releaseId,
+                'type' => $type,
+                'audio_path' => $path,
+                'duration_ms' => (int) ($duration * 1000),
+                'transcript' => null,
+                'cue_points' => json_encode([]),
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+        } catch (\Throwable $exception) {
+            $disk->delete($path);
+            throw $exception;
+        }
+
         return ['id' => $id, 'duration' => $duration];
-    }
-
-    private static function transcribe(int $noteId, string $filePath): void
-    {
-        $proc = new Process([config('media.ffprobe'), '-v', 'error', '-show_entries', 'format=duration', '-of', 'default=noprint_wrappers=1:nokey=1:0', $filePath]);
-        $proc->run();
-
-        $transcript = 'Voice note - '.substr(basename($filePath), 0, 50); // Placeholder, real would use Deepgram/AssemblyAI
-        DB::table('voice_notes')->where('id', $noteId)->update(['transcript' => $transcript, 'updated_at' => now()]);
     }
 
     private static function getDuration(string $filePath): float
     {
-        $proc = new Process([config('media.ffprobe'), '-v', 'error', '-show_entries', 'format=duration', '-of', 'default=noprint_wrappers=1:nokey=1:0', $filePath]);
+        $proc = new Process([config('media.ffprobe'), '-v', 'error', '-show_entries', 'format=duration:stream=codec_type', '-of', 'json', $filePath]);
+        $proc->setTimeout(30);
         $proc->run();
-        return (float) trim($proc->getOutput()) ?: 0;
+        $probe = json_decode($proc->getOutput(), true);
+        $duration = $probe['format']['duration'] ?? null;
+        $hasAudio = collect($probe['streams'] ?? [])->contains(fn ($stream) => ($stream['codec_type'] ?? null) === 'audio');
+        abort_unless($proc->isSuccessful() && $hasAudio && is_numeric($duration)
+            && is_finite((float) $duration) && (float) $duration > 0, 422, 'Unable to read voice note audio duration.');
+        return (float) $duration;
     }
 
     public static function demo2final(int $demoNoteId, int $finalTrackId): int
     {
-        $demo = DB::table('voice_notes')->where('id', $demoNoteId)->where('type', 'demo')->firstOrFail();
-        $track = DB::table('tracks')->where('id', $finalTrackId)->firstOrFail();
+        return DB::transaction(function () use ($demoNoteId, $finalTrackId) {
+            $demo = DB::table('voice_notes')->where('id', $demoNoteId)->where('type', 'demo')->firstOrFail();
+            DB::table('releases')->where('id', $demo->release_id)->lockForUpdate()->firstOrFail();
+            $track = DB::table('tracks')->where('id', $finalTrackId)->where('release_id', $demo->release_id)->firstOrFail();
 
-        $recipe = DB::table('jackpot_videos')->where('source_video_id', null)
-            ->where('preset_type', 'demo_to_final')->first() ?? DB::table('jackpot_videos')->insertGetId([
+            $recipe = DB::table('jackpot_videos')->where('release_id', $demo->release_id)
+                ->where('voice_note_id', $demoNoteId)->where('master_track_id', $finalTrackId)
+                ->where('creation_mode', 'voice_note')->where('preset_type', 'demo_to_final')->value('id');
+            if ($recipe !== null) return (int) $recipe;
+            return DB::table('jackpot_videos')->insertGetId([
                 'release_id' => $track->release_id,
                 'preset_type' => 'demo_to_final',
                 'creation_mode' => 'voice_note',
                 'ab_test_group' => 'demo2final_v1',
-                'hook_description' => $demo->transcript ?? 'Demo to Final: '.substr($demo->audio_path, 0, 20),
+                'hook_description' => $demo->transcript ?? 'Demo to Final',
+                'voice_note_id' => $demoNoteId,
+                'master_track_id' => $finalTrackId,
                 'retained_3s' => 0,
                 'chorus_retained' => 0,
                 'release_page_clicks' => 0,
                 'created_at' => now(),
                 'updated_at' => now(),
             ]);
-
-        DB::table('jackpot_videos')->where('id', $recipe)->update([
-            'voice_note_id' => $demoNoteId,
-            'master_track_id' => $finalTrackId,
-        ]);
-
-        return $recipe;
+        });
     }
 }

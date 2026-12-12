@@ -5,10 +5,11 @@ Repo-ul are structura clasică Laravel + Inertia: aplicația în rădăcină, Vu
 ## Environment
 
 - **Build add-ons:** FFmpeg (planul Growth). Alternativ, descarcă binare statice în `bin/` din build command; `config/media.php` le detectează automat (`bin/ffmpeg`, `bin/ffprobe`) sau folosește `FFMPEG_BINARY` / `FFPROBE_BINARY`.
-- **PHP extensions:** `gd` (merch, mockup-uri), `pdo_pgsql`.
+- **PHP extensions:** `gd` (merch, mockup-uri), `pdo_pgsql`. Merch necesită un font TrueType: `resources/fonts/DejaVuSans.ttf` sau DejaVu Sans instalat în imaginea runtime.
 - **Database:** Laravel Cloud Postgres; variabilele `DB_*` sunt injectate.
 - **Queue:** worker `php artisan queue:work --timeout=600` pe același cluster cu aplicația.
-- **Storage:** discul `local` este efemer. Pentru demo rulează o singură instanță, cu workerul pe același cluster. Pentru producție mută fișierele pe un bucket.
+- **Storage:** discul `local` este efemer. Același cluster nu garantează că procesele web și workerul văd aceleași fișiere. Merch acceptă `MEDIA_DISK=s3` și un bucket privat configurat prin `AWS_*`. Album Engine și rendererul Jackpot încă folosesc căi locale: înaintea unui deployment public cu upload-uri persistente, trebuie adaptate pentru bucket și fișiere temporare locale. Doar schimbarea `FILESYSTEM_DISK` nu rezolvă acest lucru.
+- **Scheduler:** activează schedulerul Laravel pentru comanda orară `sleeve:shows-expire`.
 
 ## Build command
 
@@ -28,4 +29,10 @@ php artisan optimize
 
 ## Variabile
 
-`APP_URL`, `FRONTEND_URL` (aceeași origine), `MAIL_*`, `HCAPTCHA_SITE_KEY`, `HCAPTCHA_SECRET`. Rutele demo (`/demo`, `/album-demo`, `/jackpot-demo`) apar doar cu `APP_ENV=local`/`testing` și nu trebuie expuse public.
+`APP_ENV=production`, `APP_DEBUG=false`, `APP_URL`, `FRONTEND_URL` (aceeași origine HTTPS), `SESSION_SECURE_COOKIE=true`, `MAIL_*`, `HCAPTCHA_SITE_KEY`, `HCAPTCHA_SECRET`, `HCAPTCHA_ALLOW_LOCAL_BYPASS=false`. Autorizează hostname-ul Cloud și domeniul final în hCaptcha. Păstrează cheia `APP_KEY` existentă la redeploy; pentru un mediu nou generează una proprie și salveaz-o în environment. Nu utiliza cheia sau tokenul publicate anterior în exemplul din repository.
+
+AI: `SLEEVE_AI_MODE=fal`, `FAL_KEY`, `SLEEVE_AI_ACCESS_TOKEN` privat și aleator, `SLEEVE_AI_FALLBACK=error`. `GEMINI_API_KEY` și `GROQ_API_KEY` activează furnizorii respectivi. Configurarea cheilor nu verifică disponibilitatea modelelor sau quota; operațiile plătite necesită acord explicit în interfață. `php artisan config:clear` reîncarcă variabilele local; Cloud regenerează cache-ul în deploy command.
+
+Rutele demo (`/demo`, `/album-demo`, `/jackpot-demo`) apar doar cu `APP_ENV=local`/`testing` și nu trebuie expuse public. Distribuția, plățile și trimiterea către curatori rămân simulate sau nesendate.
+
+Contul local din `.env.example` se creează explicit cu `php artisan sleeve:demo-account`. Comanda refuză mediile diferite de `local` și nu resetează conturi existente. Nu există rol global de administrator: accesul la release-uri și fișiere este limitat la proprietar.

@@ -30,7 +30,14 @@ final class ArtistController extends Controller
         ]);
     }
 
-    private function content(?object $artist): array
+    public function preview(Request $request)
+    {
+        $artist = DB::table('artists')->where('user_id', $request->user()->id)->firstOrFail();
+        return Inertia::render('Artist', [...$this->content($artist, true), 'preview' => true])
+            ->toResponse($request)->header('Cache-Control', 'private, no-store');
+    }
+
+    private function content(?object $artist, bool $draft = false): array
     {
         if (! $artist) {
             return ['design' => ArtistDesign::read(null, []), 'profile' => ['name' => '', 'bio' => null], 'releases' => [], 'events' => []];
@@ -46,6 +53,7 @@ final class ArtistController extends Controller
 
         // Match TicketController::page, including the free tier requirement.
         $events = DB::table('events')->where('artist_id', $artist->id)
+            ->where('event_date', '>=', now()->toDateString())
             ->where('status', 'published')->whereNotNull('public_token')->where('is_crowdfunded', false)
             ->whereExists(fn ($tier) => $tier->select('id')->from('ticket_tiers')
                 ->whereColumn('event_id', 'events.id')->where('price_eur', 0))
@@ -56,8 +64,19 @@ final class ArtistController extends Controller
                 'venue' => $row->venue_name, 'url' => '/events/'.$row->public_token,
             ]);
 
+        $paid = DB::table('events')->where('artist_id', $artist->id)->where('status', 'published')
+            ->where('event_date', '>=', now()->toDateString())
+            ->whereIn('kind', ['confirmed', 'proposed'])->whereNotNull('public_token')
+            ->where(fn ($q) => $q->whereNull('funding_status')->orWhere('funding_status', '!=', 'expired'))
+            ->get(['title', 'event_date', 'city', 'venue_name', 'public_token'])
+            ->map(fn ($e) => ['title' => $e->title, 'date' => $e->event_date, 'city' => $e->city,
+                'venue' => $e->venue_name, 'url' => '/shows/'.$e->public_token]);
+        $config = DB::table('website_configs')->where('artist_id', $artist->id);
+        if (! $draft) $config->where('update_mode', 'published');
+        $blocks = json_decode($config->orderByDesc('version_number')->value('theme_config') ?? 'null', true);
         return ['design' => ArtistDesign::read($artist->website_design, $releases->pluck('url')->all()),
-            'profile' => ['name' => $artist->name, 'bio' => $artist->bio], 'releases' => $releases, 'events' => $events];
+            'profile' => ['name' => $artist->name, 'bio' => $artist->bio], 'releases' => $releases,
+            'events' => $events->concat($paid)->sortBy('date')->values(), 'blocks' => is_array($blocks) && array_is_list($blocks) ? $blocks : null];
     }
 
     public function update(Request $request): array
