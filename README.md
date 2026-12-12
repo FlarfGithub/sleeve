@@ -1,88 +1,63 @@
 # Sleeve Studio & Tickets
 
-Un repository, două medii independente. Clonați proiectul integral pe fiecare laptop. Fiecare dezvoltator instalează doar dependențele din directorul lui.
+**Sleeve is an exclusive music ecosystem for independent artists, split into two connected apps.**
 
-| Responsabil | Lucrează în | Următoarele funcții |
+- **Sleeve Studio** masters tracks; preserves finished artwork or creates editable covers from templates, references and AI-assisted edits; distributes singles, EPs and albums; turns songs, covers, voice notes, music videos and phone footage into ready-to-post TikToks, Reels and ads; builds artist sites with merch; offers marketing insights and playlist pitching.
+- **Sleeve Tickets** connects artists and fans through city demand, customizable concert tickets, VIP perks, confirmed and crowdfunded shows, reservations, transparent pricing and artist payouts.
+
+One approved release powers the journey: **master → cover → distribution → Jackpot → artist site → concert reservation**. The Hackstage centerpiece is automated, editable vertical videos with controlled first-three-second A/B tests and a traceable fan-to-ticket journey.
+
+## Hackstage focus
+
+**Tools for Artists & Talents** · [Jackpot: automated UGC-style content for artists](https://hackstage.ai/). Lead with the real release-to-video-to-fan journey. The [official rules](https://hackstage.ai/rules) weight impact 30%, functionality 25%, originality 20%, applicability 15% and presentation 10%. Prove the automatic clips, a real edited export and an attributed fan action before polishing secondary modules. The official live pitch is up to four minutes; submission closes 13 December 2026 at 10:00 Bucharest time.
+
+## Provider decisions
+
+| Capability | Recommended provider | Access / official source |
 | --- | --- | --- |
-| Frontend | `frontend/src/screens/`, `frontend/src/data.ts` | Editor de măști, comparație audio, player vertical, interfață mobilă și merch |
-| Backend | `backend/`, `compose.yaml` | Upload MinIO, joburi FFmpeg la −14 LUFS, transcriere și randare A/B |
-| Împreună | [contracts/demo.json](contracts/demo.json) | Agreați întâi forma datelor. Adăugați câmpurile în exemplu, apoi implementați separat mockul și API-ul. |
+| Jackpot, shot analysis, hooks, promotion and playlist copy | Gemini 3.5 Flash-Lite | [API key](https://aistudio.google.com/apikey) · [pricing](https://ai.google.dev/gemini-api/docs/pricing) |
+| Speech captions and timecodes | Groq Whisper Large V3 Turbo | [API key](https://console.groq.com/keys) · [STT docs](https://console.groq.com/docs/speech-to-text) |
+| Album cover drafts and mask edits | fal FLUX Schnell + Pro Fill; Nano Banana 2.1 optional | [keys](https://fal.ai/docs/documentation/setting-up/authentication) · [Schnell](https://fal.ai/models/fal-ai/flux/schnell) · [Fill](https://fal.ai/models/fal-ai/flux-pro/v1/fill) |
+| Mastering, real video, local fallback | Native FFmpeg + Laravel worker | [FFmpeg filters](https://ffmpeg.org/ffmpeg-filters.html) |
+| Distribution (post-demo) | LabelGrid or Revelator | [LabelGrid API](https://api.labelgrid.com/docs/api) · [Revelator](https://api-docs.revelator.com/v2/en/getting-started/) |
+| Posting, metrics (post-demo) | TikTok / Meta approved APIs | [TikTok](https://developers.tiktok.com/docs/en/content-posting-api-get-started) · [Meta](https://developers.facebook.com/docs/insights/overview) |
+| Payments and merch (post-demo) | Stripe Connect / Printful | [Connect](https://docs.stripe.com/connect) · [Printful](https://developers.printful.com/docs/) |
 
-Folosiți câte o ramură pe funcție, de exemplu `codex/frontend-cover` și `codex/backend-media`. Cele două joburi GitHub Actions verifică separat buildurile Vue și testele PHP. Pentru integrare, verificați traseul de mai jos înainte de merge.
+Only Gemini, Groq and fal are needed for live AI; the renderer is local. Estimated example: ~$0.013 Jackpot + ~$0.109 cover AI, excluding high-res edits, retries, infrastructure and commercial services. Accounts and keys are not yet provisioned or tested. See [provider setup, cost and production integrations](docs/providers.md).
 
-## Laptop frontend · Vue 3, TypeScript, Tailwind, WaveSurfer
+## Development
 
-Mediu testat cu Node 24 și pnpm 12.
+Laravel + Inertia, Vue 3/TypeScript + Tailwind, PostgreSQL 17, MinIO, FFmpeg and Docker Compose. WaveSurfer powers audio playback; layered cover editing with vue-konva is planned.
 
-```sh
-cd frontend
-pnpm install --frozen-lockfile
-pnpm dev
-```
+| Developer | Owns | Independent workflow |
+| --- | --- | --- |
+| Frontend | frontend/ | Mock-first Vue app; UI, media previews, editors and fan journey |
+| Backend | backend/, compose.yaml | Laravel API, storage, media workers, distribution and ticket rules |
+| Shared | contracts/ | Stable data shapes, fixtures and integration tests |
 
-Deschide [demo local](http://localhost:5173). Toate datele rămân în memoria filei. Butonul Demo local sau reîncărcarea paginii restabilește 94%. Fonturile și fragmentul audio sintetizat de 24 s sunt incluse.
+**Frontend only** (Node 24, pnpm 12):
 
-- `pnpm test` verifică simulatorul.
-- `pnpm build` produce site-ul static în `frontend/dist/`. Servește-l cu `pnpm preview` fără PHP, Docker sau acces la internet după instalare.
+    cd frontend && pnpm install --frozen-lockfile && pnpm dev
 
-## Laptop backend · Laravel 13
+Open [localhost:5173](http://localhost:5173). No backend is needed. Tests: pnpm test. Static build: pnpm build.
 
-PHP 8.3+ cu PDO SQLite, Composer 2. Pentru PostgreSQL instalează și PDO pgsql.
+**Backend only** (PHP 8.3+, Composer 2):
 
-```sh
-cd backend
-composer setup
-composer test
-php artisan serve
-```
+    cd backend && composer setup && php artisan serve
 
-Rulează setup o singură dată la instalare. Generează cheia aplicației, creează SQLite și încarcă exemplul comun. La actualizări folosește `composer install` și `php artisan migrate`. [API-ul](http://127.0.0.1:8000/api/demo) funcționează fără Node sau build Vue. Testele folosesc o bază în memorie.
+Open [the demo API](http://127.0.0.1:8000/api/demo). SQLite seeds the isolated local API; PostgreSQL and MinIO are the integration target. Tests: composer test.
 
-| Operație | Corp JSON |
+**Together:** run pnpm dev:api in the frontend or pnpm build:inertia for the integrated Laravel app. See [development setup](docs/development.md) for Docker, environment and LAN instructions.
+
+## Product and engineering
+
+| Document | Purpose |
 | --- | --- |
-| GET /api/demo | fără corp |
-| POST /api/demo/publish | `{}` |
-| POST /api/demo/demands | `{"city":"Iași","email":"fan@example.test"}` |
-| POST /api/demo/reservations | `{"tierId":3,"sourceVideoId":1}` |
+| [Hackstage strategy](docs/hackstage.md) | Official rubric, public jury, demo script, sprint gates and compliance |
+| [Providers](docs/providers.md) | Model IDs, access, endpoints, budget, external approvals and fallbacks |
+| [Product scope](docs/product.md) | Master plan, features, boundaries, priorities and acceptance |
+| [Cover AI](docs/cover-ai.md) | API selection, protected layers, costs and implementation |
+| [Jackpot Engine](docs/jackpot-engine.md) | AI analysis, timeline recipes, rendering, A/B attribution and delivery plan |
+| [Shared demo fixture](contracts/demo.json) | Current frontend/backend agreement |
 
-Toate operațiile reușite întorc starea completă. Folosește ID-urile din GET. Sursa video este opțională. Erorile de validare întorc 422, iar biletele epuizate 409.
-
-```sh
-curl -H 'Accept: application/json' --json '{"tierId":3,"sourceVideoId":1}' http://127.0.0.1:8000/api/demo/reservations
-```
-
-Pentru reluarea demonstrației pe o bază dedicată, `php artisan migrate:fresh --seed` **șterge toate tabelele bazei configurate** și încarcă din nou datele inițiale.
-
-## Integrare
-
-1. Pornește Laravel. Pentru două laptopuri în rețea privată folosește `php artisan serve --host=0.0.0.0` pe laptopul backend. Păstrează serviciile Docker pe localhost.
-2. În frontend rulează `pnpm dev:api` sau `SLEEVE_API=http://IP_LAPTOP_BACKEND:8000 pnpm dev:api`. Vite transmite cererile /api către Laravel. Modul API semnalează erorile de conectare.
-3. Pentru varianta Inertia rulează `pnpm build:inertia` pe calculatorul cu Laravel. Scrie în `backend/public/build/`. Deschide [aplicația integrată](http://127.0.0.1:8000). Repetă buildul după modificări Vue.
-
-**Repetiție** — Studio → Publică în demo → Jackpot A → Vezi pagina artistei → Rezervă VIP → Tickets. Pentru confirmare pe două ecrane, deschide și Tickets într-o altă filă conectată la același API. Hub și Tickets recitesc starea la fiecare 3 secunde.
-
-Am ales un comision demo de 5%. Cele 16 bilete Early Bird și 28 General însumează 940 €. Ultimul VIP adaugă 60 €. Confirmarea folosește încasările brute conform planului. După comision rămân 950 €, deci rezultatul după costul sălii este −50 €.
-
-## Infrastructură opțională
-
-Din rădăcină rulează `docker compose up -d`. În `backend/.env` înlocuiește configurația locală cu valorile de mai jos, apoi rulează `php artisan migrate --seed` din backend.
-
-```dotenv
-DB_CONNECTION=pgsql
-DB_HOST=127.0.0.1
-DB_PORT=5432
-DB_DATABASE=sleeve
-DB_USERNAME=sleeve
-DB_PASSWORD=sleeve_local
-AWS_ACCESS_KEY_ID=sleeve
-AWS_SECRET_ACCESS_KEY=sleeve_local
-AWS_ENDPOINT=http://127.0.0.1:9000
-AWS_BUCKET=sleeve
-AWS_USE_PATH_STYLE_ENDPOINT=true
-```
-
-Compose folosește PostgreSQL 17 și distribuția pgsty/minio fixată prin digest. Poți schimba imaginea prin MINIO_IMAGE. Pentru integrarea media creează bucketul sleeve în [consola locală](http://127.0.0.1:9001) și setează FILESYSTEM_DISK=s3. Workerul Laravel va porni cu `php artisan queue:work`. Fișierele private din demo-assets/ sunt ignorate de Git.
-
-## Limitele versiunii demo
-
-Un singur artist, o lansare și un concert. API-ul local nu are autentificare. Folosește date fictive și evită expunerea publică. Alegerea fișierului audio și schimbările copertei sunt previzualizări locale. Jackpot folosește două machete și statistici fixe. Masterizarea, măștile AI, generarea video, editorul prin chat, comenzile merch, plățile și distribuția reală rămân de implementat.
+The current scaffold includes four mock screens and the Laravel demo API. Real media jobs, AI, complete distribution, promotion, merchandising and production ticket safeguards are planned. Demo distribution and payments are simulated; do not expose the unauthenticated API publicly. Follow the official build-window and media-rights requirements; disclose AI assistance and actual dependencies at submission.
