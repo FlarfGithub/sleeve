@@ -48,6 +48,12 @@ Artisan::command('sleeve:ai {operation} {action=submit} {--prompt=} {--input=} {
 
 Artisan::command('sleeve:demo-video {action=status} {--slot=A} {--prompt=} {--image=} {--audio=} {--live : Authorize one real paid fal generation} {--replace : Replace the selected demo slot}', function (DemoAiVideo $demo) {
     $slot = (string) $this->option('slot');
+    $frame = match ($slot) {
+        'A' => resource_path('js/assets/ai-ref-intro-a.webp'),
+        'B' => resource_path('js/assets/ai-ref-intro-b.webp'),
+        'body' => resource_path('js/assets/ai-ref-body.webp'),
+        default => resource_path('js/assets/mira.webp'),
+    };
     try {
         $result = match ($this->argument('action')) {
             'status' => DB::table('demo_ai_videos')->get(['slot', 'provider', 'model', 'request_id', 'status', 'generated_at', 'ad_path'])->all(),
@@ -55,7 +61,7 @@ Artisan::command('sleeve:demo-video {action=status} {--slot=A} {--prompt=} {--im
                 ? $demo->submit(
                     $slot,
                     (string) $this->option('prompt'),
-                    (string) ($this->option('image') ?: resource_path('js/assets/mira.webp')),
+                    (string) ($this->option('image') ?: $frame),
                     (bool) $this->option('replace'),
                 )
                 : throw new \RuntimeException('A paid fal request requires --live and authorized source media.'),

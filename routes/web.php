@@ -112,6 +112,8 @@ Route::middleware(['auth', 'verified'])->group(function () use ($authPage) {
                 ->middleware('throttle:6,10,workspace-ai:');
             Route::post('/cover-draft/{requestId}', 'coverResult')->whereUuid('requestId')->name('result')
                 ->middleware('throttle:15,1,workspace-ai-result:');
+            Route::get('/cover-draft/{requestId}/image', 'albumCoverImage')->whereUuid('requestId')->name('image')
+                ->middleware('throttle:15,1,album-ai-image:');
         });
     Route::get('/account', fn (Request $request) => $authPage('account', [
         'email' => $request->user()->email, 'mfaEnabled' => (bool) $request->user()->two_factor_enabled,

@@ -36,7 +36,6 @@ const showingCorrection = ref<string | null>(null);
 const busy = ref(false);
 const loading = ref(true);
 const error = ref('');
-const jackpotLaunch = ref<'queued' | 'unavailable' | null>(null);
 let generation = 0;
 
 const activeRelease = computed(() => releases.value.find(r => r.id === selectedReleaseId.value));
@@ -87,7 +86,6 @@ async function selectRelease(id: number) {
   selectedReleaseId.value = id;
   error.value = '';
   showingCorrection.value = null;
-  jackpotLaunch.value = null;
   coverAssetId.value = null;
   coverApproved.value = false;
   const current = releases.value.find(r => r.id === id);
@@ -116,20 +114,9 @@ async function act(task: (id: number) => Promise<Detail>) {
 const metadata = () => ({ title: title.value.trim(), release_date: releaseDate.value || null });
 function submit() {
   if (!title.value.trim() || platforms.value.length === 0 || !ready.value) return;
-  void act(async id => {
-    const receipt = await request<Detail>(`/api/v1/releases/${id}/distribution`, 'POST', {
+  void act(id => request<Detail>(`/api/v1/releases/${id}/distribution`, 'POST', {
       ...metadata(), platforms: platforms.value, cover_asset_id: coverAssetId.value, artwork_approved: coverApproved.value,
-    });
-    try {
-      await request(`/api/v1/releases/${id}/jackpot`, 'POST', {
-        recipe_type: 'moving_sleeve', mode: 'automatic',
-      });
-      jackpotLaunch.value = 'queued';
-    } catch {
-      jackpotLaunch.value = 'unavailable';
-    }
-    return receipt;
-  });
+  }));
 }
 function advance(platform: string) {
   void act(id => request<Detail>(`/api/v1/releases/${id}/distribution/${platform}/advance`, 'POST'));
@@ -231,10 +218,8 @@ onMounted(async () => {
               <p v-else class="muted">{{ tr('Upload a PNG or JPEG cover in Studio.', 'Încarcă o copertă PNG sau JPEG în Studio.', 'Sube una portada PNG o JPEG en Studio.', 'Importez une pochette PNG ou JPEG dans Studio.') }}</p>
             </div>
             <p v-if="status !== 'draft'" class="saved">✓ {{ tr('Snapshot saved', 'Versiune salvată', 'Versión guardada', 'Version enregistrée') }} · v{{ detail.distribution.revision }}</p>
-            <div v-if="jackpotLaunch" class="jackpot-next" role="status">
-              <span>{{ jackpotLaunch === 'queued'
-                ? tr('Jackpot is rendering your two local A/B video drafts.', 'Jackpot generează cele două variante video A/B locale.', 'Jackpot genera dos vídeos A/B locales.', 'Jackpot génère deux vidéos A/B locales.')
-                : tr('The automatic render could not start. You can trigger it from Studio.', 'Randarea automată nu a pornit. O poți lansa din Studio.', 'No se pudo iniciar el render. Ábrelo en Studio.', 'Le rendu n’a pas démarré. Lancez-le dans Studio.') }}</span>
+            <div v-if="status !== 'draft'" class="jackpot-next">
+              <span>{{ tr('Create a separate A/B promo in Jackpot whenever you choose.', 'Poți crea separat o reclamă A/B în Jackpot, când dorești.', 'Crea una promoción A/B en Jackpot cuando quieras.', 'Créez une promotion A/B dans Jackpot à tout moment.') }}</span>
               <a :href="`/workspace?release=${selectedReleaseId}#release-jackpot`">{{ tr('Open Jackpot', 'Deschide Jackpot', 'Abrir Jackpot', 'Ouvrir Jackpot') }} ↗</a>
             </div>
           </section>

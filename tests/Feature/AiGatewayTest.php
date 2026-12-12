@@ -13,7 +13,7 @@ class AiGatewayTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        config(['sleeve-ai.mode' => 'mock', 'sleeve-ai.key' => '', 'sleeve-ai.access_token' => self::TOKEN]);
+        config(['sleeve-ai.mode' => 'mock', 'sleeve-ai.fal.key' => '', 'sleeve-ai.access_token' => self::TOKEN]);
         Http::preventStrayRequests();
     }
 
@@ -30,7 +30,7 @@ class AiGatewayTest extends TestCase
 
     public function test_live_draft_uses_fal_only_and_correct_parent_queue_path(): void
     {
-        config(['sleeve-ai.mode' => 'fal', 'sleeve-ai.key' => 'fake-test-key']);
+        config(['sleeve-ai.mode' => 'fal', 'sleeve-ai.fal.key' => 'fake-test-key']);
         Http::fake([
             'https://queue.fal.run/fal-ai/flux/schnell' => Http::response(['request_id' => self::ID]),
             'https://queue.fal.run/fal-ai/flux/requests/'.self::ID.'/status' => Http::response(['status' => 'COMPLETED']),
@@ -48,7 +48,7 @@ class AiGatewayTest extends TestCase
 
     public function test_plan_is_bounded_and_provider_failure_does_not_retry(): void
     {
-        config(['sleeve-ai.mode' => 'fal', 'sleeve-ai.key' => 'fake-test-key']);
+        config(['sleeve-ai.mode' => 'fal', 'sleeve-ai.fal.key' => 'fake-test-key']);
         Http::fake(['https://queue.fal.run/openrouter/router' => Http::response(['message' => 'secret provider details'], 429)]);
         $this->withToken(self::TOKEN)->postJson('/api/ai/plan', ['prompt' => 'Suggest hooks from this approved release', 'consent' => true, 'max_tokens' => 90000])
             ->assertStatus(502)->assertJsonMissing(['message' => 'secret provider details']);
@@ -62,7 +62,7 @@ class AiGatewayTest extends TestCase
         $this->withToken(self::TOKEN)->postJson('/api/ai/transcribe', ['audio' => 'https://localhost/private.wav'])->assertUnprocessable();
         $this->postJson('/api/ai/unknown', ['prompt' => 'anything'])->assertUnprocessable();
         $this->getJson('/api/ai/cover-draft/not-a-uuid/result')->assertUnprocessable();
-        config(['sleeve-ai.mode' => 'fal', 'sleeve-ai.key' => '']);
+        config(['sleeve-ai.mode' => 'fal', 'sleeve-ai.fal.key' => '']);
         $this->postJson('/api/ai/plan', ['prompt' => 'test', 'consent' => true])->assertStatus(503);
         Http::assertNothingSent();
     }
@@ -72,7 +72,7 @@ class AiGatewayTest extends TestCase
         if (! is_executable('/usr/bin/ffprobe')) {
             $this->markTestSkipped('ffprobe is required for media validation.');
         }
-        config(['sleeve-ai.mode' => 'fal', 'sleeve-ai.key' => 'fake-test-key']);
+        config(['sleeve-ai.mode' => 'fal', 'sleeve-ai.fal.key' => 'fake-test-key']);
         $root = 'https://queue.fal.run/fal-ai/elevenlabs';
         Http::fake([
             $root.'/speech-to-text/scribe-v2' => Http::response(['request_id' => self::ID]),

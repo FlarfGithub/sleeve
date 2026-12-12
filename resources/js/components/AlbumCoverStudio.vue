@@ -106,10 +106,10 @@ async function restoreLayers() {
 }
 
 async function useCandidate() {
-  if (loading.value) return;
+  if (loading.value || !job.value) return;
   loading.value = true;
   error.value = '';
-  try { await downloadLayer(candidate.value, 'photo'); }
+  try { await downloadLayer(`${props.endpoint}/ai/cover-draft/${job.value}/image`, 'photo'); }
   catch { error.value = 'Could not load the fal image. The current design is unchanged.'; }
   finally { loading.value = false; }
 }

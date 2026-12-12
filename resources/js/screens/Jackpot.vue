@@ -34,6 +34,9 @@ import {
 import { useRelease, time, revoke } from "@/lib/release";
 import type { State } from "@/data";
 import coast from "@/assets/coast.webp";
+import aiIntroA from "@/assets/ai-ref-intro-a.webp";
+import aiIntroB from "@/assets/ai-ref-intro-b.webp";
+import aiBody from "@/assets/ai-ref-body.webp";
 
 const props = defineProps<{ data: State }>();
 defineEmits<{ go: [number, number] }>();
@@ -61,9 +64,15 @@ const hook = computed({
 });
 type AiClip = NonNullable<State["aiVideos"]>[number];
 type ReelMedia = { name: string; src: string; video: boolean; ai?: AiClip };
+const referenceFrames = [
+  { slot: 'A', src: aiIntroA },
+  { slot: 'B', src: aiIntroB },
+  { slot: 'body', src: aiBody },
+] as const;
 const media = ref<ReelMedia[]>([
   { get name() { return tr('Portrait', 'Portret', 'Retrato', 'Portrait'); }, src: draft.image, video: false },
   { get name() { return tr('Waves', 'Valuri', 'Olas', 'Vagues'); }, src: coast, video: false },
+  ...referenceFrames.map((frame) => ({ name: `Storyboard ${frame.slot}`, src: frame.src, video: false })),
 ]);
 for (const clip of props.data.aiVideos ?? []) {
   media.value.push({
@@ -270,14 +279,25 @@ onBeforeUnmount(() => {
         </article>
       </div>
     </section>
-    <div v-else class="panel ai-empty" role="status">
-      <Sparkles :size="20" />
-      <p>{{ tr(
-        'AI video ads are awaiting real fal generation. The editor below is a concept preview, and the numbers are simulated.',
-        'Reclamele video AI așteaptă generarea reală prin fal. Editorul de mai jos este o previzualizare de concept, iar cifrele sunt simulate.',
-        'Los anuncios de IA aún necesitan generación real con fal. El editor es una vista previa y las cifras son simuladas.',
-        'Les publicités IA attendent leur génération réelle sur fal. L’éditeur est un aperçu et les chiffres sont simulés.',
-      ) }}</p>
+    <div v-else class="panel ai-empty">
+      <div class="ai-empty-message" role="status">
+        <Sparkles :size="20" />
+        <p>{{ tr(
+          'AI video ads are awaiting real fal generation. These three editable reference frames are local compositions built from AI-generated still artwork. The editor below is a concept preview; metrics are simulated.',
+          'Reclamele video AI așteaptă generarea reală prin fal. Aceste trei cadre de referință sunt compoziții locale din ilustrații generate cu AI. Editorul de mai jos este o previzualizare de concept; cifrele sunt simulate.',
+          'Los anuncios IA esperan generación real con fal. Estos tres fotogramas de referencia usan imágenes IA y composición local. El editor es conceptual y las métricas son simuladas.',
+          'Les publicités IA attendent une vraie génération fal. Les trois images de référence sont des compositions locales à partir d’images IA. L’éditeur et les statistiques sont simulés.',
+        ) }}</p>
+      </div>
+      <div class="ai-reference-gallery">
+        <article v-for="frame in referenceFrames" :key="frame.slot">
+          <img :src="frame.src" :alt="`Sleeve storyboard ${frame.slot}`" loading="lazy" />
+          <div class="between gap-2 flex-wrap">
+            <strong>{{ frame.slot === 'body' ? tr('Shared sequence', 'Secvență comună', 'Secuencia común', 'Séquence commune') : `${tr('Hook', 'Intro', 'Inicio', 'Intro')} ${frame.slot}` }}</strong>
+            <a :href="frame.src" :download="`sleeve-ai-reference-${frame.slot}.webp`"><Download :size="14" /> WebP</a>
+          </div>
+        </article>
+      </div>
     </div>
     <div class="panel stack sources">
       <div class="between">
@@ -545,8 +565,15 @@ onBeforeUnmount(() => {
   grid-template-columns: minmax(0, 1.55fr) minmax(325px, 1fr);
 }
 .ai-ads, .ai-empty { grid-column: 1 / -1; }
-.ai-empty { display: flex; gap: 12px; align-items: flex-start; color: var(--muted-foreground); }
+.ai-empty { display: grid; gap: 18px; color: var(--muted-foreground); }
+.ai-empty-message { display: flex; gap: 12px; align-items: flex-start; }
 .ai-empty svg { flex: 0 0 auto; color: var(--chart-1); }
+.ai-reference-gallery { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 15px; }
+.ai-reference-gallery article { min-width: 0; display: grid; gap: 10px; }
+.ai-reference-gallery img { width: 100%; max-height: 260px; aspect-ratio: 9 / 16; object-fit: cover; border-radius: 12px; background: var(--navy); }
+.ai-reference-gallery strong { color: var(--foreground); font-size: 13px; }
+.ai-reference-gallery a { display: inline-flex; gap: 4px; align-items: center; font-size: 12px; text-decoration: underline; white-space: nowrap; }
+.ai-reference-gallery a svg { width: 13px; height: 13px; }
 .ai-gallery { display: flex; flex-wrap: wrap; gap: 20px; }
 .ai-card { flex: 1 1 220px; max-width: 325px; display: grid; gap: 10px; }
 .ai-card video { width: 100%; max-height: 390px; aspect-ratio: 9 / 16; object-fit: contain; background: #080f1c; border-radius: 12px; }

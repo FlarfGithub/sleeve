@@ -17,9 +17,9 @@ class WorkspaceAiTest extends TestCase
         parent::setUp();
         Http::preventStrayRequests();
         config([
-            'sleeve-ai.mode' => 'mock', 'sleeve-ai.workspace' => ['gemini', 'groq', 'fal'],
+            'sleeve-ai.mode' => 'mock', 'sleeve-ai.workspace_providers' => ['gemini', 'groq', 'fal'],
             'services.gemini.api_key' => 'test-only', 'services.groq.api_key' => 'test-only',
-            'sleeve-ai.key' => 'test-only',
+            'sleeve-ai.fal.key' => 'test-only',
         ]);
     }
 
@@ -55,7 +55,7 @@ class WorkspaceAiTest extends TestCase
         Http::fake();
         $this->actingAs(User::factory()->create());
         $path = $this->release();
-        config(['sleeve-ai.mode' => 'fal', 'sleeve-ai.workspace' => ['gemini', 'fal'], 'services.gemini.api_key' => null]);
+        config(['sleeve-ai.mode' => 'fal', 'sleeve-ai.workspace_providers' => ['gemini', 'fal'], 'services.gemini.api_key' => null]);
         $this->getJson($path)->assertExactJson(['mode' => 'live', 'actions' => [
             'brief' => false, 'cover-draft' => true, 'transcribe' => false,
         ]]);
@@ -74,7 +74,7 @@ class WorkspaceAiTest extends TestCase
     {
         $this->actingAs(User::factory()->create());
         $path = $this->release().'/brief';
-        config(['sleeve-ai.mode' => 'fal', 'sleeve-ai.gemini_model' => 'test-model']);
+        config(['sleeve-ai.mode' => 'fal', 'services.gemini.model' => 'test-model']);
         $url = 'https://generativelanguage.googleapis.com/v1beta/models/test-model:generateContent';
         Http::fake([$url => Http::sequence()
             ->push(['candidates' => [['content' => ['parts' => [['text' => 'Launch copy']]]]]])
@@ -151,6 +151,9 @@ class WorkspaceAiTest extends TestCase
             "$queue/schnell" => Http::response(['request_id' => $job]),
             "$queue/requests/$job/status" => Http::response(['status' => 'COMPLETED']),
             "$queue/requests/$job" => Http::response(['images' => [['url' => 'https://v3.fal.media/image.png']]]),
+            'https://v3.fal.media/image.png' => Http::response(
+                UploadedFile::fake()->image('generated.png', 1000, 1000)->get(), 200, ['Content-Type' => 'image/png']
+            ),
         ]);
         $this->postJson("$album/cover-draft", ['prompt' => 'Night ferry'])->assertUnprocessable();
         Http::assertNothingSent();
@@ -159,8 +162,11 @@ class WorkspaceAiTest extends TestCase
         $this->getJson($release)->assertJsonMissingPath('coverId');
         $this->postJson("$release/cover-draft/$job", ['consent' => true])->assertNotFound();
         $this->postJson("$album/cover-draft/$job", ['consent' => true])->assertJsonPath('url', 'https://v3.fal.media/image.png');
+        $this->get("$album/cover-draft/$job/image")->assertOk()
+            ->assertHeader('Content-Type', 'image/png')->assertHeader('X-Content-Type-Options', 'nosniff');
         $this->getJson("/api/workspace/albums/$id")->assertJsonPath('has_cover', false);
-        Http::assertSentCount(3);
+        $this->actingAs(User::factory()->create())->get("$album/cover-draft/$job/image")->assertNotFound();
+        Http::assertSentCount(4);
     }
 
     public function test_cover_is_checked_by_its_owner_only_with_consent_and_no_external_fetches(): void

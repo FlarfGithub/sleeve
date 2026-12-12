@@ -6,7 +6,9 @@ use App\Services\Ai\MediaDuration;
 use App\Services\Ai\WorkspaceAi;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Validator;
 
 final class WorkspaceAiController extends Controller
@@ -81,7 +83,53 @@ final class WorkspaceAiController extends Controller
         Validator::make($request->post(), ['consent' => 'accepted'])->validate();
         abort_unless(Cache::get($this->coverKey($request, $releaseId)) === $requestId, 404);
 
-        return $this->providerResponse(fn () => $this->ai->coverResult($requestId));
+        return $this->providerResponse(function () use ($request, $releaseId, $requestId) {
+            $result = $this->ai->coverResult($requestId);
+            if (isset($result['url'])) {
+                Cache::put($this->coverKey($request, $releaseId).':url', $result['url'], now()->addHour());
+            }
+
+            return $result;
+        });
+    }
+
+    public function albumCoverImage(Request $request, string $releaseId, string $requestId): Response
+    {
+        $this->ensureScope($request, $releaseId);
+        $key = $this->coverKey($request, $releaseId);
+        abort_unless(Cache::get($key) === $requestId, 404);
+        $url = Cache::get($key.':url');
+        abort_unless(is_string($url) && preg_match('~^https://(?:[a-z0-9-]+\.)*fal\.media/~i', $url), 404);
+
+        try {
+            // Stream the completed fal image with a hard byte limit; never follow redirects.
+            $remote = Http::accept('image/png, image/jpeg, image/webp')->withOptions(['stream' => true])
+                ->connectTimeout(5)->timeout(20)->withoutRedirecting()->get($url);
+            if (! $remote->successful() || (int) $remote->header('Content-Length') > 10 * 1024 * 1024) {
+                abort(502);
+            }
+            $body = $remote->toPsrResponse()->getBody();
+            $bytes = '';
+            while (! $body->eof()) {
+                $bytes .= $body->read(65536);
+                if (strlen($bytes) > 10 * 1024 * 1024) {
+                    abort(502);
+                }
+            }
+            $mime = (new \finfo(FILEINFO_MIME_TYPE))->buffer($bytes);
+            $dimensions = @getimagesizefromstring($bytes);
+            if (! in_array($mime, ['image/png', 'image/jpeg', 'image/webp'], true) || ! $dimensions
+                || max($dimensions[0], $dimensions[1]) > 6000) {
+                abort(502);
+            }
+
+            return response($bytes, 200, [
+                'Content-Type' => $mime, 'Cache-Control' => 'private, no-store',
+                'X-Content-Type-Options' => 'nosniff',
+            ]);
+        } catch (\Throwable) {
+            abort(502, 'Cover image unavailable.');
+        }
     }
 
     private function providerResponse(callable $call): JsonResponse
