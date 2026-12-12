@@ -5,6 +5,7 @@ import { resolve } from "node:path";
 
 export default defineConfig(({ mode }) => ({
   plugins: [vue(), tailwind()],
+  resolve: { alias: { "@": resolve("src") } },
   server: {
     fs: { allow: [resolve("."), resolve("../contracts")] },
     proxy: Object.fromEntries(

@@ -29,11 +29,13 @@ Only Gemini, Groq and fal are needed for live AI; the renderer is local. Estimat
 
 Laravel + Inertia, Vue 3/TypeScript + Tailwind, PostgreSQL 17, private local storage, FFmpeg and Docker Compose. WaveSurfer powers audio playback; layered cover editing with vue-konva is planned.
 
-| Developer | Owns | Independent workflow |
+**flarf (flarf0039) administers the `main` branch.**
+
+| Developer | Role | Ownership |
 | --- | --- | --- |
-| Frontend | frontend/ | Mock-first Vue app; UI, media previews, editors and fan journey |
-| Backend | backend/, compose.yaml | Laravel API, storage, media workers, distribution and ticket rules |
-| Shared | contracts/ | Stable data shapes, fixtures and integration tests |
+| flarf (flarf0039) | Lead Frontend Developer & UI/UX | `main`, `frontend/`, the entire application frontend |
+| flofy | Backend Developer | `backend/`, API, database, infrastructure |
+| flarf + flofy | Shared development | `contracts/`, integration |
 
 **Frontend only** (Node 24, pnpm 12):
 
@@ -48,6 +50,31 @@ Open [localhost:5173](http://localhost:5173). No backend is needed. Tests: pnpm 
 Open [the demo API](http://127.0.0.1:8000/api/demo). SQLite seeds the isolated local API; PostgreSQL and local storage are the integration target. Tests: composer test.
 
 **Together:** run pnpm dev:api in the frontend or pnpm build:inertia for the integrated Laravel app. See [development setup](docs/development.md) for Docker, environment and LAN instructions.
+
+## Artist workspace
+
+The five views share one demo release. Start on **Overview**, listen to the sample and follow the release into **Release Studio**. Drop in local audio, compare playback levels, edit a cover and choose distribution settings. **Publică în demo** opens **Jackpot AI**. Pick a visual, compare A/B openings, change the text and play the 9:16 preview. Use **Vezi pagina artistei** to open **Artist Hub** with the selected variant. Request a city or reserve a ticket, then check funding and net proceeds in **Sleeve Tickets**.
+
+Only publication status, city requests and reservations go through the demo store. Laravel can save the source variant on a reservation. The standalone mock resets on reload. Files, artwork edits, metadata, destinations and hooks stay in the current tab. Mastering changes playback volume only. Clip generation, metrics, distribution, merchandise and checkout are simulations. Export saves a JSON plan. Streaming links open searches. The public view is a local preview.
+
+## Design references
+
+[Sleeve’s theme](frontend/src/style.css) combines Manrope, Lucide, Tailwind CSS v4 and Vue components. [Amuse](https://www.amuse.io/) informed the focus on artists, prominent typography and release artwork. The project uses a distinct blue palette and [original demo visuals](docs/demo-visuals.md).
+
+Free resources recommended on the Hackstage.ai Discord informed these choices.
+
+| Resource | Use in Sleeve |
+| --- | --- |
+| [shadcn-vue](https://www.shadcn-vue.com/) | Vue components for forms, navigation, dialogs, tables and loading states |
+| [Watermelon UI](https://ui.watermelon.sh/) | Dashboard layout and compact activity cards |
+| [21st.dev](https://21st.dev/) | Media selection and file upload interactions |
+| [Magic UI](https://magicui.design/) | Subtle feedback for progress and playback |
+| [Refero Styles](https://styles.refero.design/) | Typography, spacing and color hierarchy |
+| [Componentry](https://www.componentry.fun/docs) | Hover feedback on interactive artwork |
+| [Skiper UI](https://skiper-ui.com/) | Motion references for the record and shortcuts |
+| [FreeMockup.video](https://www.freemockup.video/) | Framing reference for vertical previews and demo presentation |
+
+React examples served as visual references. The implementation uses Vue 3 and TypeScript. No paid resources or hosted mockup services are required.
 
 ## Product and engineering
 
@@ -73,3 +100,5 @@ On an **existing checkout** use `php artisan migrate` in `backend/` (do not rege
 - `POST /api/v1/campaign/links` takes `project_id`, `variant_id` and `destination_type` (`release_hub`, `ticket_page` or `artist_site`). Open the returned `/r/{opaqueId}` link. Only a successful reservation on the fan page counts as a conversion. `/api/r/{opaqueId}` remains compatible.
 
 Keep these demos local. Distribution and payments are simulated. Verify provider configuration, user permissions and media rights before any deployment.
+
+The demo API is unauthenticated. Keep it on a trusted local network and use fictional data. Follow the official build window and media rights requirements. Disclose AI assistance and actual dependencies at submission.

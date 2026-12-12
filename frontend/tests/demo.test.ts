@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import demo from "../../contracts/demo.json" with { type: "json" };
 import { mock } from "../src/data.ts";
+import { amounts, cityList } from "../src/lib/tickets.ts";
 test("VIP confirms once and reset is isolated", async () => {
   const store = mock(demo);
   await store.send({ path: "publish" });
@@ -24,4 +25,41 @@ test("Duplicate requests count once, GA keeps the event proposed", async () => {
   assert.equal(state.event.funded, 965);
   assert.equal(state.event.status, "proposed");
   assert.equal(state.event.fees, 48.25);
+});
+
+test("Ticket totals separate gross confirmation, payout and venue costs", async () => {
+  const store = mock(demo);
+  assert.deepEqual(amounts(demo.event), {
+    net: 893,
+    balance: -107,
+    percent: 94,
+  });
+  const { event } = await store.send({
+    path: "reservations",
+    tierId: 3,
+    sourceVideoId: 2,
+  });
+  assert.deepEqual(amounts(event), { net: 950, balance: -50, percent: 100 });
+  const extra = await store.send({ path: "reservations", tierId: 2 });
+  assert.deepEqual(amounts(extra.event), {
+    net: 973.75,
+    balance: -26.25,
+    percent: 102,
+  });
+  assert.equal(extra.event.status, "confirmed");
+});
+
+test("Demand rows include new cities and sort by fan count", async () => {
+  const store = mock(demo);
+  const { demands } = await store.send({
+    path: "demands",
+    city: "  cluj-napoca ",
+    email: "test@example.test",
+  });
+  assert.deepEqual(cityList(demands), [
+    ["București", 12],
+    ["Cluj-Napoca", 8],
+    ["Iași", 4],
+  ]);
+  assert.deepEqual(cityList({}), []);
 });

@@ -2,12 +2,13 @@
 
 ## One repository, two independent development flows
 
-| Directory | Owner | Purpose |
+**flarf (flarf0039) administers the `main` branch** and owns all application UI and UX.
+
+| Developer | Role | Ownership |
 | --- | --- | --- |
-| `frontend/` | Frontend developer | Vue 3, TypeScript, Tailwind, WaveSurfer.js, Inertia adapter; four screens and standalone mock demo |
-| `backend/` | Backend developer | Laravel 13, API, database, storage, media jobs and business rules |
-| `contracts/` | Both | Shared fixture and agreed data shapes, starting with [`demo.json`](../contracts/demo.json) |
-| `compose.yaml`, `demo-assets/` | Backend / shared | PostgreSQL 17 and licensed local demo media |
+| flarf (flarf0039) | Lead Frontend Developer & UI/UX | `main`, `frontend/`, all five Vue views, media previews, design system and Inertia adapter |
+| flofy | Backend Developer | `backend/`, API, database, business rules, media workers and infrastructure including `compose.yaml` |
+| flarf + flofy | Shared development | `contracts/`, [demo fixture](../contracts/demo.json), integration and end-to-end checks |
 
 Each developer clones the entire repository and installs only their own dependencies. Use separate feature branches, agree shared contract changes first and merge via the independent frontend/backend CI checks. The frontend mock and API use the same `Store` interface in `frontend/src/data.ts`.
 
@@ -21,7 +22,7 @@ pnpm install --frozen-lockfile
 pnpm dev
 ```
 
-Open [localhost:5173](http://localhost:5173). No PHP, Docker, database or API is required. The fixture-backed state is in memory; reload or select Demo local to reset. Included sample audio and fonts work offline after installation.
+Open [localhost:5173](http://localhost:5173). No PHP, Docker, database or API is required. The fixture-backed state is in memory. Reload or select **Resetează demo** to reset. Included sample audio and fonts work offline after installation.
 
 ```sh
 pnpm test
@@ -30,6 +31,20 @@ pnpm preview
 ```
 
 The static build lives in `frontend/dist/` and can be served independently.
+
+### Frontend smoke test
+
+| URL fragment | Check |
+| --- | --- |
+| `#overview` | Use the desktop rail or the mobile menu. Start the player and verify that it pauses on navigation. |
+| `#studio` | Try dropping audio, switching Original / Mastered, editing a cover and toggling a destination. Publish the demo. |
+| `#jackpot` | Select B, edit the opening, generate a simulated preview and check the JSON export. Follow the artist button. |
+| `#hub` and `#artist` | Check workspace and standalone fan layouts. Submit the same fictional email and city twice. The count should increase only once. |
+| `#tickets` | From a fresh fixture, reserve the last VIP place. Expect €1,000 gross, €50 fees, €950 net, −€50 after the venue budget, confirmed status and disabled VIP checkout. |
+
+The Studio draft, selected media and Jackpot edits are browser-only. No upload is sent to Laravel. The public layout is a preview in the same app. Reloading discards local edits. When testing with Laravel, the publication flag, city requests and reservations persist. For a reservation made through the variant B button, check that `tickets.source_video_id` matches the B identifier from the API.
+
+The 9:16 preview uses the track for timing, with a different three-second opening per variant. Demo analytics stay fixed during editing. Export creates a JSON plan, without rendering a video. The streaming buttons search for the artist and track. No purchase, distribution, mastering service or AI provider is invoked.
 
 ## Backend — standalone API
 

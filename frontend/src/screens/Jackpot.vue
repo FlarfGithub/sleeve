@@ -1,65 +1,668 @@
 <script setup lang="ts">
-import { ref, onDeactivated } from "vue";
-import { ArrowUpRight, Volume2, VolumeX, ChartColumn } from "@lucide/vue";
-import Cover from "../Cover.vue";
-import type { State } from "../data";
-import audio from "../demo.mp3";
-defineProps<{ data: State }>();
+import { computed, ref, onDeactivated, onBeforeUnmount, watch } from "vue";
+import {
+  ArrowUpRight,
+  Volume2,
+  VolumeX,
+  Play,
+  Pause,
+  ChartColumn,
+  Clapperboard,
+  Download,
+  Sparkles,
+  Music2,
+  Check,
+  LoaderCircle,
+  Plus,
+  SlidersHorizontal,
+} from "@lucide/vue";
+import { toast } from "vue-sonner";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { Progress } from "@/components/ui/progress";
+import { Input } from "@/components/ui/input";
+import { Empty, EmptyTitle, EmptyDescription } from "@/components/ui/empty";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+} from "@/components/ui/dialog";
+import { useRelease, time, revoke } from "@/lib/release";
+import type { State } from "@/data";
+import coast from "@/assets/coast.webp";
+
+const props = defineProps<{ data: State }>();
 defineEmits<{ go: [number, number] }>();
-const selected = ref(0),
-  player = ref<HTMLAudioElement>(),
-  sound = ref(false);
-function mute() {
-  player.value?.pause();
-  sound.value = false;
+const draft = useRelease();
+const selected = ref(0);
+const mediaFailed = ref(false);
+const hooks = ref<Record<number, string>>({});
+const variant = computed(() => props.data.variants[selected.value]);
+const hook = computed({
+  get: () => hooks.value[variant.value.id] ?? variant.value.hook,
+  set: (text) => (hooks.value[variant.value.id] = text),
+});
+const media = ref([
+  { name: "Portret", src: draft.image, video: false },
+  { name: "Valuri", src: coast, video: false },
+]);
+const choice = ref(0);
+const current = computed(() => media.value[choice.value]);
+const audio = ref<HTMLAudioElement>(),
+  video = ref<HTMLVideoElement>();
+const playing = ref(false),
+  muted = ref(false),
+  seconds = ref(0),
+  duration = ref(15);
+const phase = ref<"ready" | "generating" | "processing" | "error">("ready");
+const pending = computed(() =>
+  ["generating", "processing"].includes(phase.value),
+);
+const exporting = ref(false),
+  error = ref(""),
+  generated = ref(false);
+let timer: number;
+function pause() {
+  audio.value?.pause();
+  video.value?.pause();
+  playing.value = false;
 }
-onDeactivated(mute);
+function seek(t: number) {
+  seconds.value = t;
+  if (audio.value) audio.value.currentTime = t;
+  if (video.value?.duration) video.value.currentTime = t % video.value.duration;
+}
+function reset() {
+  pause();
+  seek(0);
+}
+function fail(message: string) {
+  clearTimeout(timer);
+  pause();
+  error.value = message;
+  phase.value = "error";
+}
+async function toggle() {
+  if (playing.value) return pause();
+  if (seconds.value >= duration.value) seek(0);
+  try {
+    await Promise.all([audio.value?.play(), video.value?.play()]);
+    playing.value = true;
+  } catch {
+    fail(
+      "Nu putem reda materialul. Verifică sursa audio sau alege alt fișier.",
+    );
+  }
+}
+function tick() {
+  seconds.value = audio.value?.currentTime ?? 0;
+  if (seconds.value >= duration.value) reset();
+}
+function chooseMedia(i: number) {
+  reset();
+  if (i !== choice.value) mediaFailed.value = false;
+  choice.value = i;
+  phase.value = mediaFailed.value ? "error" : "ready";
+  generated.value = false;
+}
+function upload(file?: File) {
+  if (!file || pending.value) return;
+  if (!/^(image\/(jpeg|png|webp)|video\/(mp4|webm))$/.test(file.type))
+    return fail("Alege o imagine JPG, PNG, WebP sau un clip MP4 ori WebM.");
+  media.value.push({
+    name: file.name,
+    src: URL.createObjectURL(file),
+    video: file.type.startsWith("video/"),
+  });
+  chooseMedia(media.value.length - 1);
+}
+function generate() {
+  if (pending.value) return;
+  reset();
+  if (props.data.variants.some((v) => !(hooks.value[v.id] ?? v.hook).trim()))
+    return fail("Completează textul de început pentru fiecare variantă.");
+  if (video.value?.error || audio.value?.error || mediaFailed.value)
+    return fail("Material indisponibil. Alege alt fișier și încearcă din nou.");
+  phase.value = "generating";
+  timer = window.setTimeout(() => {
+    phase.value = "processing";
+    timer = window.setTimeout(() => {
+      generated.value = true;
+      phase.value = "ready";
+      toast.success("Variantele demo sunt pregătite.");
+    }, 900);
+  }, 800);
+}
+function unavailable() {
+  mediaFailed.value = true;
+  fail("Acest fișier nu poate fi deschis. Selectează alt material.");
+}
+
+watch(
+  () => draft.image,
+  (url) => {
+    media.value[0].src = url;
+    chooseMedia(0);
+  },
+);
+watch(
+  () => draft.audio,
+  () => {
+    duration.value = 15;
+    reset();
+    generated.value = false;
+  },
+);
+function download() {
+  const plan = {
+    demo: true,
+    generated: generated.value,
+    track: draft.filename,
+    media: current.value.name,
+    variant: variant.value.label,
+    sourceVideoId: variant.value.id,
+    hook: hook.value,
+    hookSeconds: Math.min(3, duration.value),
+    duration: duration.value,
+    format: "9:16",
+    link: "#artist",
+  };
+  const url = URL.createObjectURL(
+    new Blob([JSON.stringify(plan, null, 2)], { type: "application/json" }),
+  );
+  const link = document.createElement("a");
+  link.download = "jackpot-" + variant.value.label + ".json";
+  link.href = url;
+  link.click();
+  window.setTimeout(() => revoke(url), 1000);
+  exporting.value = false;
+}
+onDeactivated(() => {
+  reset();
+  exporting.value = false;
+});
+onBeforeUnmount(() => {
+  clearTimeout(timer);
+  pause();
+  media.value.slice(2).forEach((m) => revoke(m.src));
+});
 </script>
 <template>
-  <div class="grid2">
-    <section>
-      <h2><ChartColumn />Diagnostic A/B</h2>
-      <p>Simulare · primele 3 secunde</p>
-      <button
-        v-for="(v, i) in data.variants"
-        :key="v.id"
-        class="variant"
-        :class="{ chosen: selected === i }"
-        @click="selected = i"
-      >
-        <b>{{ v.label }} · {{ v.hook }}</b>
-        <div class="bar"><i :style="{ width: v.retained + '%' }"></i></div>
-        <span
-          >{{ v.retained }}% la 3s · {{ v.chorus }}% la refren ·
-          {{ v.clicks }} clickuri</span
+  <div class="jackpot grid2 enter" v-if="variant">
+    <div class="panel stack sources">
+      <div class="between">
+        <h2><Clapperboard />Materiale</h2>
+        <Badge variant="secondary">UGC · Demo</Badge>
+      </div>
+      <div class="inline-label flex-wrap">
+        <button
+          v-for="(m, i) in media"
+          :key="m.src"
+          class="thumb"
+          :aria-pressed="i === choice"
+          :aria-label="m.name"
+          :disabled="pending"
+          @click="chooseMedia(i)"
         >
-      </button>
-      <p>
-        Varianta A intră direct în poveste. Păstrează mai mulți ascultători până
-        la refren și aduce mai multe clickuri spre pagina artistei.
-      </p>
-    </section>
-    <div class="reel">
-      <Cover
-        :title="data.title"
-        :artist="data.artist"
-        :alternate="selected === 1"
-      />
-      <audio ref="player" :src="audio" loop></audio>
-      <button
-        class="sound"
-        aria-label="Comută sunetul"
-        @click="sound ? mute() : player?.play().then(() => (sound = true))"
-      >
-        <Volume2 v-if="sound" /><VolumeX v-else />
-      </button>
-      <h3>{{ data.variants[selected].hook }}</h3>
-      <button
-        class="primary"
-        @click="$emit('go', 2, data.variants[selected].id)"
-      >
-        Vezi pagina artistei <ArrowUpRight />
-      </button>
+          <video
+            v-if="m.video"
+            :src="m.src"
+            muted
+            playsinline
+            preload="metadata"
+          ></video>
+          <img v-else :src="m.src" alt="" />
+          <span v-if="choice === i"><Check :size="14" /></span>
+        </button>
+        <label
+          class="thumb add"
+          @dragover.prevent
+          @drop.prevent="upload($event.dataTransfer?.files[0])"
+        >
+          <Plus :size="23" /> Adaugă
+          <input
+            type="file"
+            accept="image/jpeg,image/png,image/webp,video/mp4,video/webm"
+            aria-label="Adaugă material"
+            class="sr-only"
+            :disabled="pending"
+            @change="
+              upload(($event.target as HTMLInputElement).files?.[0]);
+              ($event.target as HTMLInputElement).value = '';
+            "
+          />
+        </label>
+      </div>
+      <div class="actions">
+        <span class="hint inline-label min-w-0"
+          ><Music2 :size="16" /><span class="truncate"
+            >{{ draft.title }} · {{ draft.artist }}</span
+          ></span
+        >
+        <Button :disabled="pending" @click="generate"
+          ><LoaderCircle class="animate-spin" v-if="pending" /><Sparkles
+            v-else
+          />{{
+            phase === "generating"
+              ? "Se generează…"
+              : phase === "processing"
+                ? "Se procesează…"
+                : generated
+                  ? "Regenerează demo"
+                  : "Generează demo"
+          }}</Button
+        >
+      </div>
+      <p v-if="phase === 'error'" role="alert" class="problem">{{ error }}</p>
     </div>
+    <div class="panel stack variants">
+      <div class="between flex-wrap">
+        <h2><ChartColumn />Variante A/B</h2>
+        <span class="hint">Statistici simulate</span>
+      </div>
+      <div class="options">
+        <button
+          v-for="(v, i) in data.variants"
+          :key="v.id"
+          class="variant"
+          :aria-pressed="i === selected"
+          :disabled="pending"
+          @click="
+            selected = i;
+            reset();
+          "
+        >
+          <span class="between"
+            ><b>Varianta {{ v.label }}</b
+            ><Check v-if="i === selected" :size="17"
+          /></span>
+          <span class="hook">{{ hooks[v.id] ?? v.hook }}</span>
+          <span class="between"
+            ><strong>{{ v.retained }}%</strong><span>la 3 sec.</span></span
+          >
+          <Progress
+            :model-value="v.retained"
+            :aria-label="'Retenție ' + v.label"
+            class="h-1.5 bg-blue-100"
+          />
+          <span>{{ v.chorus }}% la refren · {{ v.clicks }} clicuri</span>
+        </button>
+      </div>
+      <p class="hint">
+        Doar primele 3 secunde diferă. Clicurile măsoară accesările paginii
+        artistei. Datele demo rămân fixe când editezi.
+      </p>
+    </div>
+    <div class="preview panel stack">
+      <div class="between">
+        <h3>Preview · 9:16</h3>
+        <Badge variant="secondary">Simulare</Badge>
+      </div>
+      <div class="reel" :class="{ generated }">
+        <video
+          v-if="current.video"
+          ref="video"
+          :key="current.src"
+          :src="current.src"
+          loop
+          muted
+          playsinline
+          @error="unavailable"
+        ></video>
+        <img v-else :src="current.src" alt="" @error="unavailable" />
+        <audio
+          ref="audio"
+          :src="draft.audio"
+          :muted="muted"
+          @timeupdate="tick"
+          @ended="reset"
+          @loadedmetadata="
+            duration = Math.min(
+              15,
+              ($event.currentTarget as HTMLAudioElement).duration,
+            )
+          "
+        ></audio>
+        <div class="between relative">
+          <span class="reel-tag">Varianta {{ variant.label }}</span>
+          <button
+            class="sound"
+            :aria-pressed="!muted"
+            aria-label="Comută sunetul"
+            @click="muted = !muted"
+          >
+            <VolumeX v-if="muted" /><Volume2 v-else />
+          </button>
+        </div>
+        <button
+          class="play relative place-self-center"
+          :aria-label="playing ? 'Pauză' : 'Redă clipul'"
+          @click="toggle"
+        >
+          <Pause v-if="playing" /><Play v-else />
+        </button>
+        <div class="relative stack gap-3">
+          <span v-if="generated" class="caption">{{
+            seconds < 3
+              ? "Intro"
+              : seconds < duration - 3
+                ? "Single"
+                : "Ascultă acum"
+          }}</span>
+          <strong>{{ seconds < 3 ? hook : draft.title }}</strong>
+          <span class="inline-label text-xs"
+            ><Music2 :size="15" />{{ draft.artist }} · {{ draft.title }}</span
+          >
+          <Button
+            class="bg-white text-navy hover:bg-ice-blue"
+            @click="$emit('go', 2, variant.id)"
+            >Vezi pagina artistei <ArrowUpRight
+          /></Button>
+        </div>
+        <div v-if="pending" role="status" class="processing">
+          <LoaderCircle class="animate-spin" />{{
+            phase === "generating" ? "Se generează…" : "Se procesează…"
+          }}
+        </div>
+      </div>
+      <Button
+        variant="outline"
+        :disabled="pending || phase === 'error' || !hook.trim()"
+        @click="
+          pause();
+          exporting = true;
+        "
+        ><Download /> Export demo · {{ variant.label }}</Button
+      >
+    </div>
+    <div class="panel stack timeline">
+      <div class="between">
+        <h3><SlidersHorizontal />Timeline</h3>
+        <span class="hint tabular-nums"
+          >{{ time(seconds) }} / {{ time(duration) }}</span
+        >
+      </div>
+      <div>
+        <div class="timeline-track">
+          <span>Intro {{ variant.label }}</span
+          ><span>{{ draft.title }}</span
+          ><span>Artist Hub</span>
+        </div>
+        <input
+          aria-label="Poziție în clip"
+          type="range"
+          class="w-full accent-chart-1"
+          min="0"
+          :max="duration"
+          step="0.05"
+          :value="seconds"
+          @input="seek(Number(($event.target as HTMLInputElement).value))"
+        />
+      </div>
+      <label class="stack gap-2 font-bold"
+        >Text de început · {{ variant.label }}
+        <Input
+          v-model="hook"
+          maxlength="70"
+          :disabled="pending"
+          @focus="reset"
+          @input="generated = false"
+        />
+      </label>
+    </div>
+    <Dialog v-model:open="exporting">
+      <DialogContent>
+        <DialogHeader
+          ><DialogTitle>Export demo · Varianta {{ variant.label }}</DialogTitle
+          ><DialogDescription
+            >Poți salva planul local în format JSON. Randarea video și
+            publicarea pe platforme sunt simulate.</DialogDescription
+          ></DialogHeader
+        >
+        <p>{{ hook }} · 9:16 · {{ time(duration) }}</p>
+        <Button @click="download"><Download /> Descarcă planul JSON</Button>
+      </DialogContent>
+    </Dialog>
   </div>
+  <Empty v-else class="panel"
+    ><EmptyTitle>Nu există variante A/B</EmptyTitle
+    ><EmptyDescription
+      >Verifică materialele lansării și datele demo.</EmptyDescription
+    ></Empty
+  >
 </template>
+<style scoped>
+.jackpot {
+  grid-template-columns: minmax(0, 1.55fr) minmax(325px, 1fr);
+}
+.thumb {
+  display: grid;
+  place-content: center;
+  position: relative;
+  width: 80px;
+  height: 80px;
+  border-radius: 12px;
+  overflow: hidden;
+}
+.thumb[aria-pressed="true"] {
+  outline: 2px solid var(--chart-1);
+  outline-offset: 3px;
+}
+.thumb img,
+.thumb video,
+.reel > img,
+.reel > video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.thumb span {
+  position: absolute;
+  bottom: 5px;
+  right: 5px;
+  border-radius: 50%;
+  background: var(--chart-1);
+  padding: 3px;
+  color: white;
+}
+.add {
+  justify-items: center;
+  gap: 4px;
+  cursor: pointer;
+  background: var(--ice-blue);
+  border: 1px dashed var(--ring);
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--deep-blue);
+}
+.add:focus-within {
+  outline: 2px solid var(--ring);
+}
+.options {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.variant {
+  display: grid;
+  text-align: left;
+  gap: 10px;
+  padding: 16px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  color: var(--muted-foreground);
+  font-size: 12px;
+  font-weight: 650;
+}
+.variant:hover {
+  border-color: var(--light-blue);
+}
+.variant[aria-pressed="true"] {
+  background: #f1f7ff;
+  border-color: var(--chart-1);
+  box-shadow: 0 0 0 1px var(--chart-1);
+}
+.variant b,
+.variant strong,
+.hook {
+  color: var(--foreground);
+}
+.variant b {
+  font-size: 15px;
+}
+.hook {
+  font-size: 14px;
+  min-height: 44px;
+  overflow-wrap: anywhere;
+}
+.variant strong {
+  font-size: 22px;
+}
+.preview {
+  grid-area: 1/2/4/3;
+  position: sticky;
+  top: 20px;
+}
+.reel {
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  position: relative;
+  isolation: isolate;
+  width: min(100%, 310px);
+  margin: auto;
+  aspect-ratio: 9/16;
+  overflow: hidden;
+  padding: 18px;
+  border-radius: 22px;
+  background: var(--navy);
+  color: white;
+}
+.reel:after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(transparent 26%, #06142aae 78%, #06142aee);
+  z-index: -1;
+}
+.reel > img,
+.reel > video {
+  z-index: -2;
+}
+.reel strong {
+  font-size: clamp(22px, 1.9vw, 30px);
+  letter-spacing: -0.04em;
+  line-height: 1.14;
+  overflow-wrap: anywhere;
+}
+.reel .play {
+  opacity: 0.9;
+}
+.caption {
+  background: var(--light-blue);
+  color: var(--navy);
+  width: fit-content;
+  padding: 3px 8px;
+  border-radius: 5px;
+  font-weight: 800;
+  font-size: 12px;
+}
+.generated strong {
+  font-style: italic;
+}
+.reel .inline-label {
+  overflow-wrap: anywhere;
+}
+.reel .stack {
+  max-height: 88cqi;
+  overflow: auto;
+}
+.reel {
+  container-type: inline-size;
+}
+@container (max-width:250px) {
+  .reel strong {
+    font-size: 19px;
+  }
+}
+
+.sound,
+.reel-tag {
+  background: #07183188;
+  border-radius: 24px;
+  padding: 8px 12px;
+  font-size: 12px;
+  font-weight: 750;
+}
+.sound {
+  padding: 10px;
+}
+.sound svg {
+  width: 18px;
+  height: 18px;
+}
+.processing {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 12px;
+  position: absolute;
+  inset: 0;
+  background: #101f3ec9;
+}
+.timeline-track {
+  display: grid;
+  grid-template-columns: 1fr 3fr 1.4fr;
+  gap: 3px;
+  margin-bottom: 6px;
+}
+.timeline-track span {
+  padding: 12px 4px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  border-radius: 7px;
+  background: var(--ice-blue);
+  font-size: 12px;
+  text-align: center;
+  font-weight: 750;
+}
+.timeline-track span:nth-child(2) {
+  background: var(--deep-blue);
+  color: white;
+}
+@media (max-width: 1100px) {
+  .variant {
+    padding: 11px;
+    gap: 7px;
+  }
+}
+@media (max-width: 760px) {
+  .jackpot {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .preview {
+    grid-area: auto;
+    position: static;
+  }
+  .thumb {
+    width: 70px;
+    height: 70px;
+  }
+  .variant .between {
+    gap: 4px;
+  }
+  .variant b {
+    font-size: 13px;
+  }
+  .variant strong {
+    font-size: 18px;
+  }
+  .hook {
+    font-size: 13px;
+  }
+}
+</style>
