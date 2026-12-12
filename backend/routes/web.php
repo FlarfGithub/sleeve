@@ -18,10 +18,16 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 
-Route::get('/', fn () => Inertia::render('Marketing', ['section' => 'home']));
-Route::get('/studio', fn () => Inertia::render('Marketing', ['section' => 'studio']));
-Route::get('/jackpot', fn () => Inertia::render('Marketing', ['section' => 'jackpot']));
-Route::get('/tickets', fn () => Inertia::render('Marketing', ['section' => 'tickets']));
+$marketing = fn (string $section) => Inertia::render('Marketing', [
+    'section' => $section,
+    'workspaceUrl' => auth()->check() ? (auth()->user()->hasVerifiedEmail() ? '/workspace' : '/verify-email') : null,
+    'demoAvailable' => app()->environment(['local', 'testing']),
+])->toResponse(request())->header('Cache-Control', 'private, no-store');
+
+Route::get('/', fn () => $marketing('home'));
+Route::get('/studio', fn () => $marketing('studio'));
+Route::get('/jackpot', fn () => $marketing('jackpot'));
+Route::get('/tickets', fn () => $marketing('tickets'));
 Route::get('/hub/{token}', [HubController::class, 'page'])->where('token', '[A-Za-z0-9]{32}')->middleware('throttle:60,1,hub-page:');
 Route::get('/hub/{token}/preview', [HubController::class, 'preview'])->where('token', '[A-Za-z0-9]{32}')->middleware('throttle:120,1,hub-preview:');
 Route::get('/r/{token}', [AttributionController::class, 'visit'])->where('token', '[A-Za-z0-9]{32}')->middleware('throttle:60,1,campaign-visit:');

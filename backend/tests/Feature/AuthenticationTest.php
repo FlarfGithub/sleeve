@@ -10,6 +10,7 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\URL;
 use PragmaRX\Google2FA\Google2FA;
 use Tests\TestCase;
 
@@ -55,6 +56,23 @@ class AuthenticationTest extends TestCase
 
     private function artist():User {
         return User::factory()->create(['email'=>'artist@example.org','password'=>self::LOGIN['password']]);
+    }
+
+    public function test_web_login_resumes_signed_verification_link(): void
+    {
+        $user = User::factory()->unverified()->create([
+            'email' => 'artist@example.org', 'password' => self::LOGIN['password'],
+        ]);
+        $verification = URL::temporarySignedRoute('verification.verify', now()->addMinutes(30), [
+            'id' => $user->id, 'hash' => sha1($user->email),
+        ]);
+
+        $this->get($verification)->assertRedirect('/login');
+        $next = $this->postJson('/api/auth/login', self::LOGIN)->assertOk()->json('redirect');
+        $this->assertSame(parse_url($verification, PHP_URL_PATH).'?'.parse_url($verification, PHP_URL_QUERY), $next);
+        $this->get('/workspace')->assertRedirect('/verify-email');
+        $this->get($next)->assertRedirect('/workspace');
+        $this->assertTrue($user->refresh()->hasVerifiedEmail());
     }
 
     public function test_captcha_fails_closed_and_only_site_key_is_public(): void {

@@ -11,7 +11,10 @@ import mira from "../assets/mira.webp";
 import coast from "../assets/coast.webp";
 import concert from "../assets/concert.webp";
 import actions from "../assets/actions.webp";
-const props = defineProps<{ section: string }>();
+const props = defineProps<{ section: string; workspaceUrl: string | null; demoAvailable: boolean }>();
+const workspaceLabel = computed(() => props.workspaceUrl === '/verify-email'
+  ? tr('Verify email', 'Verifică emailul', 'Verificar correo', 'Vérifier l’e-mail')
+  : tr('Open workspace', 'Deschide spațiul de lucru', 'Abrir espacio de trabajo', 'Ouvrir l’espace de travail'));
 const pages = computed(() => [
   {
     id: "home",
@@ -95,10 +98,11 @@ function move(e: PointerEvent) {
       </nav>
       <div class="access">
         <LanguagePicker />
-        <a href="/login">{{ tr('Log in', 'Intră în cont', 'Acceder', 'Connexion') }}</a
+        <a v-if="workspaceUrl" class="button small" :href="workspaceUrl">{{ workspaceLabel }} <ArrowUpRight :size="16" aria-hidden="true" /></a>
+        <template v-else><a href="/login">{{ tr('Log in', 'Intră în cont', 'Acceder', 'Connexion') }}</a
         ><a class="button small" href="/register"
           >{{ tr('Get started', 'Începe', 'Empezar', 'Commencer') }} <ArrowUpRight :size="16" aria-hidden="true"
-        /></a>
+        /></a></template>
       </div>
     </header>
     <main>
@@ -129,11 +133,11 @@ function move(e: PointerEvent) {
           </h1>
           <p>{{ page.description }}</p>
           <div class="cta">
-            <a class="button" href="/register"
-              >{{ tr('Create your workspace', 'Creează-ți spațiul de lucru', 'Crea tu espacio de trabajo', 'Crée ton espace de travail') }}
+            <a class="button" :href="workspaceUrl ?? '/register'"
+              >{{ workspaceUrl ? workspaceLabel : tr('Create your workspace', 'Creează-ți spațiul de lucru', 'Crea tu espacio de trabajo', 'Crée ton espace de travail') }}
               <ArrowUpRight :size="18" aria-hidden="true" /></a
-            ><a class="secondary" href="/login"
-              >{{ tr('Already an artist? Sign in', 'Ești deja artist? Intră în cont', '¿Ya eres artista? Inicia sesión', 'Déjà artiste ? Connecte-toi') }}
+            ><a v-if="demoAvailable" class="secondary" href="/demo"
+              >{{ tr('Explore the demo', 'Explorează demo-ul', 'Explorar la demo', 'Découvrir la démo') }}
               <ArrowRight :size="16" aria-hidden="true"
             /></a>
           </div>
@@ -187,8 +191,8 @@ function move(e: PointerEvent) {
     <footer>
       <a class="brand" href="/">sleeve<span>.</span></a
       ><span>{{ tr('Independent by nature.', 'Independent prin natură.', 'Independiente por naturaleza.', 'Indépendant par nature.') }}</span
-      ><a href="/login"
-        >{{ tr('Artist access', 'Acces artiști', 'Acceso para artistas', 'Accès artistes') }} <ArrowUpRight :size="16" aria-hidden="true"
+      ><a :href="workspaceUrl ?? '/login'"
+        >{{ workspaceUrl ? workspaceLabel : tr('Artist access', 'Acces artiști', 'Acceso para artistas', 'Accès artistes') }} <ArrowUpRight :size="16" aria-hidden="true"
       /></a>
     </footer>
   </div>

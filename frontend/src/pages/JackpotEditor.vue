@@ -40,6 +40,43 @@ const emit = defineEmits<{
   'update:coverId': [id: number];
 }>();
 const editor = createEditor();
+const direction = ref('');
+const proposal = ref<Partial<Design> | null>(null);
+const directionError = ref(false);
+
+function proposeDirection() {
+  proposal.value = null;
+  directionError.value = false;
+  // Each clause must map to an existing renderer control; never silently apply a partial brief.
+  const controls: Partial<Design> = {};
+  for (const clause of direction.value.toLowerCase().trim().split(/\s*[,;]\s*/)) {
+    if (layouts.some((value) => value === clause)) {
+      controls.layout = clause as Design['layout'];
+    } else if (Object.hasOwn(palettes, clause)) {
+      controls.palette = clause as Design['palette'];
+    } else {
+      const zoom = /^zoom\s+(\d{2,3})%?$/.exec(clause);
+      const value = Number(zoom?.[1]);
+      if (!zoom || value < 100 || value > 140) {
+        directionError.value = true;
+        return;
+      }
+      controls.zoom = value;
+    }
+  }
+  proposal.value = controls;
+}
+
+function applyDirection() {
+  if (props.disabled || !proposal.value) return;
+  choose(proposal.value);
+  proposal.value = null;
+}
+
+watch([direction, () => props.releaseId], () => {
+  proposal.value = null;
+  directionError.value = false;
+});
 const variants = ['A', 'B'] as const;
 const variant = ref<Variant>('A');
 const elapsed = ref(0);
@@ -400,6 +437,16 @@ onBeforeUnmount(() => {
           </div>
         </div>
         <div>
+          <form @submit.prevent="proposeDirection">
+            <label class="label" for="jackpot-direction">{{ tr('Manual direction', 'Direcție manuală', 'Dirección manual', 'Direction manuelle') }}</label>
+            <input id="jackpot-direction" v-model="direction" placeholder="inset, mint, zoom 110%" maxlength="120" required :disabled="props.disabled" />
+            <button type="submit" :disabled="props.disabled">{{ tr('Propose', 'Propune', 'Proponer', 'Proposer') }}</button>
+            <p v-if="directionError" role="status">{{ tr('Local controls: inset, fit, fill; ink, mint, ice, rose; zoom 100–140%. Footage and text edits are not supported here.', 'Controale locale: inset, fit, fill; ink, mint, ice, rose; zoom 100–140%. Montajul de cadre și textul nu sunt disponibile aici.', 'Controles locales: inset, fit, fill; ink, mint, ice, rose; zoom 100–140%. No permite editar vídeo ni texto.', 'Commandes locales : inset, fit, fill ; ink, mint, ice, rose ; zoom 100–140 %. Pas de montage vidéo ni de texte.') }}</p>
+            <div v-if="proposal">
+              <output>{{ Object.entries(proposal).map(([key, value]) => `${key}: ${value}`).join(' · ') }}</output>
+              <button type="button" :disabled="props.disabled" @click="applyDirection">{{ tr('Apply to preview', 'Aplică în previzualizare', 'Aplicar a la vista previa', 'Appliquer à l’aperçu') }}</button>
+            </div>
+          </form>
           <div class="label">{{ tr('Layout', 'Încadrare', 'Diseño', 'Cadrage') }}</div>
           <div
             class="choices layouts"

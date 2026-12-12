@@ -51,6 +51,15 @@ final class SessionController extends Controller
         $request->session()->regenerate();
         $user->forceFill(['last_login_at' => now(), 'last_login_ip' => $request->ip()])->save();
         RateLimiter::clear('login:'.hash('sha256', $user->email.'|'.$request->ip()));
+        $intended = $request->session()->pull('url.intended');
+        $verification = is_string($intended) ? parse_url($intended) : false;
+        $path = $verification['path'] ?? '';
+        if (!$user->hasVerifiedEmail()
+            && preg_match('~^/verify-email/'.preg_quote((string) $user->id, '~').'/[a-f0-9]{40}$~D', $path)
+            && isset($verification['query'])) {
+            return response()->json(['redirect' => $path.'?'.$verification['query']]);
+        }
+
         return response()->json(['redirect' => $user->hasVerifiedEmail() ? self::verifiedDestination($request) : '/verify-email']);
     }
 
