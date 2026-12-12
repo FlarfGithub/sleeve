@@ -124,6 +124,10 @@ class VideoRenderService
         $filters = "$base,format=yuv444p,pad=2160:3840:(ow-iw)/2:(oh-ih)/2:color=0x$matte,setsar=1"
             .",zoompan=z='$scale':x='(iw-iw/zoom)/2':y='(ih-ih/zoom)/2':d=$frames:s=1080x1920:fps=30,format=yuv420p";
 
+        if (($segment['effect'] ?? null) === 'framed') {
+            return $filters.',drawbox=x=54:y=96:w=972:h=1728:color=white@0.85:t=5';
+        }
+
         return $filters.($alternate ? ',drawbox=color=0x45dcc2:t=16,drawbox=x=16:y=16:w=1048:h=1888:color=0x101f3e:t=4' : '');
     }
 

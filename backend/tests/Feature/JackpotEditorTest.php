@@ -64,6 +64,41 @@ class JackpotEditorTest extends TestCase
         $this->get($url)->assertNotFound();
     }
 
+    public function test_automatic_batch_uses_uploaded_broll_and_reuses_the_same_jobs(): void
+    {
+        $path = Storage::disk('local')->path('clip.mp4');
+        Process::run(['ffmpeg', '-v', 'error', '-f', 'lavfi', '-i', 'color=blue:s=320x180:d=4', '-c:v', 'libx264', '-threads', '1', $path])->throw();
+        $clip = $this->post($this->base.'/assets', [
+            'role' => 'phone_clip', 'file' => new UploadedFile($path, 'clip.mp4', null, null, true), 'rights_consent' => '1',
+        ], ['Accept' => 'application/json'])->assertCreated()->json('asset_id');
+        $this->get($this->base.'/assets/'.$clip.'/preview')->assertOk()->assertHeader('Content-Type', 'video/mp4');
+        $body = ['recipe_type' => 'moving_sleeve', 'mode' => 'automatic'];
+        $first = $this->postJson($this->base.'/jackpot', $body)->assertAccepted()->assertJsonCount(3, 'render_jobs')->json();
+        $again = $this->postJson($this->base.'/jackpot', $body)->assertAccepted()->json();
+        $this->assertSame($first['project_id'], $again['project_id']);
+        $this->assertSame(array_column($first['render_jobs'], 'job_id'), array_column($again['render_jobs'], 'job_id'));
+        $timeline = json_decode(DB::table('jackpot_timelines')->find($first['timeline_id'])->timeline_data, true);
+        $this->assertSame($clip, $timeline['variants'][2]['opening']['assetId']);
+        $this->assertDatabaseCount('media_exports', 3);
+        foreach ($first['render_jobs'] as $job) $this->get('/api/v1/jobs/'.$job['job_id'].'/export')->assertOk();
+        $manual = $this->input;
+        $manual['asset_selections']['phone_clip'] = ['id' => $clip];
+        \Illuminate\Support\Facades\Queue::fake();
+        $job = $this->postJson($this->base.'/jackpot', $manual)->assertAccepted()->assertJsonCount(2, 'render_jobs');
+        $timeline = json_decode(DB::table('jackpot_timelines')->find($job->json('timeline_id'))->timeline_data, true);
+        $this->assertSame($clip, $timeline['variants'][1]['opening']['assetId']);
+    }
+
+    public function test_automatic_batch_falls_back_to_three_cover_openings_without_footage(): void
+    {
+        Queue::fake();
+        $result = $this->postJson($this->base.'/jackpot', ['recipe_type' => 'moving_sleeve', 'mode' => 'automatic'])
+            ->assertAccepted()->assertJsonCount(3, 'render_jobs');
+        $timeline = json_decode(DB::table('jackpot_timelines')->find($result->json('timeline_id'))->timeline_data, true);
+        $this->assertSame(['push_in', 'pull_back', 'framed'], array_column(array_column($timeline['variants'], 'opening'), 'effect'));
+        $this->assertSame([$this->input['asset_selections']['cover']['id']], array_values(array_unique(array_column(array_column($timeline['variants'], 'opening'), 'assetId'))));
+    }
+
     public function test_invalid_design_does_not_queue(): void
     {
         Queue::fake();

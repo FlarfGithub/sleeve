@@ -34,6 +34,7 @@ const releaseTypes = computed<Record<string, string>>(() => ({
 const assetRoles = computed<Record<string, string>>(() => ({
   master: tr('master', 'master', 'máster', 'master'),
   cover: tr('cover', 'copertă', 'portada', 'pochette'),
+  phone_clip: tr('opening clip', 'clip de început', 'clip de apertura', 'clip d’ouverture'),
 }));
 const renderStatuses = computed<Record<string, string>>(() => ({
   queued: tr('queued', 'în așteptare', 'en cola', 'en attente'),
@@ -53,6 +54,8 @@ const title = ref(''),
   consent = ref(false),
   master = ref<number | null>(null),
   cover = ref<number | null>(null),
+  openingClip = ref<number | null>(null),
+  jackpotMode = ref<'automatic' | 'manual'>('automatic'),
   error = ref(''),
   busy = ref(false),
   loading = ref(true),
@@ -129,7 +132,9 @@ let timer: ReturnType<typeof setTimeout> | undefined,
 const masters = computed(() =>
     assets.value.filter((a) => a.role === 'master' && a.duration_ms !== null && a.duration_ms >= 15000),
   ),
-  covers = computed(() => assets.value.filter((a) => a.role === 'cover'));
+  covers = computed(() => assets.value.filter((a) => a.role === 'cover')),
+  openingClips = computed(() => assets.value.filter((a) => a.role === 'phone_clip'));
+const rendering = computed(() => projects.value.some(p => p.variants.some(v => ['queued', 'running'].includes(v.status))));
 const previewRevision = computed(() =>
   projects.value
     .flatMap((p) => p.variants)
@@ -192,6 +197,7 @@ async function select(item: Release) {
   projects.value = [];
   master.value = null;
   cover.value = null;
+  openingClip.value = null;
   file.value = null;
   consent.value = false;
   if (fileInput.value) fileInput.value.value = '';
@@ -270,10 +276,20 @@ async function generate({ cue, design }: { cue: number; design: Design }) {
   await perform(async () => {
     await request(`/api/v1/releases/${id}/jackpot`, 'POST', {
       recipe_type: 'moving_sleeve',
-      asset_selections: { master: { id: master.value }, cover: { id: cover.value } },
+      asset_selections: { master: { id: master.value }, cover: { id: cover.value },
+        ...(openingClip.value !== null ? { phone_clip: { id: openingClip.value } } : {}) },
       design,
       music_cues: { chorus_start_ms: Math.round(cue * 1000) },
     });
+    await refreshProjects(id, version);
+    schedule();
+  });
+}
+async function generateAutomatically() {
+  if (!release.value || !masters.value.length || !covers.value.length) return;
+  const id = release.value.id, version = epoch;
+  await perform(async () => {
+    await request(`/api/v1/releases/${id}/jackpot`, 'POST', { recipe_type: 'moving_sleeve', mode: 'automatic' });
     await refreshProjects(id, version);
     schedule();
   });
@@ -536,13 +552,14 @@ onBeforeUnmount(() => {
                       )
                     }}
                   </option>
+                  <option value="phone_clip">{{ tr('Opening clip (MP4 / MOV)', 'Clip de început (MP4 / MOV)', 'Clip de apertura (MP4 / MOV)', 'Clip d’ouverture (MP4 / MOV)') }}</option>
                 </select></label
               ><label
                 >{{ tr('Choose file', 'Alege fișierul', 'Elegir archivo', 'Choisir un fichier')
                 }}<input
                   ref="fileInput"
                   type="file"
-                  :accept="role === 'master' ? 'audio/mpeg,audio/wav,.wav,.mp3' : 'image/png,image/jpeg'"
+                  :accept="role === 'master' ? 'audio/mpeg,audio/wav,.wav,.mp3' : role === 'phone_clip' ? 'video/mp4,video/quicktime,.mp4,.mov' : 'image/png,image/jpeg'"
                   @change="chooseFile"
                   required /></label
               ><label class="check"
@@ -572,17 +589,14 @@ onBeforeUnmount(() => {
           <section id="release-jackpot" class="card jackpot">
             <div class="eyebrow">03 / JACKPOT</div>
             <h2>{{ tr('Make it move.', 'Dă-i viață.', 'Dale movimiento.', 'Animez votre pochette.') }}</h2>
-            <p>
-              {{
-                tr(
-                  'Create two vertical moving-sleeve previews from your master and artwork.',
-                  'Creează două previzualizări verticale cu copertă animată folosind masterul și coperta.',
-                  'Crea dos vistas previas verticales con portada animada a partir del máster y la portada.',
-                  'Créez deux aperçus verticaux animés à partir de votre master et de votre pochette.',
-                )
-              }}
-            </p>
-            <div class="form">
+            <div class="jackpot-modes" role="group" aria-label="Jackpot mode">
+              <button type="button" :aria-pressed="jackpotMode === 'automatic'" @click="jackpotMode = 'automatic'">{{ tr('Automatic', 'Automat', 'Automático', 'Automatique') }}</button>
+              <button type="button" :aria-pressed="jackpotMode === 'manual'" @click="jackpotMode = 'manual'">{{ tr('Manual', 'Manual', 'Manual', 'Manuel') }}</button>
+            </div>
+            <button v-if="jackpotMode === 'automatic'" type="button" :disabled="busy || rendering || !masters.length || !covers.length" @click="generateAutomatically">
+              {{ tr('Generate 3 drafts', 'Generează 3 variante', 'Generar 3 borradores', 'Générer 3 brouillons') }}
+            </button>
+            <div v-show="jackpotMode === 'manual'" class="form">
               <label
                 >{{
                   tr(
@@ -621,12 +635,22 @@ onBeforeUnmount(() => {
               :disabled="busy"
               @imported="imported"
             />
-            <JackpotEditor
+            <label v-if="jackpotMode === 'manual' && openingClips.length">
+              {{ tr('Opening B footage', 'Filmarea pentru începutul B', 'Vídeo de apertura B', 'Vidéo d’ouverture B') }}
+              <select v-model="openingClip" :disabled="busy">
+                <option :value="null">{{ tr('Animated artwork', 'Copertă animată', 'Portada animada', 'Pochette animée') }}</option>
+                <option v-for="clip in openingClips" :key="clip.id" :value="clip.id">MP4/MOV #{{ clip.id }}</option>
+              </select>
+            </label>
+            <video v-if="jackpotMode === 'manual' && openingClip" class="opening-clip" :src="`/api/v1/releases/${release.id}/assets/${openingClip}/preview`" controls muted playsinline preload="metadata" />
+            <JackpotEditor v-if="jackpotMode === 'manual'"
               :key="release.id"
               :release-id="release.id"
               :master-id="master"
               :cover-id="cover"
-              :disabled="busy"
+              :disabled="busy || rendering"
+              @update:masterId="master = $event"
+              @update:coverId="cover = $event"
               @generate="generate"
             />
             <div v-if="projects.length" class="projects">
@@ -704,6 +728,10 @@ onBeforeUnmount(() => {
   </div>
 </template>
 <style scoped>
+.jackpot-modes { display: flex; gap: .5rem; margin-block: .75rem; }
+.jackpot-modes button[aria-pressed=true] { background: var(--accent); color: #151612; }
+.opening-clip { display: block; width: min(100%, 320px); margin-block: .75rem; }
+
 .workspace .content {
   min-width: 0;
   grid-template-columns: minmax(0, 1fr);

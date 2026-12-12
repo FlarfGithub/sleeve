@@ -12,7 +12,7 @@ class AssetController extends Controller
     {
         $data = $request->validate([
             'file' => 'required|file|max:102400',
-            'role' => 'required|in:master,cover',
+            'role' => 'required|in:master,cover,phone_clip',
             'rights_consent' => 'required|accepted',
         ]);
         $release = DB::table('releases')->where('id', $releaseId)->first();
@@ -28,7 +28,7 @@ class AssetController extends Controller
             return response()->json(['asset_id' => $result['asset_id'], 'existed' => $result['existed']], $result['existed'] ? 200 : 201);
         } catch (\Throwable $e) {
             report($e);
-            return response()->json(['message' => 'Upload rejected. Use a valid MP3/WAV master or PNG/JPEG cover within the size limits.'], 422);
+            return response()->json(['message' => 'Upload rejected. Use a valid MP3/WAV master, PNG/JPEG cover, or MP4/MOV video within the size limits.'], 422);
         }
     }
 

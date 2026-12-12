@@ -61,6 +61,11 @@ class AssetIngestService
         if ($role === 'master' && (($metadata['duration_ms'] ?? 0) < 15000 || ($metadata['duration_ms'] ?? 0) > 3600000 || empty($metadata['has_audio']))) throw new RuntimeException('Invalid audio master');
         if ($role === 'cover' && (empty($metadata['width']) || empty($metadata['height']) || $metadata['width'] > 6000 || $metadata['height'] > 6000)) throw new RuntimeException('Invalid cover dimensions');
 
+        if ($role === 'phone_clip' && (!in_array($mimeType, ['video/mp4', 'video/quicktime'], true)
+            || ($metadata['duration_ms'] ?? 0) < 3000 || empty($metadata['width']) || empty($metadata['height']))) {
+            throw new RuntimeException('Choose an MP4 or MOV clip at least three seconds long.');
+        }
+
         // Generate object key
         $extension = $this->guessExtension($mimeType);
         $objectKey = sprintf(

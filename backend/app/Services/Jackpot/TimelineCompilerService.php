@@ -18,6 +18,7 @@ class TimelineCompilerService
         array $musicCues = [],
         array $captions = [],
         array $design = [],
+        bool $automatic = false,
     ): array {
         $recipe = RecipeRegistry::get($recipeType);
         
@@ -82,6 +83,18 @@ class TimelineCompilerService
             $alternate['sourceInMs'] += 7000;
         }
 
+        $variants = [['id' => 'A', 'opening' => $opening], ['id' => 'B', 'opening' => $alternate]];
+        if ($automatic || isset($selected['phone_clip'])) {
+            $third = $opening;
+            if (isset($selected['phone_clip'])) {
+                $third = ['assetId' => $selected['phone_clip']->id, 'fit' => 'contain', 'sourceInMs' => 0, 'startMs' => 0, 'durationMs' => 3000];
+            } else {
+                $third['effect'] = 'framed';
+            }
+            if ($automatic) $variants[] = ['id' => 'C', 'opening' => $third];
+            else $variants[1]['opening'] = $third;
+        }
+
         return [
             'schemaVersion' => 1,
             ...($design ? ['design' => $design] : []),
@@ -105,7 +118,7 @@ class TimelineCompilerService
                 ],
                 'cta' => ['text' => 'Listen now', 'startMs' => 12000, 'destinationId' => 'hub_release_'.$project->release_id],
             ],
-            'variants' => [['id' => 'A', 'opening' => $opening], ['id' => 'B', 'opening' => $alternate]],
+            'variants' => $variants,
             'captions' => $captions,
         ];
     }
