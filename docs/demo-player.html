@@ -2,7 +2,7 @@
 <html lang="ro">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Sleeve • Release → Jackpot → Fani • Demo HACKSTAGE</title>
+<title>Sleeve • Release → Jackpot → Fani • Demo interactiv</title>
 <style>
 @font-face{font-family:Manrope;src:url("../frontend/node_modules/@fontsource-variable/manrope/files/manrope-latin-ext-wght-normal.woff2");unicode-range:U+0100-024F}
 @font-face{font-family:Manrope;src:url("../frontend/node_modules/@fontsource-variable/manrope/files/manrope-latin-wght-normal.woff2");unicode-range:U+0000-00FF,U+2000-206F}
@@ -305,6 +305,7 @@ dialog button{background:#254675;border-radius:.4em}
   nav{width:100%;justify-content:space-between;gap:0}nav button{padding-inline:.27em}
   #modules{position:absolute;inset:0}
   :is([data-mode="v"],[data-mode="s"],[data-mode="a"],[data-mode="u"],[data-mode="j"],[data-mode="x"]) section{display:block}
+  :is([data-mode="v"],[data-mode="s"],[data-mode="a"],[data-mode="u"],[data-mode="j"],[data-mode="x"]) :is(#copy,#visual){display:none}
   :is([data-mode="v"],[data-mode="s"],[data-mode="a"],[data-mode="u"],[data-mode="j"],[data-mode="x"]) #modules{position:relative;inset:auto}
   .module-slide{grid-template-columns:1fr;gap:2svh}
   .module-intro h2{max-width:none;font-size:clamp(32px,8vw,54px)}
@@ -352,7 +353,7 @@ dialog button{background:#254675;border-radius:.4em}
      <p class="module-note">Mira Vale / „Unde scurte” este un caz fictiv. Vezi pașii următori în același player, offline.</p>
     </div>
     <div class="module-card">
-     <div class="scene-top"><span class="tag">HACKSTAGE / Tools for Artists</span><span class="pill good">Prototype + demo local</span></div>
+     <div class="scene-top"><span class="tag">SLEEVE / Tools for Artists</span><span class="pill good">Prototype + demo local</span></div>
      <div class="flow"><span>Master</span><i>→</i><span>Copertă</span><i>→</i><span>Release aprobat</span><i>→</i><span>Jackpot</span><i>→</i><span>Fani</span></div>
      <div class="feature-grid">
       <div><strong>Album Engine</strong><small>Versiuni private, editare copertă, aprobare explicită.</small></div>
@@ -514,8 +515,8 @@ dialog button{background:#254675;border-radius:.4em}
  </footer>
 </main>
 <dialog>
- <strong>Comenzi pentru repetiție</strong>
- <p>Ordine pentru prejurizare: V · viziune; S · procesare audio reală cu Web Audio; A · cover editabil; U · release și statusuri simulate; J · Jackpot: canvas și export WebM cu audio; 2 · MP4-urile pregătite; 9 și 3 · validări; 4 · dovada de test; X · hub și ticket; 5 · final.</p>
+ <strong>Ghidul demo-ului</strong>
+ <p>Parcurgere recomandată: V · viziune; S · procesare audio reală cu Web Audio; A · cover editabil; U · release și statusuri simulate; J · Jackpot: canvas și export WebM cu audio; 2 · MP4-urile pregătite; 9 și 3 · validări; 4 · dovada de test; X · hub și ticket; 5 · final.</p>
  <p>R pornește turul vizual de aproximativ 90 secunde (fără clicuri simulate). ← și → schimbă scena. În S, folosiți ▶ Ascultă și preseturi. În A, editați și aprobați. În U, publicați demo și importați în Jackpot. În J, modificați sursa/rețeta și exportați WebM. În X, simulați vizită și rezervare.</p>
  <p>2 afișează două exporturi MP4 locale. Spațiu redă primele trei secunde; P toate cele 15 secunde. 1 este vizualul solo, 9 limita temporală, 3 dovada de 90 cadre, 4 captura din test. T și D rămân scurtături opționale de prezentare a echipei.</p>
  <p>C ascunde sau arată comenzile. M comută sunetul. F comută ecranul complet. H deschide sau închide ajutorul. Esc oprește turul. Dacă schimbați fila, turul și sunetul se opresc.</p>
