@@ -1,5 +1,7 @@
 # Sleeve — provider decisions and integration checklist
 
+> Product and provider research, not a list of released features. Model names, costs and proposed routes are not runtime configuration. See the [current feature and integration guide](../docs/integrations.md) and [setup](../QUICK_START.md).
+
 Reviewed 12 December 2026 against the linked official documentation. The recommendations are concrete; no credentials have been provisioned, paid API calls made, onboarding contracts signed or provider SLA/quality independently validated. Model IDs, quota and rates may change. USD prices exclude tax, data transfer, storage and retries.
 
 ## Start here — only three external keys for the Hackstage AI pipeline

@@ -1,22 +1,5 @@
 <?php
 
-use App\Http\Controllers\AlbumController;
 use Illuminate\Support\Facades\Route;
 
-Route::middleware('auth:sanctum')->prefix('v1/albums')->controller(AlbumController::class)
-    ->where(['album' => '[0-9]{1,18}', 'track' => '[0-9]{1,18}'])->group(function () {
-        Route::get('/', 'index')->name('albums.index');
-        Route::post('/', 'store');
-        Route::get('/{album}', 'show');
-        Route::patch('/{album}', 'update');
-        Route::delete('/{album}', 'destroy');
-        Route::get('/{album}/preview', 'show');
-        Route::post('/{album}/ready', 'ready');
-        Route::post('/{album}/cover', 'uploadCover');
-        Route::get('/{album}/cover', 'cover');
-        Route::post('/{album}/tracks', 'addTrack');
-        Route::put('/{album}/tracks/order', 'reorder');
-        Route::patch('/{album}/tracks/{track}', 'renameTrack');
-        Route::delete('/{album}/tracks/{track}', 'removeTrack');
-        Route::get('/{album}/tracks/{track}/audio', 'audio');
-    });
+Route::middleware('auth:sanctum')->prefix('v1/albums')->group(__DIR__.'/album-actions.php');

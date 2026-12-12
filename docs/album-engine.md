@@ -1,5 +1,15 @@
 # Album Engine
 
+## Verified web workspace
+
+Open `/workspace/albums` with a verified web session. `/api/workspace/albums` uses the same controller and actions as the Sanctum API below, but requires web authentication, verification and CSRF on mutations. Both use private account storage, not IndexedDB. The standalone editor still uses its own token client.
+
+A date, a square cover, at least two available audio tracks and explicit consent are required for approval. `POST /{album}/distribution` records a local simulation for a ready album. Replaying it preserves the timestamp. Editing clears both approval and the simulated receipt. No platform receives media.
+
+From a selected release in `/workspace`, choose **Import from Album Engine**. `POST /api/v1/releases/{releaseId}/album-track` accepts `album_id`, `track_id`, and `rights_consent`. It copies the approved track and cover into private release assets and returns `master_id` and `cover_id`. Both resources must belong to the current user. The master must be MP3 or WAV, at least 15 seconds and at most 100 MiB. FLAC is supported in the album only. Existing copies are reused. Deleting the album does not delete imported release assets. Nothing is rendered, published or distributed by this action.
+
+## Standalone editor
+
 `GET /album-demo` opens the standalone editor. It does not need Vue, Vite, a worker or an object store. **Ready** records a private approval, not a public release or a distribution job. Albums and their ordered tracks are separate from the public demo's ownerless releases and Jackpot assets.
 
 ## Try it locally
@@ -20,6 +30,8 @@ Open http://127.0.0.1:8097/album-demo on localhost or use HTTPS with your existi
 Local albums and files stay in IndexedDB in this browser profile on this origin, not in an account. Anyone sharing the profile can see them. Browser quota and codec support apply. Delete albums in the editor or clear site data. Switching modes does not copy albums.
 
 ## Live API
+
+Sign in via the account menu at `/demo` on the same origin (`/api/token/auth`). The web workspace session alone does not populate the editor token. See [account setup](integrations.md).
 
 Use a configured Laravel instance with the Sanctum token and album migrations applied to the intended environment. The editor's **Connect API** uses the existing same-origin Sleeve login (`auth_token`), never a user selector or demo identity. A client can instead use `Authorization: Bearer <Sanctum token>` and `Accept: application/json` directly. There is no anonymous album endpoint. Use HTTPS outside localhost.
 

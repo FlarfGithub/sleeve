@@ -1,10 +1,10 @@
 # Sleeve: context de lucru
 
-Referință: branch `flofy`, commit `8b6e9bb`. Sinteză a cerințelor din Kilo Code pentru acest proiect, confruntată cu sursele și cu execuția locală. La reluare verifică `git status -sb`, `git log -1 --oneline` și modificările ulterioare înainte de a presupune că problemele de mai jos persistă.
+Branch activ: `main`. Verifică `git status -sb` și `git log -1 --oneline` la reluare. Vezi `QUICK_START.md` și `docs/integrations.md` pentru comportamentul actual.
 
 ## Direcție și limite
 
-- Pe `flofy`, prioritatea este backendul reutilizabil. UI-ul standalone este provizoriu și trebuie să poată fi înlocuit de interfața din `main`. Nu construi logică de domeniu exclusiv în Blade sau Vue.
+- Interfața Laravel + Inertia: `/` pentru site, `/workspace` pentru artiști, `/demo` pentru date fictive. Autentificarea web folosește `/api/auth`; tokenurile folosesc `/api/token/auth`. Separă logica de domeniu de Blade și Vue.
 - Album Engine și Jackpot Engine sunt module distincte. `docs/album-engine.md` explică modurile local (IndexedDB) și API (Sanctum, fișiere private). `ready` reprezintă aprobarea privată, nu distribuție sau publicare. În API, albumele sunt separate de `releases` din demo. Nu există import automat în Jackpot.
 - Fără MinIO. Discul `local` e privat, FFmpeg și FFprobe sunt necesare; PostgreSQL 17 în Compose, SQLite în memorie pentru teste. Nu expune API-urile demo sau Jackpot pe internet. Distribuția și plățile sunt simulate.
 

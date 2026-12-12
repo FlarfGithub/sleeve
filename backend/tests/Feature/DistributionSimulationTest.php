@@ -26,12 +26,15 @@ final class DistributionSimulationTest extends TestCase
         $created = $this->postJson('/api/v1/releases', $data)->assertCreated()
             ->assertJsonPath('distribution.mode', 'simulated')
             ->assertJsonPath('distribution.status', 'distributed')
-            ->assertJsonCount(4, 'distribution.platforms')->json();
+            ->assertJsonCount(40, 'distribution.platforms')->json();
         $id = $created['id'];
         $at = $created['distribution']['distributed_at'];
         $this->assertNotNull($at);
-        $this->assertSame(['spotify', 'apple_music', 'youtube_music', 'deezer'], array_column($created['distribution']['platforms'], 'platform'));
-        $this->assertSame(['distributed', 'distributed', 'distributed', 'distributed'], array_column($created['distribution']['platforms'], 'status'));
+        $platforms = $created['distribution']['platforms'];
+        $this->assertSame(['spotify', 'apple_music', 'youtube_music', 'deezer'], array_slice(array_column($platforms, 'platform'), 0, 4));
+        $this->assertCount(40, array_unique(array_column($platforms, 'platform')));
+        $this->assertCount(40, array_unique(array_column($platforms, 'label')));
+        $this->assertSame(['distributed'], array_unique(array_column($platforms, 'status')));
         $this->assertDatabaseHas('releases', ['id' => $id, 'published' => false, 'platform_status' => null, 'release_date' => null, 'demo_distributed_at' => $at]);
         $this->assertDatabaseCount('release_hubs', 0);
         $this->assertDatabaseCount('render_jobs', 0);

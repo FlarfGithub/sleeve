@@ -1,5 +1,7 @@
 # Cover Art — implementation research
 
+> Product and provider research, not a list of released features. Model names, costs and proposed routes are not runtime configuration. See the [current feature and integration guide](../docs/integrations.md) and [setup](../QUICK_START.md).
+
 Research snapshot: 12 December 2026. USD list prices from provider documentation; taxes, storage, retries, resolution and input-token charges can change the total. No paid inference was performed. Provider choice is provisional until a small blind comparison with licensed test media.
 
 ## Recommendation

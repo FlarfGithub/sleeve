@@ -48,6 +48,8 @@ The 9:16 preview uses the track for timing, with a different three-second openin
 
 ## Backend — standalone API
 
+The setup script is for a new environment only. It generates a new application key. For existing installations use the [upgrade instructions](../QUICK_START.md).
+
 PHP 8.3+ (CI uses 8.5), Composer 2 and PDO SQLite for local tests; PDO pgsql, FFmpeg/ffprobe and Docker Compose for the integration stack.
 
 ```sh
@@ -80,23 +82,11 @@ curl -H 'Accept: application/json' --json '{"tierId":3,"sourceVideoId":1}' http:
 
 For PostgreSQL 17, run `docker compose up -d` from the root. Configure `backend/.env` with these local development values, then run `php artisan migrate --seed` in `backend/`.
 
-```dotenv
-DB_CONNECTION=pgsql
-DB_HOST=127.0.0.1
-DB_PORT=5432
-DB_DATABASE=sleeve
-DB_USERNAME=sleeve
-DB_PASSWORD=sleeve_local
-AWS_ACCESS_KEY_ID=sleeve
-AWS_SECRET_ACCESS_KEY=sleeve_local
-AWS_ENDPOINT=http://127.0.0.1:9000
-AWS_BUCKET=sleeve
-AWS_USE_PATH_STYLE_ENDPOINT=true
-```
+Set `DB_CONNECTION=pgsql`, `DB_HOST=127.0.0.1`, `DB_PORT=5432` and the database name, username and password for your local PostgreSQL instance. Leave `FILESYSTEM_DISK=local`. See [integration checks](integrations.md) for optional Mailpit, hCaptcha and mock AI.
 
 The current verified media ingest/render/export path explicitly uses the private local disk, so setting `FILESYSTEM_DISK=s3` alone does not move it to MinIO. Run `php artisan queue:work --timeout=600` for asynchronous media jobs and provision a shared private volume for web and worker processes. Keep AI credentials in local backend environment settings and out of Git. Moving Sleeve A/B rendering is implemented with FFmpeg; other recipes and authorized provider integrations remain in progress.
 
 
 ## Reset and limits
 
-The unauthenticated `/api/demo` and `/demo` are local/testing fixtures scoped to the seeded Mira Vale artist; they are absent in production. Use fictional data for demo endpoints. The live workspace uses authenticated, email-verified, artist-scoped routes. Reset only a disposable database with `php artisan migrate:fresh --seed` (deletes every table). See [product scope](product.md) and [live implementation and deployment](live-implementation.md).
+The local fixtures are scoped to the seeded Mira Vale artist. Use fictional data. Never reset an existing database. The [artist workspace](live-implementation.md) uses authenticated, email-verified routes.

@@ -17,7 +17,7 @@ final class SecurityHeaders
         if (app()->isProduction() && $request->isSecure()) {
             $response->headers->set('Strict-Transport-Security', 'max-age=31536000');
         }
-        if ($request->is('api/auth/*', 'api/token/auth/*', 'api/demo/*', 'api/v1/*', 'workspace', 'workspace/*', 'account', 'login', 'register',
+        if ($request->is('api/auth/*', 'api/token/auth/*', 'api/demo/*', 'api/v1/*', 'api/workspace/*', 'workspace', 'workspace/*', 'account', 'login', 'register',
             'forgot-password', 'reset-password/*', 'verify-email', 'verify-email/*', 'two-factor', 'hub/*', 'events/*', 'r/*')) {
             $response->headers->set('Cache-Control', 'private, no-store');
         }

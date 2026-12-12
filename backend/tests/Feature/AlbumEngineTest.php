@@ -22,6 +22,72 @@ class AlbumEngineTest extends TestCase
 
     }
 
+    public function test_verified_web_album_can_be_ordered_approved_and_simulated_without_external_delivery(): void
+    {
+        \Illuminate\Support\Facades\Http::fake();
+        $base = '/api/workspace/albums';
+        $this->getJson($base)->assertUnauthorized();
+        $this->actingAs(User::factory()->unverified()->create())->getJson($base)->assertForbidden();
+        $this->actingAs($owner = User::factory()->create());
+        $id = $this->postJson($base, ['title' => 'Coast', 'artist' => 'Mira', 'release_date' => '2028-04-01'])->assertCreated()->json('id');
+        $url = "$base/$id";
+        $this->postJson("$url/distribution")->assertUnprocessable();
+        $this->postJson("$url/cover", ['cover' => UploadedFile::fake()->image('cover.jpg', 400, 400)])->assertOk();
+        $a = $this->postJson("$url/tracks", $this->audio('One'))->assertCreated()->json('tracks.0.id');
+        $b = $this->postJson("$url/tracks", $this->audio('Two'))->assertCreated()->json('tracks.1.id');
+        $this->putJson("$url/tracks/order", ['track_ids' => [$b, $a]])->assertOk();
+        $this->postJson("$url/ready", ['rights_consent' => true])->assertJsonPath('status', 'ready');
+        $receipt = $this->postJson("$url/distribution")->assertOk()->assertJsonPath('distribution.mode','simulated')
+            ->assertJsonCount(40, 'distribution.platforms')->assertJsonPath('tracks.0.title', 'Two')->json('distribution');
+        $this->assertNotNull($receipt['distributed_at']);
+        $this->travel(1)->minute();
+        $this->postJson("$url/distribution")->assertJsonPath('distribution', $receipt);
+        $this->getJson($url)->assertJsonPath('distribution', $receipt);
+        $this->actingAs(User::factory()->create())->postJson("$url/distribution")->assertNotFound();
+        $this->actingAs($owner)->patchJson("$url/tracks/$a", ['title'=>'After'])->assertJsonPath('status','draft');
+        $this->getJson($url)->assertJsonPath('distribution.distributed_at', null);
+        \Illuminate\Support\Facades\Http::assertNothingSent();
+    }
+
+    public function test_import_copies_only_an_approved_track_and_cover_to_a_private_owned_release(): void
+    {
+        \Illuminate\Support\Facades\Http::fake();
+        $owner = User::factory()->create();
+        $this->actingAs($owner);
+        $base = '/api/workspace/albums';
+        $id = $this->postJson($base, ['title'=>'Tides', 'artist'=>'Iris', 'release_date'=>'2029-06-01'])->assertCreated()->json('id');
+        $url = "$base/$id";
+        $this->postJson("$url/cover", ['cover'=>UploadedFile::fake()->image('cover.jpg', 600, 600)])->assertOk();
+        $short = $this->postJson("$url/tracks", $this->audio('Intro'))->assertCreated()->json('tracks.0.id');
+        $bytes = 16 * 16000;
+        $wav = pack('a4Va4a4VvvVVvva4V', 'RIFF', $bytes+36, 'WAVE', 'fmt ', 16, 1, 1, 8000, 16000, 2, 16, 'data', $bytes);
+        $song = UploadedFile::fake()->createWithContent('song.wav', $wav.str_repeat("\0", $bytes));
+        $track = $this->postJson("$url/tracks", ['title'=>'Tide', 'audio'=>$song])->assertCreated()->json('tracks.1.id');
+        $release = $this->postJson('/api/v1/releases', ['title'=>'Tide', 'release_type'=>'single'])->assertCreated()->json('id');
+        $target = "/api/v1/releases/$release";
+        $import = "$target/album-track";
+        $data = ['album_id'=>$id, 'track_id'=>$track, 'rights_consent'=>true];
+        $this->postJson($import, $data)->assertUnprocessable();
+        $this->postJson("$url/ready", ['rights_consent'=>true])->assertOk();
+        $this->postJson($import, ['rights_consent'=>false]+$data)->assertUnprocessable();
+        $this->postJson($import, ['track_id'=>$short]+$data)->assertUnprocessable();
+        $other = User::factory()->create();
+        $this->actingAs($other)->postJson($import, $data)->assertNotFound();
+        $foreign = $this->postJson('/api/v1/releases', ['title'=>'Elsewhere', 'release_type'=>'single'])->assertCreated()->json('id');
+        $this->postJson("/api/v1/releases/$foreign/album-track", $data)->assertNotFound();
+        $this->assertDatabaseCount('media_assets', 0);
+        $assets = $this->actingAs($owner)->postJson($import, $data)->assertOk()->assertJsonMissingPath('object_key')->json();
+        $this->postJson($import, $data)->assertExactJson($assets);
+        $this->assertDatabaseCount('media_assets', 2);
+        $this->getJson($url)->assertJsonPath('status','ready')->assertJsonPath('distribution.status','draft');
+        $this->assertDatabaseHas('releases', ['id'=>$release, 'published'=>false, 'demo_distributed_at'=>null]);
+        $this->deleteJson($url)->assertSuccessful();
+        foreach (['master_id','cover_id'] as $key) {
+            $this->get("$target/assets/{$assets[$key]}/preview")->assertOk();
+        }
+        \Illuminate\Support\Facades\Http::assertNothingSent();
+    }
+
     private function audio(string $title): array
     {
         $wav = pack('a4Va4a4VvvVVvva4V', 'RIFF', 16036, 'WAVE', 'fmt ', 16, 1, 1, 8000, 16000, 2, 16, 'data', 16000);

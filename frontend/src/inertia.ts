@@ -3,7 +3,6 @@ import { createApp, h, defineComponent, type DefineComponent } from "vue";
 import App from "./App.vue";
 import Marketing from "./pages/Marketing.vue";
 import Auth from "./pages/Auth.vue";
-import Workspace from "./pages/Workspace.vue";
 import Hub from "./pages/Hub.vue";
 import PublicEvent from "./pages/PublicEvent.vue";
 import TicketsWorkspace from "./pages/TicketsWorkspace.vue";
@@ -17,8 +16,12 @@ const SleevePage: DefineComponent = defineComponent({
 });
 
 createInertiaApp({
-  resolve: (name) => {
-    const pages = { Sleeve: SleevePage, Marketing, Auth, Workspace, Hub, PublicEvent, TicketsWorkspace };
+  resolve: async (name) => {
+    if (name === 'Albums') return (await import('./pages/Albums.vue')).default as unknown as DefineComponent;
+    if (name === 'Artist') return (await import('./pages/Artist.vue')).default as unknown as DefineComponent;
+    if (name === 'ArtistSettings') return (await import('./pages/ArtistSettings.vue')).default as unknown as DefineComponent;
+    if (name === 'Workspace') return (await import('./pages/Workspace.vue')).default as unknown as DefineComponent;
+    const pages = { Sleeve: SleevePage, Marketing, Auth, Hub, PublicEvent, TicketsWorkspace };
     const page = pages[name as keyof typeof pages];
     if (!page) throw new Error("Unknown page: " + name);
     return page as unknown as DefineComponent;

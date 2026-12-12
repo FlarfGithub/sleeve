@@ -1,13 +1,11 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 
-type Platform = { platform: string; status: 'draft' | 'distributed' };
-type Distribution = { mode: 'simulated'; status: 'draft' | 'distributed'; distributed_at: string | null; platforms: Platform[] };
+import Destinations from './Destinations.vue';
+import type { Distribution } from '../lib/distribution';
 const props = defineProps<{ title: string; releaseType: string; distribution: Distribution; busy: boolean; hasMaster: boolean; hasCover: boolean; hasPreviews: boolean }>();
 const emit = defineEmits<{ distribute: [] }>();
 const released = computed(() => props.distribution.status === 'distributed');
-const names: Record<string, string> = { spotify: 'Spotify', apple_music: 'Apple Music', youtube_music: 'YouTube Music', deezer: 'Deezer' };
-const marks: Record<string, string> = { spotify: 'S', apple_music: '♪', youtube_music: '▶', deezer: 'D' };
 </script>
 
 <template>
@@ -17,7 +15,7 @@ const marks: Record<string, string> = { spotify: 'S', apple_music: '♪', youtub
         <div class="kicker">RELEASE CONTROL &nbsp; / &nbsp; {{ releaseType }}</div>
         <div class="status" :class="{ ready: released }"><span aria-hidden="true">{{ released ? '✓' : '○' }}</span> {{ released ? 'Distributed · Demo' : 'Draft · Demo' }}</div>
         <h2 id="release-heading" tabindex="-1">{{ title }}<span>.</span></h2>
-        <p v-if="released">Your release is approved. Now make it travel.</p>
+        <p v-if="released">Your simulation is complete.</p>
         <p v-else>Simulate your release in one click and move straight into the creative workspace.</p>
       </div>
       <div class="record" aria-hidden="true"><div class="record-disc"><div class="record-label">s<span>.</span></div></div></div>
@@ -26,15 +24,9 @@ const marks: Record<string, string> = { spotify: 'S', apple_music: '♪', youtub
       <div class="distribution">
         <div><h3>Distribution</h3><p class="muted">Demo simulation only. No music or data is sent to streaming services.</p></div>
         <button v-if="!released" type="button" class="distribute" :disabled="busy" @click="emit('distribute')">Simulate distribution ↗</button>
-        <div v-else class="approval" role="status">✓ Approved instantly</div>
+        <div v-else class="approval" role="status">Simulation complete</div>
       </div>
-      <div class="platforms" aria-label="Simulated distribution destinations">
-        <div v-for="p in distribution.platforms" :key="p.platform" class="platform">
-          <span class="mark" aria-hidden="true">{{ marks[p.platform] || '♪' }}</span>
-          <div><strong>{{ names[p.platform] || p.platform }}</strong><small>{{ p.status === 'distributed' ? 'Distributed (simulated)' : 'Awaiting simulation' }}</small></div>
-          <span class="tick" aria-hidden="true">{{ p.status === 'distributed' ? '✓' : '○' }}</span>
-        </div>
-      </div>
+      <Destinations :key="title" :distribution="distribution" />
       <div class="next">
         <div class="kicker">YOUR POST-RELEASE TOOLKIT</div>
         <h3>What comes next?</h3>

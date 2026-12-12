@@ -7,11 +7,33 @@ use App\Services\Jackpot\TimelineCompilerService;
 use App\Services\Jackpot\ProjectStatusService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
 class JackpotController extends Controller
 {
+    public function preview(Request $request, int $releaseId, int $assetId)
+    {
+        $asset = DB::table('media_assets as m')
+            ->join('releases as r', 'r.id', '=', 'm.release_id')
+            ->join('artists as a', 'a.id', '=', 'r.artist_id')
+            ->whereColumn('m.artist_id', 'a.id')->where('a.user_id', $request->user()->id)
+            ->where('m.release_id', $releaseId)->where('m.id', $assetId)->where('m.rights_consent', true)
+            ->first(['m.role', 'm.mime_type', 'm.object_key']);
+        $types = [
+            'master' => ['audio/mpeg', 'audio/wav', 'audio/x-wav', 'audio/wave'],
+            'cover' => ['image/png', 'image/jpeg', 'image/jpg'],
+        ];
+        $disk = Storage::disk('local');
+        abort_unless($asset && in_array($asset->mime_type, $types[$asset->role] ?? [], true)
+            && str_starts_with($asset->object_key, 'assets/') && $disk->exists($asset->object_key), 404);
+
+        return response()->file($disk->path($asset->object_key), [
+            'Content-Type' => $asset->mime_type, 'Cache-Control' => 'private, no-store', 'X-Content-Type-Options' => 'nosniff',
+        ])->setPrivate();
+    }
+
     public function generate(Request $request, int $releaseId)
     {
         $data = $request->validate([
@@ -21,6 +43,10 @@ class JackpotController extends Controller
             'asset_selections.master.id' => 'required|integer|min:1',
             'asset_selections.cover' => 'required|array:id',
             'asset_selections.cover.id' => 'required|integer|min:1',
+            'design' => 'sometimes|required|array:layout,zoom,palette',
+            'design.layout' => 'required_with:design|string|in:inset,fit,fill',
+            'design.zoom' => 'required_with:design|integer:strict|between:100,140',
+            'design.palette' => 'required_with:design|string|in:ink,mint,ice,rose',
             'music_cues' => 'sometimes|array:chorus_start_ms',
             'music_cues.chorus_start_ms' => 'sometimes|integer|min:0|max:3600000',
         ]);
@@ -52,7 +78,7 @@ class JackpotController extends Controller
                 'created_at' => now(), 'updated_at' => now(),
             ]);
             $compiler = app(TimelineCompilerService::class);
-            $timeline = $compiler->compile($projectId, 'moving_sleeve', $selected, $data['music_cues'] ?? []);
+            $timeline = $compiler->compile($projectId, 'moving_sleeve', $selected, $data['music_cues'] ?? [], design: $data['design'] ?? []);
             $timelineId = $compiler->saveTimeline($projectId, $timeline, 'moving_sleeve');
             $jobs = [];
             foreach ($timeline['variants'] as $variant) {

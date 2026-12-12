@@ -155,7 +155,16 @@ async function send(action: Action) {
     state.value = await store.send(action);
     seen.value = false;
     if (action.path === "publish") {
-      toast.success("Lansare publicată în demo.");
+      toast.success("Lansare publicată în demo.", {
+        description: `Trimis în simulare: ${draft.destinations.length > 2 ? `${draft.destinations.length} platforme` : draft.destinations.join(", ")}. Nicio trimitere reală.`,
+        action: {
+          label: "Detalii",
+          onClick: () => {
+            draft.step = "distribution";
+            go(0);
+          },
+        },
+      });
       go(1);
     }
     if (action.path === "reservations") {
@@ -214,7 +223,7 @@ async function send(action: Action) {
                   />
                 </SheetContent>
               </Sheet>
-              <h1>
+              <h1 :key="page" aria-live="polite">
                 {{ pages[page + 1]
                 }}<span v-if="page === -1" class="heading-dot">.</span>
               </h1>
@@ -274,9 +283,15 @@ async function send(action: Action) {
             {{ error
             }}<button aria-label="Închide" @click="error = ''"><X /></button>
           </div>
-          <nav v-if="!offline && (page === 0 || page === -1)" class="engine-links" aria-label="Editoare media">
+          <nav
+            v-if="!offline && (page === 0 || page === -1)"
+            class="engine-links"
+            aria-label="Editoare media"
+          >
             <a href="/album-demo"><Disc3 :size="18" /> Editor album</a>
-            <a href="/jackpot-demo"><Clapperboard :size="18" /> Export video A/B</a>
+            <a href="/jackpot-demo"
+              ><Clapperboard :size="18" /> Export video A/B</a
+            >
           </nav>
           <KeepAlive>
             <Overview
@@ -342,7 +357,10 @@ async function send(action: Action) {
 }
 @media (max-width: 620px) {
   h1 {
-    font-size: clamp(20px, 5.9vw, 28px);
+    font-size: 1.375rem;
+  }
+  .heading {
+    gap: 6px;
   }
   .public-button span {
     display: none;

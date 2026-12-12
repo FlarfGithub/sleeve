@@ -1,6 +1,6 @@
 # Jackpot Engine standalone demo
 
-Local demo only. The v1 API does not enforce user ownership. Keep it on a trusted machine. The private disk issues 15-minute signed playback and download links; refresh status to renew them. No public storage link or cloud service is needed.
+Local/testing only. `/api/demo/v1` is limited to the seeded Mira Vale release, not the authenticated workspace under `/api/v1`. Keep the demo on a trusted machine. The private disk issues 15-minute signed playback and download links; refresh status to renew them. No public storage link or cloud service is needed.
 
 ## Run
 

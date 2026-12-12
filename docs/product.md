@@ -1,5 +1,7 @@
 # Sleeve — product and implementation scope
 
+> Product and provider research, not a list of released features. Model names, costs and proposed routes are not runtime configuration. See the [current feature and integration guide](../docs/integrations.md) and [setup](../QUICK_START.md).
+
 The current Hackstage master plan (Laravel, Inertia, Vue 3, PostgreSQL, local storage, FFmpeg) governs the build. The earlier Studio plan supplies product detail where compatible. Both apps share the artist identity and approved release; they have distinct workflows for artists and fans.
 
 ## Product map

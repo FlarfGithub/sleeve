@@ -16,7 +16,8 @@ class TimelineCompilerService
         string $recipeType,
         array $assetSelections,
         array $musicCues = [],
-        array $captions = []
+        array $captions = [],
+        array $design = [],
     ): array {
         $recipe = RecipeRegistry::get($recipeType);
         
@@ -67,15 +68,23 @@ class TimelineCompilerService
             'fit' => $video ? 'cover' : 'contain',
             'sourceInMs' => $video ? $cue : 0,
         ];
+        if ($design) {
+            $shot['fit'] = $design['layout'] === 'fill' ? 'cover' : 'contain';
+        }
         $opening = $shot + ['startMs' => 0, 'durationMs' => 3000];
         $alternate = $opening;
         $alternate['effect'] = 'zoom_slow';
+        if ($design) {
+            $opening['effect'] = 'push_in';
+            $alternate['effect'] = 'pull_back';
+        }
         if ($video) {
             $alternate['sourceInMs'] += 7000;
         }
 
         return [
             'schemaVersion' => 1,
+            ...($design ? ['design' => $design] : []),
             'releaseRevisionId' => $project->revision_id,
             'recipeType' => $recipeType,
             'durationMs' => $recipe['duration_ms'],
@@ -88,7 +97,7 @@ class TimelineCompilerService
                     ['startMs' => 3000, 'durationMs' => 9000, 'sourceInMs' => $video ? $cue + 3000 : 0] + $shot,
                     [
                         'assetId' => $end->id,
-                        'fit' => $end === $video ? 'cover' : 'contain',
+                        'fit' => $design ? $shot['fit'] : ($end === $video ? 'cover' : 'contain'),
                         'sourceInMs' => $end === $video ? $cue + 12000 : 0,
                         'startMs' => 12000,
                         'durationMs' => 3000,

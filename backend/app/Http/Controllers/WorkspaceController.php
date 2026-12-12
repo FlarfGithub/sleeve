@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Services\Jackpot\ProjectStatusService;
+use App\Services\SimulatedDistribution;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -11,18 +12,6 @@ use Inertia\Inertia;
 
 final class WorkspaceController extends Controller
 {
-    private function distribution(?string $at): array
-    {
-        $status = $at ? 'distributed' : 'draft';
-        return [
-            'mode' => 'simulated',
-            'status' => $status,
-            'distributed_at' => $at,
-            'platforms' => collect(['spotify', 'apple_music', 'youtube_music', 'deezer'])
-                ->map(fn ($platform) => ['platform' => $platform, 'status' => $status]),
-        ];
-    }
-
     public function page(Request $request)
     {
         return Inertia::render('Workspace', ['name' => $request->user()->name]);
@@ -35,7 +24,7 @@ final class WorkspaceController extends Controller
             ->get(['r.id', 'r.title', 'r.release_type', 'r.created_at', 'r.demo_distributed_at'])
             ->map(fn ($release) => [
                 'id' => $release->id, 'title' => $release->title, 'release_type' => $release->release_type,
-                'created_at' => $release->created_at, 'distribution' => $this->distribution($release->demo_distributed_at),
+                'created_at' => $release->created_at, 'distribution' => SimulatedDistribution::receipt($release->demo_distributed_at),
             ])];
     }
 
@@ -57,7 +46,7 @@ final class WorkspaceController extends Controller
                 'demo_distributed_at' => $distributedAt, 'published' => false, 'created_at' => now(), 'updated_at' => now(),
             ]);
         });
-        return response()->json(['id' => $id, 'distribution' => $this->distribution($distributedAt)], 201);
+        return response()->json(['id' => $id, 'distribution' => SimulatedDistribution::receipt($distributedAt)], 201);
     }
 
     public function distribute(int $releaseId)
@@ -71,7 +60,7 @@ final class WorkspaceController extends Controller
             DB::table('releases')->where('id', $releaseId)->update(['demo_distributed_at' => $at, 'updated_at' => now()]);
             return $at;
         });
-        return ['id' => $releaseId, 'distribution' => $this->distribution($at)];
+        return ['id' => $releaseId, 'distribution' => SimulatedDistribution::receipt($at)];
     }
 
     public function projects(int $releaseId)

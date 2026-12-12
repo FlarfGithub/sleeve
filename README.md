@@ -1,23 +1,22 @@
 # Sleeve Studio & Tickets
 
+[Roadmap](docs/roadmap.md) · [Research and implementation decisions](docs/github-research.md)
+
 ## Workspace and local demo routes
 
 - `/` opens the public site. `/workspace` uses session authentication (`/api/auth`) and the verified artist's `/api/v1/releases` endpoints.
 - In local/testing, `/demo` opens Studio, `/jackpot-demo` uses `/api/demo/v1` for the seeded demo release only, and `/album-demo` uses IndexedDB or the private `/api/v1/albums` API. The token client uses `/api/token/auth`.
 - After updating an existing installation, run `php artisan migrate` in `backend/` and rebuild with `pnpm --dir frontend build:inertia` from the repository root.
 
-**Sleeve is an exclusive music ecosystem for independent artists, split into two connected apps.**
+[Quick start](QUICK_START.md) · [Feature status and integrations](docs/integrations.md) · [Workspace behavior](docs/live-implementation.md)
 
-- **Sleeve Studio** masters tracks; preserves finished artwork or creates editable covers from templates, references and AI-assisted edits; distributes singles, EPs and albums; turns songs, covers, voice notes, music videos and phone footage into ready-to-post TikToks, Reels and ads; builds artist sites with merch; offers marketing insights and playlist pitching.
-- **Sleeve Tickets** connects artists and fans through city demand, customizable concert tickets, VIP perks, confirmed and crowdfunded shows, reservations, transparent pricing and artist payouts.
-
-One approved release powers the journey: **master → cover → distribution → Jackpot → artist site → concert reservation**. The Hackstage centerpiece is automated, editable vertical videos with controlled first-three-second A/B tests and a traceable fan-to-ticket journey.
+Artists can prepare a release, render two real vertical clips, publish a selected preview and offer free event reservations. Album editing is independent of releases. Distribution is simulated. Paid tickets, automated posting, merch fulfillment and playlist pitching are not live services.
 
 ## Hackstage focus
 
 **Tools for Artists & Talents** · [Jackpot: automated UGC-style content for artists](https://hackstage.ai/). Lead with the real release-to-video-to-fan journey. The [official rules](https://hackstage.ai/rules) weight impact 30%, functionality 25%, originality 20%, applicability 15% and presentation 10%. Prove the automatic clips, a real edited export and an attributed fan action before polishing secondary modules. The official live pitch is up to four minutes; submission closes 13 December 2026 at 10:00 Bucharest time.
 
-## Provider decisions
+## Provider research
 
 | Capability | Recommended provider | Access / official source |
 | --- | --- | --- |
@@ -29,7 +28,7 @@ One approved release powers the journey: **master → cover → distribution →
 | Posting, metrics (post-demo) | TikTok / Meta approved APIs | [TikTok](https://developers.tiktok.com/docs/en/content-posting-api-get-started) · [Meta](https://developers.facebook.com/docs/insights/overview) |
 | Payments and merch (post-demo) | Stripe Connect / Printful | [Connect](https://docs.stripe.com/connect) · [Printful](https://developers.printful.com/docs/) |
 
-Only Gemini, Groq and fal are needed for live AI; the renderer is local. Estimated example: ~$0.013 Jackpot + ~$0.109 cover AI, excluding high-res edits, retries, infrastructure and commercial services. Accounts and keys are not yet provisioned or tested. See [provider setup, cost and production integrations](docs/providers.md).
+The active AI gateway uses mock mode by default and optionally fal. The provider table is research, not a list of required services. Local rendering needs FFmpeg and FFprobe only. See [provider setup](docs/integrations.md).
 
 ## Development
 
@@ -49,7 +48,7 @@ Laravel + Inertia, Vue 3/TypeScript + Tailwind, PostgreSQL 17, private local sto
 
 Open [localhost:5173](http://localhost:5173). No backend is needed. Tests: pnpm test. Static build: pnpm build.
 
-**Backend only** (PHP 8.3+, Composer 2):
+**First-time backend setup only** (PHP 8.3+, Composer 2). For an existing environment follow [the upgrade steps](QUICK_START.md) instead:
 
     cd backend && composer setup && php artisan serve
 
@@ -57,7 +56,7 @@ Open [the demo API](http://127.0.0.1:8000/api/demo). SQLite seeds the isolated l
 
 **Together:** run pnpm dev:api in the frontend or pnpm build:inertia for the integrated Laravel app. See [development setup](docs/development.md) for Docker, environment and LAN instructions.
 
-## Artist workspace
+## Fixture walkthrough (`/demo`, not `/workspace`)
 
 The five views share one demo release. Start on **Overview**, listen to the sample and follow the release into **Release Studio**. Drop in local audio, compare playback levels, edit a cover and choose distribution settings. **Publică în demo** opens **Jackpot AI**. Pick a visual, compare A/B openings, change the text and play the 9:16 preview. Use **Vezi pagina artistei** to open **Artist Hub** with the selected variant. Request a city or reserve a ticket, then check funding and net proceeds in **Sleeve Tickets**.
 

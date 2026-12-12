@@ -10,6 +10,8 @@ import {
   Shuffle,
   Send,
   ScanEye,
+  Search,
+  CircleCheck,
 } from "@lucide/vue";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -26,11 +28,24 @@ import { Progress } from "@/components/ui/progress";
 import Cover from "@/Cover.vue";
 import AudioEditor from "@/components/AudioEditor.vue";
 import Upload from "@/components/Upload.vue";
-import { useRelease, stores, sample, revoke } from "@/lib/release";
+import { useRelease, sample, revoke } from "@/lib/release";
+import platforms from "../../../contracts/platforms.json";
 import type { State, Action } from "@/data";
 const props = defineProps<{ data: State; busy: boolean }>();
 const emit = defineEmits<{ send: [Action]; go: [number] }>();
 const draft = useRelease();
+const query = ref("");
+const selected = computed(() =>
+  platforms.filter(({ label }) => draft.destinations.includes(label)),
+);
+const matches = computed(() => {
+  const term = query.value.trim().toLowerCase();
+  return platforms.filter(({ label }) => label.toLowerCase().includes(term));
+});
+function selectAll(all: boolean) {
+  draft.destinations = all ? platforms.map(({ label }) => label) : [];
+  query.value = "";
+}
 const steps = [
   ["audio", "Audio"],
   ["art", "Artwork"],
@@ -52,7 +67,7 @@ const valid = computed(
     draft.artworkReady &&
     draft.title.trim() &&
     draft.artist.trim() &&
-    draft.destinations.length &&
+    selected.value.length > 0 &&
     (!draft.date || draft.date >= today),
 );
 function changeStep(index: number) {
@@ -219,40 +234,62 @@ function publish() {
                 v-model="draft.date"
             /></label>
           </div>
-          <p class="hint">
-            Lasă data liberă pentru lansare imediată. Metadatele și destinațiile
-            sunt locale. Publicarea salvează doar starea demo.
-          </p>
-          <div>
-            <h3>Platforme de distribuție</h3>
-            <label
-              v-for="platform of stores"
-              :key="platform"
-              class="row cursor-pointer"
-            >
-              <span class="inline-label"
-                ><input
-                  type="checkbox"
-                  :value="platform"
-                  v-model="draft.destinations"
-                />{{ platform }}</span
-              >
-              <Badge
-                :variant="
-                  draft.destinations.includes(platform)
-                    ? 'secondary'
-                    : 'outline'
-                "
-                >{{
-                  !draft.destinations.includes(platform)
-                    ? "Exclus"
-                    : data.published
-                      ? "Simulare"
-                      : "Selectat"
-                }}</Badge
-              >
+          <section v-if="data.published" class="receipt stack">
+            <h3><CircleCheck aria-hidden="true" /> Trimis în simulare</h3>
+            <p>Doar în demo. Nicio platformă nu a primit fișiere sau date.</p>
+            <ul aria-label="Platforme selectate în simulare" class="actions">
+              <li v-for="item in selected" :key="item.platform">
+                <Check :size="14" aria-hidden="true" /> {{ item.label }}
+              </li>
+            </ul>
+          </section>
+          <fieldset v-else :disabled="busy" class="destinations">
+            <legend>Platforme de distribuție</legend>
+            <p class="hint">
+              Simulare locală. Nu trimitem fișiere sau date către platforme.
+              Fără o dată aleasă, simulăm lansarea imediată.
+            </p>
+            <label class="search">
+              <Search :size="17" aria-hidden="true" />
+              <Input
+                v-model="query"
+                type="search"
+                aria-label="Caută o platformă"
+                placeholder="Caută o platformă"
+                class="pl-10 h-11"
+                @keydown.enter.prevent
+              />
             </label>
-          </div>
+            <div class="actions picker-tools">
+              <span role="status"
+                >{{ selected.length }} din
+                {{ platforms.length }} selectate</span
+              >
+              <button
+                type="button"
+                @click="selectAll(selected.length !== platforms.length)"
+              >
+                {{
+                  selected.length === platforms.length
+                    ? "Deselectează toate"
+                    : "Selectează toate"
+                }}
+              </button>
+            </div>
+            <div class="platforms" :key="query">
+              <label v-for="item in matches" :key="item.platform">
+                <input
+                  type="checkbox"
+                  :value="item.label"
+                  v-model="draft.destinations"
+                />
+                {{ item.label }}
+              </label>
+              <p v-if="!matches.length" role="status">
+                Nicio platformă găsită.
+              </p>
+            </div>
+          </fieldset>
           <p v-if="!valid" class="problem" role="alert">
             Verifică piesa, coperta, titlul, artistul și data. Alege cel puțin o
             platformă.
@@ -310,8 +347,106 @@ function publish() {
   </div>
 </template>
 <style scoped>
+.destinations {
+  min-width: 0;
+  border-top: 1px solid var(--border);
+}
+.destinations legend {
+  padding-right: 12px;
+  font-weight: 800;
+  font-size: 17px;
+  margin-bottom: 8px;
+}
+.search {
+  display: block;
+  position: relative;
+  margin-top: 14px;
+}
+.search svg {
+  position: absolute;
+  top: 13px;
+  left: 13px;
+  color: var(--deep-blue);
+}
+.picker-tools {
+  gap: 0 12px;
+  font-size: 13px;
+  font-weight: 700;
+  padding-block: 6px;
+  font-variant-numeric: tabular-nums;
+}
+.picker-tools button {
+  min-height: 44px;
+  color: var(--deep-blue);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.platforms {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr));
+  gap: 7px;
+  max-height: min(36svh, 310px);
+  overflow: auto;
+  padding: 4px;
+  margin: -4px;
+  scrollbar-color: var(--light-blue) transparent;
+}
+.platforms label,
+.receipt li {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 8px 10px;
+  border-radius: 9px;
+  font-size: 13px;
+  font-weight: 700;
+}
+.platforms label {
+  min-height: 44px;
+  cursor: pointer;
+  border: 1px solid var(--border);
+  transition:
+    background-color 0.18s,
+    border-color 0.18s;
+}
+.platforms label:has(:checked) {
+  background: var(--ice-blue);
+  border-color: var(--light-blue);
+  color: var(--deep-blue);
+}
+.platforms input {
+  flex: none;
+}
+.platforms label:is(:hover, :focus-within) {
+  border-color: var(--ring);
+}
+.receipt {
+  background: var(--navy);
+  padding: 18px;
+  border-radius: var(--radius);
+  gap: 10px;
+  color: white;
+}
+.receipt h3 svg,
+.receipt li svg {
+  color: #91edda;
+}
+.receipt p {
+  color: #c0d7f4;
+}
+.receipt ul {
+  justify-content: flex-start;
+  gap: 6px;
+}
+.receipt li {
+  background: var(--sidebar-accent);
+}
+
 .step {
   height: 48px;
+  transition:
+    background-color 0.24s,
+    color 0.24s;
   display: flex;
   gap: 12px;
   border-radius: 12px;
@@ -358,6 +493,20 @@ input[type="checkbox"] {
   width: 17px;
   height: 17px;
 }
+@media (prefers-reduced-motion: no-preference) {
+  .studio > .stack > .panel,
+  .receipt {
+    animation: sleeve-rise 0.34s var(--sleeve-ease);
+  }
+  .step[data-state="active"] span {
+    animation: sleeve-land 0.36s var(--sleeve-ease);
+  }
+}
+@media (max-width: 380px) {
+  .workflow .step span {
+    display: none;
+  }
+}
 @media (min-width: 761px) {
   .preview {
     position: sticky;
@@ -369,7 +518,7 @@ input[type="checkbox"] {
     gap: 5px;
     font-size: 12px;
     padding: 0 4px;
-    height: 42px;
+    height: 44px;
   }
   .step span {
     width: 18px;

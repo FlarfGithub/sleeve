@@ -70,6 +70,7 @@ class AlbumController
             return DB::transaction(function () use ($request, $album, $edit, $path) {
                 $record = $this->owned($request)->lockForUpdate()->findOrFail($album);
                 $record->ready_at = null;
+                $record->demo_distributed_at = null;
                 $edit($record, $path);
                 $record->touch();
 
@@ -178,6 +179,22 @@ class AlbumController
             $item->delete();
             $record->reorder($record->tracks->modelKeys());
             DB::afterCommit(fn () => Storage::disk('local')->delete($item->audio_path));
+        });
+    }
+
+    public function distribute(Request $request, int $album): array
+    {
+        return DB::transaction(function () use ($request, $album) {
+            $record = $this->owned($request)->lockForUpdate()->findOrFail($album);
+            if ($record->preview()['status'] !== 'ready') {
+                throw ValidationException::withMessages(['album' => 'Approve a complete album before simulation.']);
+            }
+            if (! $record->demo_distributed_at) {
+                $record->demo_distributed_at = now()->toDateTimeString();
+                $record->save();
+            }
+
+            return $record->preview();
         });
     }
 

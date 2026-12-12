@@ -1,40 +1,784 @@
 <script setup lang="ts">
 import { computed, ref } from "vue";
+import { ArrowUpRight, ArrowRight } from "@lucide/vue";
 import AccountMenu from "../components/auth/AccountMenu.vue";
-const tokenEmailLink = /^#(verify-email|reset-password)\?/.test(window.location.hash);
+const tokenEmailLink = /^#(verify-email|reset-password)\?/.test(
+  window.location.hash,
+);
 import mira from "../assets/mira.webp";
 import coast from "../assets/coast.webp";
 import concert from "../assets/concert.webp";
 import actions from "../assets/actions.webp";
-const props = defineProps<{section: string}>();
+const props = defineProps<{ section: string }>();
 const pages = [
- {id:"home",path:"/",name:"Home",eyebrow:"THE INDEPENDENT ARTIST WORKSPACE",title:"Your music.",accent:"Your move.",description:"A space to shape your next release, build visuals around your sound and get closer to the people listening.",image:mira,number:"01",feature:"One release. Endless possibilities."},
- {id:"studio",path:"/studio",name:"Studio",eyebrow:"SLEEVE / STUDIO",title:"Start with",accent:"the sound.",description:"Keep your masters, artwork and release plans together. Give your next record a home before it meets the world.",image:coast,number:"02",feature:"Make space for your next idea."},
- {id:"jackpot",path:"/jackpot",name:"Jackpot",eyebrow:"SLEEVE / JACKPOT",title:"Make your",accent:"music move.",description:"Turn your artwork and track into short vertical video variations, ready to preview in your workspace.",image:actions,number:"03",feature:"The record is only the beginning."},
- {id:"tickets",path:"/tickets",name:"Tickets",eyebrow:"SLEEVE / LIVE",title:"Beyond",accent:"the record.",description:"A vision for connecting independent music with live audiences. Explore the next chapter of Sleeve.",image:concert,number:"04",feature:"From the studio to the stage."},
+  {
+    id: "home",
+    path: "/",
+    name: "Home",
+    eyebrow: "THE INDEPENDENT ARTIST WORKSPACE",
+    title: "Your music.",
+    accent: "Your move.",
+    description:
+      "A space to shape your next release, build visuals around your sound and get closer to the people listening.",
+    image: mira,
+    number: "01",
+    feature: "One release. Endless possibilities.",
+  },
+  {
+    id: "studio",
+    path: "/studio",
+    name: "Studio",
+    eyebrow: "SLEEVE / STUDIO",
+    title: "Start with",
+    accent: "the sound.",
+    description:
+      "Keep your masters, artwork and release plans together. Give your next record a home before it meets the world.",
+    image: coast,
+    number: "02",
+    feature: "Make space for your next idea.",
+  },
+  {
+    id: "jackpot",
+    path: "/jackpot",
+    name: "Jackpot",
+    eyebrow: "SLEEVE / JACKPOT",
+    title: "Make your",
+    accent: "music move.",
+    description:
+      "Turn your artwork and track into short vertical video variations, ready to preview in your workspace.",
+    image: actions,
+    number: "03",
+    feature: "The record is only the beginning.",
+  },
+  {
+    id: "tickets",
+    path: "/tickets",
+    name: "Tickets",
+    eyebrow: "SLEEVE / LIVE",
+    title: "Beyond",
+    accent: "the record.",
+    description:
+      "A vision for connecting independent music with live audiences. Explore the next chapter of Sleeve.",
+    image: concert,
+    number: "04",
+    feature: "From the studio to the stage.",
+  },
 ];
-const page = computed(() => pages.find(p=>p.id===props.section) ?? pages[0]!);
-const tilt = ref({x:0,y:0});
+const page = computed(
+  () => pages.find((p) => p.id === props.section) ?? pages[0]!,
+);
+const tilt = ref({ x: 0, y: 0 });
 function move(e: PointerEvent) {
- if(e.pointerType==="touch" || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
- const r=(e.currentTarget as HTMLElement).getBoundingClientRect();
- tilt.value={x:((e.clientY-r.top)/r.height-.5)*-13,y:((e.clientX-r.left)/r.width-.5)*17};
+  if (
+    e.pointerType === "touch" ||
+    matchMedia("(prefers-reduced-motion: reduce)").matches
+  )
+    return;
+  const r = (e.currentTarget as HTMLElement).getBoundingClientRect();
+  tilt.value = {
+    x: ((e.clientY - r.top) / r.height - 0.5) * -13,
+    y: ((e.clientX - r.left) / r.width - 0.5) * 17,
+  };
 }
 </script>
 <template>
   <AccountMenu v-if="tokenEmailLink" />
- <div class="market">
-  <header class="top"><a class="brand" href="/">sleeve<span>.</span></a><nav aria-label="Main navigation"><a v-for="p in pages" :key="p.id" :href="p.path" :aria-current="page.id===p.id?'page':undefined">{{p.name}}</a></nav><div class="access"><a href="/login">Log in</a><a class="button small" href="/register">Get started ↗</a></div></header>
-  <main>
-   <section class="hero"><div class="copy"><div class="kicker"><span></span>{{page.eyebrow}}</div><h1>{{page.title}}<br><em>{{page.accent}}</em></h1><p>{{page.description}}</p><a class="button" href="/register">Create your workspace ↗</a><a class="secondary" href="/login">Already an artist? Sign in →</a></div>
-    <div class="scene" @pointermove="move" @pointerleave="tilt={x:0,y:0}" :style="{'--rx':tilt.x+'deg','--ry':tilt.y+'deg'}" aria-hidden="true">
-     <span class="orbit o1"></span><span class="orbit o2"></span><div class="object"><div class="vinyl"><div class="label"><img :src="page.image" alt=""></div></div><div class="cover"><img :src="page.image" alt=""><div class="cover-caption"><span>SLEEVE RECORDS / ARTIST EDITION</span><strong>INDEPENDENT<br>BY NATURE.</strong></div></div></div><div class="note"><i></i><span>THE ARTIST COMES FIRST</span><b>0{{page.number.slice(-1)}} / 04</b></div>
-    </div>
-   </section>
-   <section class="lower"><div class="intro"><span class="kicker">YOUR CREATIVE UNIVERSE</span><h2>{{page.feature}}</h2></div><div class="cards"><a v-for="p in pages.slice(1)" :key="p.id" :href="p.path" class="tile"><img :src="p.image" alt="" loading="lazy"><div><span>0{{p.number.slice(-1)}} / SLEEVE</span><h3>{{p.name}} <b>↗</b></h3></div></a></div></section>
-  </main><footer><a class="brand" href="/">sleeve<span>.</span></a><span>Independent by nature.</span><a href="/login">Artist access ↗</a></footer>
- </div>
+  <div class="market" lang="en" :data-section="page.id">
+    <header class="top">
+      <a class="brand" href="/">sleeve<span>.</span></a>
+      <nav aria-label="Main navigation">
+        <a
+          v-for="p in pages"
+          :key="p.id"
+          :href="p.path"
+          :aria-current="page.id === p.id ? 'page' : undefined"
+          >{{ p.name }}</a
+        >
+      </nav>
+      <div class="access">
+        <a href="/login">Log in</a
+        ><a class="button small" href="/register"
+          >Get started <ArrowUpRight :size="16" aria-hidden="true"
+        /></a>
+      </div>
+    </header>
+    <main>
+      <section class="hero" :key="page.id">
+        <img
+          class="backdrop"
+          :src="page.id === 'tickets' ? concert : coast"
+          alt=""
+        />
+        <svg
+          class="sea"
+          aria-hidden="true"
+          viewBox="0 0 1200 300"
+          preserveAspectRatio="none"
+          fill="none"
+          stroke="currentColor"
+        >
+          <path
+            v-for="i in 24"
+            :key="i"
+            :d="`M-40 ${170 + i * 4} C350 ${275 - i * 5},430 ${-180 + i * 15},750 ${140 + i * 3} S1100 ${320 - i * 10},1250 ${75 + i * 4}`"
+          />
+        </svg>
+        <div class="copy">
+          <div class="kicker">{{ page.eyebrow }}</div>
+          <h1>
+            {{ page.title }}<br /><em>{{ page.accent }}</em>
+          </h1>
+          <p>{{ page.description }}</p>
+          <div class="cta">
+            <a class="button" href="/register"
+              >Create your workspace
+              <ArrowUpRight :size="18" aria-hidden="true" /></a
+            ><a class="secondary" href="/login"
+              >Already an artist? Sign in
+              <ArrowRight :size="16" aria-hidden="true"
+            /></a>
+          </div>
+        </div>
+        <div
+          class="scene"
+          @pointermove="move"
+          @pointerleave="tilt = { x: 0, y: 0 }"
+          :style="{ '--rx': tilt.x + 'deg', '--ry': tilt.y + 'deg' }"
+          aria-hidden="true"
+        >
+          <div class="object">
+            <div class="vinyl">
+              <div class="label"><img :src="page.image" alt="" /></div>
+            </div>
+            <div class="cover">
+              <img :src="page.image" alt="" />
+              <div class="cover-caption">
+                <span>SLEEVE RECORDS / ARTIST EDITION</span
+                ><strong>INDEPENDENT<br />BY NATURE.</strong>
+              </div>
+            </div>
+          </div>
+          <div class="note">
+            <span>THE ARTIST COMES FIRST</span>
+            <span class="stops"
+              ><i
+                v-for="p in pages"
+                :key="p.id"
+                :class="{ current: p.id === page.id }"
+            /></span>
+            <b>{{ page.number }} / 04</b>
+          </div>
+        </div>
+      </section>
+      <section class="lower">
+        <div class="intro">
+          <span class="kicker">YOUR CREATIVE UNIVERSE</span>
+          <h2>{{ page.feature }}</h2>
+        </div>
+        <div class="cards">
+          <a v-for="p in pages.slice(1)" :key="p.id" :href="p.path" class="tile"
+            ><img :src="p.image" alt="" loading="lazy" />
+            <div>
+              <span>{{ p.number }} / SLEEVE</span>
+              <h3>{{ p.name }} <ArrowUpRight aria-hidden="true" /></h3></div
+          ></a>
+        </div>
+      </section>
+    </main>
+    <footer>
+      <a class="brand" href="/">sleeve<span>.</span></a
+      ><span>Independent by nature.</span
+      ><a href="/login"
+        >Artist access <ArrowUpRight :size="16" aria-hidden="true"
+      /></a>
+    </footer>
+  </div>
 </template>
 <style scoped>
-.market{min-height:100vh;background:var(--navy);color:#f4f7fc;overflow:hidden}.top{max-width:1450px;margin:auto;padding:25px clamp(22px,6vw,88px);display:flex;align-items:center;justify-content:space-between;gap:25px;border-bottom:1px solid #ffffff16}.brand{font-size:35px;font-weight:850;letter-spacing:-.09em;line-height:1;text-decoration:none}.brand span{color:var(--light-blue)}nav,.access{display:flex;align-items:center;gap:clamp(12px,2.4vw,36px)}nav a,.access>a:not(.button){font-size:13px;color:#b9c9e2;text-decoration:none;white-space:nowrap}nav a[aria-current=page]{color:white;font-weight:800}.button{display:inline-flex;justify-content:center;align-items:center;background:var(--light-blue);color:var(--navy);border-radius:8px;padding:17px 23px;font-weight:850;text-decoration:none;transition:background .2s,transform .2s}.button:hover{background:#d2e6ff;transform:translateY(-2px)}.small{padding:10px 15px;font-size:12px;white-space:nowrap}.hero{max-width:1450px;margin:auto;min-height:650px;display:grid;grid-template-columns:1fr 1fr;align-items:center;padding:clamp(40px,7vw,100px) clamp(22px,6vw,88px);gap:35px}.copy{position:relative;z-index:2}.kicker{display:flex;align-items:center;gap:9px;font-size:10px;font-weight:850;letter-spacing:.18em;color:var(--light-blue)}.kicker>span,.note i{width:7px;height:7px;border-radius:50%;background:var(--light-blue);box-shadow:0 0 16px #89bdfb}.hero h1{font-size:clamp(57px,7.3vw,115px);font-weight:850;letter-spacing:-.085em;line-height:.98;margin:25px 0}.hero h1 em{font-family:Allison,cursive;font-size:1.13em;font-weight:400;letter-spacing:-.025em;color:var(--light-blue);font-style:normal}.copy p{font-size:17px;line-height:1.8;color:#c0cfe4;max-width:440px;margin:0 0 30px}.secondary{display:block;color:#a8bedf;margin-top:18px;font-size:12px}.scene{position:relative;aspect-ratio:1.03;display:grid;place-items:center;perspective:1050px;isolation:isolate;background:radial-gradient(ellipse,#4876b650,transparent 70%)}.orbit{position:absolute;width:85%;height:68%;border:1px solid #89bdfb30;border-radius:50%;transform:rotate(-30deg)}.o2{width:98%;height:80%;transform:rotate(25deg)}.object{width:80%;aspect-ratio:1;position:relative;transform-style:preserve-3d;transform:rotateX(var(--rx)) rotateY(var(--ry)) rotate(-9deg);transition:transform .28s ease-out;animation:float 7s ease-in-out infinite}.cover{position:absolute;inset:10% 27% 10% 0;aspect-ratio:1;transform:translateZ(30px);box-shadow:10px 25px 55px #0009;border:1px solid #e9f2ff35;border-radius:3px;overflow:hidden}.cover img{width:100%;height:100%;object-fit:cover}.cover-caption{position:absolute;inset:auto 0 0;padding:16px;background:linear-gradient(transparent,#101f3edc);color:white}.cover-caption span{font-size:7px;letter-spacing:.12em}.cover-caption strong{display:block;font-size:clamp(13px,2vw,27px);line-height:1.05;letter-spacing:-.05em}.vinyl{position:absolute;width:77%;aspect-ratio:1;right:0;top:10%;border-radius:50%;background:repeating-radial-gradient(circle,#111a2b 0 2px,#243348 3px 4px,#111a2b 5px 7px);box-shadow:5px 18px 45px #0009;display:grid;place-items:center;animation:spin 25s linear infinite}.vinyl:after{content:"";position:absolute;inset:0;border-radius:50%;background:conic-gradient(transparent,#c7e0ff30,transparent 35%,transparent 55%,#c7e0ff30,transparent 86%)}.label{width:34%;aspect-ratio:1;border-radius:50%;overflow:hidden;position:relative}.label img{width:100%;height:100%;object-fit:cover}.label:after{content:"";position:absolute;top:48%;left:48%;width:4%;aspect-ratio:1;border-radius:50%;background:#111}.note{position:absolute;bottom:2%;right:0;border:1px solid #ffffff28;background:#192c4b;padding:13px 15px;display:flex;align-items:center;gap:9px;border-radius:9px;font-size:9px;letter-spacing:.08em}.note b{margin-left:10px;color:var(--light-blue)}.lower{background:var(--background);color:var(--navy);padding:75px clamp(22px,6vw,88px) 90px}.lower .kicker{color:var(--deep-blue)}.intro,.cards{max-width:1274px;margin:auto}.intro h2{font-size:clamp(30px,5vw,62px);letter-spacing:-.07em;font-weight:850;margin:10px 0 30px}.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:20px}.tile{display:block;position:relative;overflow:hidden;aspect-ratio:1.28;border-radius:14px;color:#fff;background:var(--navy);text-decoration:none}.tile img{width:100%;height:100%;object-fit:cover;transition:transform .45s}.tile:hover img{transform:scale(1.05)}.tile div{position:absolute;inset:auto 0 0;padding:24px;background:linear-gradient(transparent,#101f3ee8)}.tile span{font-size:10px;letter-spacing:.14em}.tile h3{display:flex;justify-content:space-between;font-size:28px;font-weight:800}footer{display:flex;align-items:center;justify-content:space-between;gap:20px;padding:35px clamp(22px,6vw,88px);color:#b6c6df}footer .brand{color:white}@keyframes float{50%{translate:0 -12px}}@keyframes spin{to{rotate:360deg}}@media(max-width:850px){.top{flex-wrap:wrap}.top nav{order:3;width:100%;justify-content:center}.hero{grid-template-columns:1fr;min-height:0}.scene{max-width:500px;width:100%;margin:auto}.cards{grid-template-columns:1fr}.tile{aspect-ratio:1.8}}@media(prefers-reduced-motion:reduce){.market *{animation:none!important;transition:none!important}}
+.market {
+  min-height: 100vh;
+  background: var(--stage-ink);
+  color: #f6f9ff;
+  --ring: var(--stage-blue);
+  overflow: hidden;
+}
+.top {
+  max-width: 1450px;
+  margin: auto;
+  padding: 18px clamp(18px, 6vw, 88px);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 25px;
+  border-bottom: 1px solid #ffffff16;
+}
+.market a:not(.tile) {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+}
+.market a.brand {
+  gap: 0;
+  font-size: 35px;
+  font-weight: 850;
+  letter-spacing: -0.09em;
+  line-height: 1;
+  text-decoration: none;
+}
+.brand span {
+  color: var(--light-blue);
+}
+nav,
+.access {
+  display: flex;
+  align-items: center;
+  gap: clamp(12px, 2.4vw, 36px);
+}
+nav a,
+.access > a:not(.button) {
+  font-size: 13px;
+  color: #b9c9e2;
+  text-decoration: none;
+  white-space: nowrap;
+}
+nav a {
+  position: relative;
+  justify-content: center;
+  min-width: 44px;
+}
+nav a::after {
+  content: "";
+  position: absolute;
+  bottom: 2px;
+  width: 1.4em;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--stage-blue);
+  box-shadow: 0 0 10px var(--stage-blue);
+  transform: scaleX(0);
+}
+nav a:is([aria-current], :hover, :focus-visible)::after {
+  transform: none;
+}
+nav a:is(:hover, :focus-visible),
+.access a:hover,
+.secondary:hover {
+  color: white;
+}
+nav a[aria-current="page"] {
+  color: white;
+  font-weight: 800;
+}
+.button {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  background: var(--light-blue);
+  color: var(--navy);
+  border-radius: 8px;
+  padding: 17px 23px;
+  font-weight: 850;
+  text-decoration: none;
+  transition:
+    background 0.2s,
+    transform 0.2s;
+}
+.button:hover {
+  background: #d2e6ff;
+}
+.small {
+  padding: 10px 15px;
+  font-size: 12px;
+  white-space: nowrap;
+}
+.hero {
+  max-width: 1450px;
+  margin: auto;
+  position: relative;
+  isolation: isolate;
+  min-height: min(74svh, 780px);
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-items: center;
+  padding: clamp(32px, 5svh, 80px) clamp(22px, 6vw, 88px);
+  gap: 35px;
+}
+.backdrop,
+.sea,
+.hero::before {
+  position: absolute;
+  width: 100vw;
+  left: calc(50% - 50vw);
+  pointer-events: none;
+}
+.backdrop {
+  top: 0;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0.38;
+  z-index: -3;
+}
+[data-section="tickets"] .backdrop {
+  opacity: 0.84;
+}
+.hero::before {
+  content: "";
+  inset-block: 0;
+  z-index: -2;
+  background:
+    linear-gradient(105deg, #060e20 12%, #0b1835e6 44%, #08153040 88%),
+    linear-gradient(transparent 55%, #071127);
+}
+.sea {
+  bottom: 0;
+  height: 45%;
+  color: #8dcaff38;
+  mask-image: linear-gradient(90deg, transparent 12%, black 65%);
+  z-index: -1;
+}
+.copy {
+  position: relative;
+  z-index: 2;
+}
+.kicker {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 10px;
+  font-weight: 850;
+  letter-spacing: 0.18em;
+  color: var(--light-blue);
+}
+.kicker::before {
+  content: "";
+  width: 2.6em;
+  height: 2px;
+  background: currentColor;
+  box-shadow: 0 0 15px currentColor;
+}
+.hero h1 {
+  font-size: 5.25rem;
+  font-weight: 850;
+  letter-spacing: -0.085em;
+  line-height: 0.98;
+  margin: 25px 0;
+}
+.hero h1 em {
+  font-family: Allison, cursive;
+  font-size: 1.13em;
+  font-weight: 400;
+  letter-spacing: -0.025em;
+  color: var(--light-blue);
+  font-style: normal;
+}
+.copy p {
+  font-size: 17px;
+  line-height: 1.65;
+  color: #c0cfe4;
+  max-width: 440px;
+  margin: 0 0 30px;
+}
+.secondary {
+  width: fit-content;
+  color: #c0d7f4;
+  margin-top: 6px;
+  font-size: 12px;
+}
+.cta {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+.scene {
+  position: relative;
+  aspect-ratio: 1.03;
+  display: grid;
+  place-items: center;
+  perspective: 1050px;
+  isolation: isolate;
+}
+.scene::before {
+  content: "";
+  position: absolute;
+  inset: -20%;
+  z-index: -1;
+  background: radial-gradient(ellipse, #245799 0%, transparent 68%);
+}
+.object {
+  width: 92%;
+  aspect-ratio: 1;
+  position: relative;
+  transform-style: preserve-3d;
+  transform: rotateX(var(--rx)) rotateY(var(--ry)) rotate(-9deg);
+  transition: transform 0.28s ease-out;
+}
+.cover {
+  position: absolute;
+  inset: 17% auto auto 0;
+  width: 66%;
+  aspect-ratio: 1;
+  transform: translateZ(30px);
+  box-shadow: 10px 25px 55px #0009;
+  border: 1px solid #e9f2ff35;
+  border-radius: 3px;
+  overflow: hidden;
+}
+.cover img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.cover-caption {
+  position: absolute;
+  inset: auto 0 0;
+  padding: 16px;
+  background: linear-gradient(transparent, #101f3edc);
+  color: white;
+}
+.cover-caption span {
+  font-size: 7px;
+  letter-spacing: 0.12em;
+}
+.cover-caption strong {
+  display: block;
+  font-size: 1.4rem;
+  line-height: 1.05;
+  letter-spacing: -0.05em;
+}
+.vinyl {
+  position: absolute;
+  width: 64%;
+  aspect-ratio: 1;
+  right: 0;
+  top: 18%;
+  border-radius: 50%;
+  background:
+    repeating-radial-gradient(circle, #ffffff1c 0 0.5px, transparent 0.8px 3px),
+    conic-gradient(
+      from -18deg,
+      #040818,
+      #375681 9%,
+      #080d20 15%,
+      #010419 30%,
+      #152b4d 39%,
+      #030613 45%,
+      #294570 57%,
+      #050820 66%,
+      #101636 90%,
+      #040818
+    );
+  box-shadow:
+    inset 0 0 0 4px #010619,
+    0 0 0 1px #8bc7ff66,
+    0 24px 60px #01061a55;
+  display: grid;
+  place-items: center;
+}
+.vinyl::before {
+  content: "";
+  position: absolute;
+  inset: 4%;
+  border-radius: 50%;
+  border: 1px solid #fff3;
+  background: conic-gradient(
+    transparent 8%,
+    #acd9ff35 14%,
+    transparent 18% 58%,
+    #acd9ff35 64%,
+    transparent 68%
+  );
+}
+.label {
+  width: 34%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  overflow: hidden;
+  position: relative;
+}
+.label img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.label:after {
+  content: "";
+  position: absolute;
+  top: 48%;
+  left: 48%;
+  width: 4%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: #111;
+}
+.note {
+  position: absolute;
+  bottom: 2%;
+  right: 0;
+  display: flex;
+  align-items: center;
+  color: #c0d7f4;
+  gap: 14px;
+  font-size: 10px;
+  letter-spacing: 0.1em;
+}
+.stops {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.stops i {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: #7393bb;
+}
+.stops .current {
+  background: #aff6ff;
+  box-shadow: 0 0 10px #76d2ff;
+  outline: 1px solid #aff6ff;
+  outline-offset: 3px;
+}
+.note b {
+  color: var(--stage-blue);
+  font-variant-numeric: tabular-nums;
+}
+.lower {
+  background: var(--background);
+  color: var(--navy);
+  padding: 75px clamp(22px, 6vw, 88px) 90px;
+}
+.lower .kicker {
+  color: var(--deep-blue);
+}
+.intro,
+.cards {
+  max-width: 1274px;
+  margin: auto;
+}
+.intro h2 {
+  font-size: 3.25rem;
+  letter-spacing: -0.07em;
+  font-weight: 850;
+  margin: 10px 0 30px;
+}
+.cards {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 20px;
+}
+.tile {
+  display: block;
+  position: relative;
+  overflow: hidden;
+  aspect-ratio: 1.28;
+  border-radius: 14px;
+  color: #fff;
+  background: var(--navy);
+  text-decoration: none;
+}
+.tile img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 0.45s;
+}
+.lower {
+  --ring: var(--deep-blue);
+}
+.tile div {
+  position: absolute;
+  inset: auto 0 0;
+  padding: 24px;
+  background: linear-gradient(transparent, #101f3ee8);
+}
+.tile span {
+  font-size: 10px;
+  letter-spacing: 0.14em;
+}
+.tile h3 {
+  display: flex;
+  justify-content: space-between;
+  font-size: 28px;
+  font-weight: 800;
+}
+footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  flex-wrap: wrap;
+  padding: 35px clamp(22px, 6vw, 88px);
+  color: #b6c6df;
+}
+footer .brand {
+  color: white;
+}
+@media (prefers-reduced-motion: no-preference) {
+  nav a[aria-current]::after {
+    view-transition-name: market-cursor;
+  }
+  .top {
+    view-transition-name: market-header;
+  }
+  nav a::after,
+  .market a svg {
+    transition: transform 0.36s var(--sleeve-ease);
+  }
+  .button:hover,
+  .button:focus-visible {
+    transform: translateY(-2px);
+  }
+  .market a:is(:hover, :focus-visible) svg {
+    transform: translate(2px, -2px);
+  }
+  .tile:is(:hover, :focus-visible) img {
+    transform: scale(1.05);
+  }
+  .copy > * {
+    animation: sleeve-rise 0.6s var(--sleeve-ease) backwards;
+  }
+  .copy h1 {
+    animation-delay: 55ms;
+  }
+  .copy p {
+    animation-delay: 110ms;
+  }
+  .cta {
+    animation-delay: 165ms;
+  }
+  .object {
+    animation: frame-in 0.8s var(--sleeve-ease) backwards;
+  }
+  .vinyl {
+    animation: slide-out 0.92s 0.14s var(--sleeve-move) backwards;
+  }
+  .vinyl::before {
+    animation: spin 3s 0.4s var(--sleeve-ease) backwards;
+  }
+  .sea {
+    animation: tide 4s var(--sleeve-ease);
+  }
+  .note {
+    animation: sleeve-rise 0.55s 0.45s var(--sleeve-ease) backwards;
+  }
+}
+@keyframes slide-out {
+  from {
+    translate: -49% 0;
+  }
+}
+@keyframes frame-in {
+  from {
+    opacity: 0;
+    scale: 0.85;
+    rotate: y -24deg;
+  }
+}
+@keyframes spin {
+  from {
+    transform: rotate(-230deg);
+  }
+}
+@keyframes tide {
+  from {
+    opacity: 0;
+    transform: scale(1.18) translateY(9%);
+  }
+}
+@media (min-width: 1250px) {
+  .hero h1 {
+    font-size: 6.4rem;
+  }
+}
+@media (max-width: 1040px) {
+  .hero h1 {
+    font-size: 4.25rem;
+  }
+}
+@media (max-width: 850px) {
+  .top {
+    flex-wrap: wrap;
+    gap: 8px;
+    padding-block: 12px 8px;
+  }
+  .top nav {
+    order: 3;
+    width: 100%;
+    justify-content: space-evenly;
+  }
+  .hero {
+    grid-template-columns: minmax(0, 1fr);
+    min-height: 0;
+    gap: 6px;
+    padding-block: 32px;
+  }
+  .hero h1 {
+    font-size: 3.75rem;
+    margin: 14px 0;
+  }
+  .copy p {
+    font-size: 1rem;
+    margin-bottom: 18px;
+  }
+  .scene {
+    max-width: 380px;
+    width: 100%;
+    margin: auto;
+    aspect-ratio: 1.16;
+  }
+  .note {
+    bottom: -3%;
+    font-size: 9px;
+    gap: 10px;
+  }
+  .sea {
+    mask-image: none;
+  }
+  .cards {
+    grid-template-columns: 1fr;
+  }
+  .tile {
+    aspect-ratio: 1.8;
+  }
+  .intro h2 {
+    font-size: 2.25rem;
+  }
+  .lower {
+    padding-block: 40px;
+  }
+  .cover-caption strong {
+    font-size: 1rem;
+  }
+  .cover-caption {
+    padding: 10px;
+  }
+  footer {
+    gap: 8px;
+  }
+  footer > span {
+    order: 3;
+    width: 100%;
+  }
+}
+@media (max-width: 380px) {
+  .market a.brand {
+    font-size: 28px;
+  }
+  .hero h1 {
+    font-size: 3.25rem;
+  }
+  .kicker {
+    font-size: 9px;
+    letter-spacing: 0.1em;
+  }
+  .small {
+    padding: 8px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .object {
+    transform: rotate(-9deg);
+  }
+}
 </style>

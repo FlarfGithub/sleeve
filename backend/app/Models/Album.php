@@ -48,6 +48,7 @@ class Album extends Model
         return [
             'status' => $issues || ! $this->ready_at ? 'draft' : 'ready',
             'has_cover' => $hasCover,
+            'distribution' => \App\Services\SimulatedDistribution::receipt($this->demo_distributed_at),
             'tracks' => $this->tracks->toArray(),
             'duration_ms' => $this->tracks->sum('duration_ms'),
             'issues' => $issues,

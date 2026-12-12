@@ -1,5 +1,7 @@
 # 🎯 Sleeve - Rezumat Implementare Completă
 
+> Historical notes. Do not run the old setup, database reset or API examples below. See the [current feature and integration guide](docs/integrations.md) and [setup](QUICK_START.md).
+
 ## Ce Am Implementat
 
 ### ✅ Backend Laravel - Sistem Autentificare Complet

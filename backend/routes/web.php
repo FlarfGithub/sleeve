@@ -77,6 +77,11 @@ Route::middleware('auth')->group(function () use ($authPage) {
 Route::middleware(['auth', 'verified'])->group(function () use ($authPage) {
     Route::get('/workspace/tickets', fn () => Inertia::render('TicketsWorkspace'));
     Route::get('/workspace', [WorkspaceController::class, 'page']);
+    Route::get('/workspace/albums', fn (Request $request) => Inertia::render('Albums', [
+        'name' => $request->user()->name,
+    ]));
+    Route::prefix('api/workspace/albums')->name('workspace.')->middleware('throttle:120,1,album:')
+        ->group(__DIR__.'/album-actions.php');
     Route::get('/account', fn (Request $request) => $authPage('account', [
         'email' => $request->user()->email, 'mfaEnabled' => (bool) $request->user()->two_factor_enabled,
     ]));
@@ -97,12 +102,16 @@ Route::middleware(['auth', 'verified'])->group(function () use ($authPage) {
         Route::get('/releases', [WorkspaceController::class, 'index']);
         Route::post('/releases', [WorkspaceController::class, 'create'])->middleware('throttle:10,10,release-create:');
         Route::middleware(OwnsWorkspaceResource::class)->group(function () {
+            Route::post('/releases/{releaseId}/album-track', \App\Http\Controllers\AlbumTrackImportController::class)
+                ->whereNumber('releaseId')->middleware('throttle:10,1,album-import:');
             Route::post('/releases/{releaseId}/distribution', [WorkspaceController::class, 'distribute'])->whereNumber('releaseId')->middleware('throttle:10,10,demo-distribution:');
             Route::get('/releases/{releaseId}/hub', [HubController::class, 'status'])->whereNumber('releaseId');
             Route::post('/releases/{releaseId}/hub', [HubController::class, 'publish'])->whereNumber('releaseId')->middleware('throttle:10,10,hub-publish:');
             Route::delete('/releases/{releaseId}/hub', [HubController::class, 'unpublish'])->whereNumber('releaseId');
             Route::post('/releases/{releaseId}/campaign-links', [AttributionController::class, 'createLink'])->whereNumber('releaseId')->middleware('throttle:20,10,campaign-create:');
             Route::get('/releases/{releaseId}/assets', [AssetController::class, 'index'])->whereNumber('releaseId');
+            Route::get('/releases/{releaseId}/assets/{assetId}/preview', [JackpotController::class, 'preview'])
+                ->whereNumber(['releaseId', 'assetId']);
             Route::post('/releases/{releaseId}/assets', [AssetController::class, 'upload'])->whereNumber('releaseId')->middleware('throttle:10,10,asset-upload:');
             Route::post('/releases/{releaseId}/jackpot', [JackpotController::class, 'generate'])->whereNumber('releaseId')->middleware('throttle:5,10,render-create:');
             Route::get('/releases/{releaseId}/projects', [WorkspaceController::class, 'projects'])->whereNumber('releaseId');
@@ -112,3 +121,5 @@ Route::middleware(['auth', 'verified'])->group(function () use ($authPage) {
         });
     });
 });
+
+require __DIR__.'/artist.php';

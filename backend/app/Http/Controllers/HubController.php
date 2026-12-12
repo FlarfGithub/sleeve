@@ -105,7 +105,7 @@ final class HubController extends Controller
     {
         $hub = DB::table('release_hubs as h')->join('releases as r', 'r.id', '=', 'h.release_id')
             ->join('artists as a', 'a.id', '=', 'r.artist_id')->where('h.public_token', $token)
-            ->where('r.published', true)->first(['r.id as release_id', 'r.title', 'r.release_type', 'a.name as artist', 'h.render_job_id', 'h.streaming_links']);
+            ->where('r.published', true)->first(['r.id as release_id', 'r.title', 'r.release_type', 'a.name as artist', 'a.website_token', 'h.render_job_id', 'h.streaming_links']);
         abort_unless($hub, 404);
         return $hub;
     }
@@ -114,6 +114,7 @@ final class HubController extends Controller
     {
         $hub = $this->publicHub($token);
         return Inertia::render('Hub', ['title' => $hub->title, 'artist' => $hub->artist,
+            'artistUrl' => $hub->website_token ? route('artist.page', $hub->website_token, false) : null,
             'releaseType' => $hub->release_type, 'previewUrl' => '/hub/'.$token.'/preview',
             'streamingLinks' => (object) $this->streamingLinks($hub->streaming_links)])
             ->toResponse(request())->header('Cache-Control', 'private, no-store');

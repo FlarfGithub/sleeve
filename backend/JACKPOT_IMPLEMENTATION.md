@@ -1,5 +1,7 @@
 # Jackpot Engine - Backend Implementation Guide
 
+> Historical notes. Do not run the old setup, database reset or API examples below. See the [current feature and integration guide](../docs/integrations.md) and [setup](../QUICK_START.md).
+
 ## ✅ Implementation Status
 
 **All core components for Hackstage demo are implemented!**
