@@ -1,0 +1,160 @@
+<?php
+
+namespace App\Services\Ai;
+
+use Illuminate\Support\Facades\Http;
+use RuntimeException;
+
+class GeminiProvider
+{
+    private string $apiKey;
+    private string $model;
+    private string $baseUrl = 'https://generativelanguage.googleapis.com/v1beta';
+
+    public function __construct()
+    {
+        $this->apiKey = config('services.gemini.api_key', env('GEMINI_API_KEY', ''));
+        $this->model = config('services.gemini.model', env('GEMINI_MODEL', 'gemini-3.5-flash-lite'));
+    }
+
+    /**
+     * Generate content with structured output
+     */
+    public function generateContent(array $contents, ?array $schema = null): array
+    {
+        if (empty($this->apiKey)) {
+            throw new RuntimeException('Gemini API key not configured');
+        }
+
+        $url = sprintf(
+            '%s/models/%s:generateContent?key=%s',
+            $this->baseUrl,
+            $this->model,
+            $this->apiKey
+        );
+
+        $payload = [
+            'contents' => $contents,
+        ];
+
+        // Add schema constraint if provided
+        if ($schema) {
+            $payload['generationConfig'] = [
+                'responseMimeType' => 'application/json',
+                'responseSchema' => $schema,
+            ];
+        }
+
+        $response = Http::timeout(60)
+            ->withHeaders([
+                'Content-Type' => 'application/json',
+            ])
+            ->post($url, $payload);
+
+        if (!$response->successful()) {
+            throw new RuntimeException(
+                "Gemini API error: {$response->status()} - {$response->body()}"
+            );
+        }
+
+        $data = $response->json();
+
+        // Extract text from response
+        $candidate = $data['candidates'][0] ?? null;
+        if (!$candidate) {
+            throw new RuntimeException('No candidates in Gemini response');
+        }
+
+        $content = $candidate['content']['parts'][0]['text'] ?? null;
+        if (!$content) {
+            throw new RuntimeException('No text content in Gemini response');
+        }
+
+        return [
+            'text' => $content,
+            'json' => $schema ? json_decode($content, true) : null,
+            'usage' => $data['usageMetadata'] ?? null,
+        ];
+    }
+
+    /**
+     * Generate editorial suggestions for Jackpot
+     */
+    public function suggestHooks(array $assetData, array $scenes, string $artistBrief = ''): array
+    {
+        $prompt = $this->buildEditorialPrompt($assetData, $scenes, $artistBrief);
+        
+        $schema = [
+            'type' => 'object',
+            'properties' => [
+                'hooks' => [
+                    'type' => 'array',
+                    'items' => [
+                        'type' => 'object',
+                        'properties' => [
+                            'assetId' => ['type' => 'integer'],
+                            'timeMs' => ['type' => 'integer'],
+                            'description' => ['type' => 'string'],
+                            'score' => ['type' => 'number'],
+                            'reason' => ['type' => 'string'],
+                        ],
+                        'required' => ['assetId', 'timeMs', 'description', 'score'],
+                    ],
+                ],
+                'captions' => [
+                    'type' => 'array',
+                    'items' => [
+                        'type' => 'object',
+                        'properties' => [
+                            'text' => ['type' => 'string'],
+                            'startMs' => ['type' => 'integer'],
+                            'endMs' => ['type' => 'integer'],
+                        ],
+                        'required' => ['text', 'startMs', 'endMs'],
+                    ],
+                ],
+            ],
+            'required' => ['hooks', 'captions'],
+        ];
+
+        $contents = [
+            [
+                'role' => 'user',
+                'parts' => [
+                    ['text' => $prompt],
+                ],
+            ],
+        ];
+
+        return $this->generateContent($contents, $schema);
+    }
+
+    private function buildEditorialPrompt(array $assetData, array $scenes, string $artistBrief): string
+    {
+        $prompt = "You are a creative director selecting the best opening hooks for vertical music videos (9:16).\n\n";
+        $prompt .= "Release: {$assetData['title']} by {$assetData['artist']}\n";
+        
+        if ($artistBrief) {
+            $prompt .= "Artist brief: {$artistBrief}\n";
+        }
+
+        $prompt .= "\nAvailable assets:\n";
+        foreach ($assetData['assets'] as $asset) {
+            $prompt .= "- Asset ID {$asset['id']}: {$asset['role']}, duration {$asset['duration_ms']}ms\n";
+        }
+
+        $prompt .= "\nDetected scenes:\n";
+        foreach ($scenes as $scene) {
+            $prompt .= "- {$scene['time_ms']}ms (score {$scene['score']})\n";
+        }
+
+        $prompt .= "\nTask: Suggest 3-5 compelling opening hooks (0-3000ms) that would grab attention in the first 3 seconds.\n";
+        $prompt .= "Requirements:\n";
+        $prompt .= "- Use only the provided asset IDs and time ranges\n";
+        $prompt .= "- Score based on: 30% musical moment relevance, 25% visual clarity, 20% narrative contrast, 15% brand fit, 10% caption viability\n";
+        $prompt .= "- Provide short captions (3-5 words) that could overlay the hook\n";
+        $prompt .= "- Do not invent facts or timings not in the source data\n";
+
+        return $prompt;
+    }
+}
