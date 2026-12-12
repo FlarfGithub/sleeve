@@ -1,0 +1,40 @@
+# Kilo Code Indexing - Exclude these directories
+# These are large or contain generated/cached files
+
+# Backend dependencies and generated files
+backend/vendor/
+backend/storage/
+backend/bootstrap/cache/
+backend/node_modules/
+
+# Frontend dependencies and build output
+frontend/node_modules/
+frontend/dist/
+frontend/.nuxt/
+frontend/.output/
+
+# Git and version control
+.git/
+
+# Environment and secrets
+.env
+.env.*
+
+# Large media assets (demo files)
+demo-assets/*.mp3
+demo-assets/*.mp4
+demo-assets/*.wav
+demo-assets/*.mov
+
+# Build artifacts
+*.log
+*.cache
+
+# Docker volumes
+.docker/
+
+# IDE specific
+.vscode/
+.idea/
+*.swp
+*.swo
