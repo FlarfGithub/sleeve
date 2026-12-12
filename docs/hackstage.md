@@ -51,7 +51,7 @@ Use the [Romanian stage script](../DEMO_SCRIPT.md) and [production plan and rese
 | --- | --- | --- |
 | 0:00–1:50 | Eric Stan (flarf), The Marketer | Play the opening, introduce the brothers as co-developers, start Jackpot, compare two previously exported clips, then open campaign link B. |
 | 1:50–3:40 | David Stan, The Technician | Check the change in visits, explain what it measures, show the opening at 0, 1.5 and 3 seconds, verify the new render and invite five artists to a pilot. |
-| 3:40–4:00 | Shared buffer | Leave the release room visible. |
+| 3:40–4:00 | Shared buffer | Keep the closing question visible over the concert scene. |
 
 ### Before the demo
 

@@ -12,7 +12,7 @@ Un singur laptop proiectează. Pregătiți cele patru file în ordinea de mai jo
 
 | Filă | Pregătire înainte de scenă |
 |---|---|
-| 1 · Player | Deschideți playerul local în modul 1. Testați sunetul. B se oprește la secunda 3. |
+| 1 · Player | Deschideți playerul local în modul 1. Testați sunetul. B se oprește la secunda 3. Cu C ascundeți comenzile pentru proiecție. Folosiți turul automat R numai la repetiții. |
 | 2 · Artist | În `/workspace`, lăsați deschis Jackpot cu „Unde scurte”, masterul de 24 s, coperta și startul 0. |
 | 3 · Campanie | În altă filă `/workspace`, deschideți același release la Hub. Verificați că apar linkurile A și B ale lui P. Notați valorile inițiale după Refresh. |
 | 4 · Fan | Filă goală. Salvați ca favorit local adresa de campanie B a lui P, cu `/r/`. Un clic pe favorit la semnal. Nu încărcați linkul dinainte. |
@@ -45,7 +45,7 @@ Un singur laptop proiectează. Pregătiți cele patru file în ordinea de mai jo
 
 ### 0:55–1:17 · Aceeași piesă, două intrări
 
-*Fila 1, tasta 2. La „priviți”, Spațiu. Trei secunde fără voce. David lasă ambele cadre aliniate. Eric ridică o mână și lasă două secunde pentru reacție. Mergeți pe B indiferent de vot.*
+*Fila 1, tasta 2. B glisează spre dreapta și îi face loc lui A. La „priviți”, Spațiu. Trei secunde fără voce. David lasă ambele cadre aliniate. Eric ridică o mână și lasă două secunde pentru reacție. Mergeți pe B indiferent de vot.*
 
 > Iată două exporturi pregătite anterior din aceleași materiale. Priviți.
 >
@@ -63,7 +63,7 @@ Un singur laptop proiectează. Pregătiți cele patru file în ordinea de mai jo
 
 ### 1:36–1:50 · Predarea scenei
 
-*David se apropie. Eric îi lasă centrul scenei și trece la laptop. Păstrați pagina Mirei până când David începe. Cu un singur microfon, dați-l pe ultimul cuvânt.*
+*David revine la fila 1. La „Îi dau cuvântul”, apasă D. Lumina trece de la numele lui Eric la cel al lui David. Eric îi lasă centrul scenei și trece la laptop. Cu un singur microfon, dați-l pe ultimul cuvânt.*
 
 > Și acum, să explicăm mai în detaliu partea tehnică. Îi dau cuvântul fratelui meu, David, olimpicul familiei. David, ce a înregistrat Sleeve?
 
@@ -101,11 +101,11 @@ Un singur laptop proiectează. Pregătiți cele patru file în ordinea de mai jo
 
 ### 3:23–3:40 · Invitația
 
-*Eric readuce fila 4 deja deschisă, fără să reacceseze linkul de campanie. Ambii privesc sala. David încheie.*
+*Eric revine la fila 1. La „Dacă lansați o piesă vineri”, apasă 5. Peste imaginea de concert apare întrebarea finală. Ambii privesc sala. David încheie.*
 
 > Căutăm o echipă care lansează muzică și cinci artiști. Vrem să măsurăm cât durează până când fiecare aprobă două clipuri. Dacă lansați o piesă vineri, cu ce trei secunde ați începe?
 
-**3:40–4:00.** Lăsați pagina Mirei pe ecran. Păstrați cele 20 de secunde pentru întârzieri. Întrebările au separat cel mult trei minute.
+**3:40–4:00.** Lăsați întrebarea finală pe ecran. Păstrați cele 20 de secunde pentru întârzieri. Întrebările au separat cel mult trei minute.
 
 ## Dacă planul se schimbă
 
