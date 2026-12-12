@@ -11,14 +11,5 @@ services:
       test: ["CMD", "pg_isready", "-U", "sleeve"]
       interval: 3s
       retries: 10
-  minio:
-    image: ${MINIO_IMAGE:-pgsty/minio@sha256:b6bfe7239bfc83fb90d31612d9704d86039dd714f7904b3f1ad68f211e602372}
-    command: server /data --console-address ":9001"
-    environment:
-      MINIO_ROOT_USER: sleeve
-      MINIO_ROOT_PASSWORD: sleeve_local
-    volumes: [media:/data]
-    ports: ["127.0.0.1:9000:9000", "127.0.0.1:9001:9001"]
 volumes:
   pgdata:
-  media:
