@@ -256,6 +256,16 @@ dialog button{background:#254675;border-radius:.4em}
 .decision-grid strong{display:block;color:#c1efff;font-size:clamp(15px,1.3vw,19px)}
 .roadmap-list{display:grid;gap:.5em}
 .roadmap-list > div{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:.7em;align-items:center;padding:.72em;background:#081b38;border-radius:10px}
+.ad-preview{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.8em}
+.ad-preview figure{position:relative;inset:auto;left:auto;top:auto;width:min(100%,180px);height:auto;aspect-ratio:9/16;margin:auto;transform:none!important;opacity:1!important;transition:none;overflow:hidden;border:1px solid #6fa7cf;border-radius:12px;background:#06182c}
+.ad-preview video{height:100%;width:100%;object-fit:cover;border-radius:0;box-shadow:none;outline:0}
+.ad-preview figcaption{position:absolute;inset:auto 0 0;bottom:0;padding:.6em;background:linear-gradient(transparent,#05142ce9);font-size:clamp(11px,.96vw,14px);opacity:1!important;transform:none!important;text-align:left;line-height:1.35;z-index:2}
+.ad-preview figcaption small{display:block;color:#a9d8f6;font-size:11px}
+.evidence-steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.5em}
+.evidence-steps div{padding:.75em;background:#0a2445;border:1px solid #45739a;border-radius:10px}
+.evidence-steps strong{display:block;color:#b9ecff;font-size:clamp(13px,1vw,17px)}
+.evidence-steps small{font-size:clamp(10px,.87vw,13px)}
+.code-flow{padding:.75em;background:#061831;border:1px solid #37618f;border-radius:9px;color:#b1dfff;font:clamp(10px,.85vw,13px)/1.6 ui-monospace,monospace;overflow-wrap:anywhere}
 .roadmap-list strong{display:block;font-size:clamp(12px,1.04vw,16px)}
 .roadmap-list small{display:block;font-size:clamp(11px,.88vw,13px)}
 .audio-presets{display:flex;gap:.5em;flex-wrap:wrap}
@@ -334,6 +344,7 @@ dialog button{background:#254675;border-radius:.4em}
   #jack-controls{width:100%}
   .feature-grid{gap:.4em}
   .site-preview{grid-template-columns:85px 1fr}.decision-grid{grid-template-columns:1fr}
+  .ad-preview figure{width:min(100%,145px)}.evidence-steps{grid-template-columns:1fr}
 }
 @media(prefers-reduced-motion:reduce){
   *,*::before,*::after{animation:none!important;transition:none!important}
