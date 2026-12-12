@@ -1,432 +1,125 @@
-# HACKSTAGE DEMO SCRIPT - 13 December 2026, 10:00
-
-## ⚠️ CRITICAL PREPARATION (Tonight - 12 Dec 23:00)
-
-### 1. Provider API Keys Setup
-```bash
-# Edit backend/.env and add REAL API keys:
-GEMINI_API_KEY=your_key_from_https://aistudio.google.com/apikey
-GROQ_API_KEY=your_key_from_https://console.groq.com/keys
-FAL_KEY=your_key_from_https://fal.ai/dashboard
+# Sleeve pe scenă. Ce faci în primele trei secunde?
 
-# Optional: Switch from mock to live mode
-SLEEVE_AI_MODE=live  # or keep 'mock' for safety
-```
-
-### 2. Test Assets Preparation
-Prepare in `demo-assets/` folder:
-- `master.mp3` - Unde scurte by Mira Vale (approved audio)
-- `cover.jpg` - Album artwork (1:1, min 3000x3000px)
-- `video_clip.mp4` - Short music video clip (optional, 10-30s)
-- `voice_note.mp3` - Artist voice note (optional, 5-15s)
-
-### 3. Database Setup & Test
-```bash
-cd backend
-
-# Start PostgreSQL
-cd .. && docker compose up -d
-
-# Fresh database with demo data
-php artisan migrate:fresh --seed
-
-# Ensure storage directory is writable
-chmod -R 755 storage/
-
-# Start queue worker (REQUIRED for rendering!)
-php artisan queue:work &
-
-# Test API is responding
-curl http://127.0.0.1:8000/api/demo
-```
-
----
-
-## 🎬 LIVE DEMO SCRIPT (4 minutes maximum)
-
-### Pre-Demo Checks (09:50 - Before going on stage)
-- [ ] Backend running: `php artisan serve`
-- [ ] Queue worker running: `php artisan queue:work`
-- [ ] PostgreSQL running: `docker compose ps`
-- [ ] Storage writable: `ls -la storage/app/private/`
-- [ ] Browser tabs ready: 
-  - Demo API: http://127.0.0.1:8000/api/demo
-  - Frontend: http://127.0.0.1:5173 (if using frontend)
-- [ ] Test assets uploaded and ready
-- [ ] One rendered video ready to play first
-
-### Timeline: 0:00 - 0:25 (25s) - HOOK
-**Goal:** Grab attention immediately
-
-```
-"One finished song. Still need content."
-
-[PLAY BEST 15-SECOND VERTICAL VIDEO WITH SOUND]
-- Show full screen, unmuted
-- Let it play completely
-- This is the output we'll generate in the next 90 seconds
-```
-
-**What to show:**
-- Actual 1080x1920 MP4 video
-- Good audio quality
-- Professional-looking edit
-- Clear hook in first 3 seconds
-
----
-
-### Timeline: 0:25 - 0:55 (30s) - INPUTS
-**Goal:** Show what goes in
-
-```bash
-# In browser or terminal, show:
-
-# 1. Upload master audio (5s)
-curl -X POST http://127.0.0.1:8000/api/v1/releases/1/assets \
-  -F "file=@demo-assets/master.mp3" \
-  -F "role=master" \
-  -F "rights_consent=true"
-
-# Response shows: asset_id, duration_ms, metadata
-
-# 2. Upload cover (5s)
-curl -X POST http://127.0.0.1:8000/api/v1/releases/1/assets \
-  -F "file=@demo-assets/cover.jpg" \
-  -F "role=cover" \
-  -F "rights_consent=true"
-
-# 3. Show assets list (5s)
-curl http://127.0.0.1:8000/api/v1/releases/1/assets
-
-# 4. Explain (15s)
-"Artist uploads their approved track, cover, and optionally 
-voice notes or video clips. Protected source, full control."
-```
-
----
-
-### Timeline: 0:55 - 1:55 (60s) - GENERATION
-**Goal:** Automatic A/B variants + edit + export
-
-```bash
-# 1. Generate Jackpot project (10s)
-curl -X POST http://127.0.0.1:8000/api/v1/releases/1/jackpot \
-  -H "Content-Type: application/json" \
-  -d '{
-    "recipe_type": "moving_sleeve",
-    "asset_selections": {
-      "master": {"id": 1},
-      "cover": {"id": 2}
-    },
-    "music_cues": {
-      "chorus_start_ms": 38000
-    },
-    "captions": [
-      {"text": "Unde scurte", "startMs": 4000, "endMs": 6000, "source": "artist"}
-    ]
-  }'
-
-# Response: project_id, timeline_id, 2 render jobs (A, B)
-
-# 2. Show job status - RUNNING (10s)
-curl http://127.0.0.1:8000/api/v1/jobs/1
-# Status: running, progress: 45%
-
-# 3. Wait for completion indicator (10s)
-# Show live progress updates
-# "FFmpeg rendering locally, 3.7 seconds per 15s clip"
-
-# 4. Check completed status (5s)
-curl http://127.0.0.1:8000/api/v1/jackpot/1
-
-# Response shows:
-# - Variant A: status=completed, export_url, poster_url
-# - Variant B: status=completed, export_url, poster_url
-
-# 5. Play both variants side by side (20s)
-# Open export URLs or play from storage/app/private/exports/
-# Show: Same body (3-15s), different opening (0-3s)
-# "Variant A: Cover reveal"
-# "Variant B: Cover with zoom effect"
-
-# 6. Edit demonstration (5s)
-"Artist can change opening, adjust captions, re-render"
-# Optional: show timeline edit if time permits
-```
-
----
-
-### Timeline: 1:55 - 2:30 (35s) - A/B DIAGNOSTICS
-**Goal:** Show measurable difference
-
-```bash
-# 1. Show analytics (15s)
-curl http://127.0.0.1:8000/api/v1/campaign/analytics/1
-
-# Response shows for each variant:
-{
-  "variants": [
-    {
-      "variant_id": "A",
-      "visits": 218,
-      "play_starts": 180,
-      "retained_3s": 148,  // 82% retention
-      "click_cta": 95,
-      "reservations": 12
-    },
-    {
-      "variant_id": "B",
-      "visits": 94,
-      "play_starts": 76,
-      "retained_3s": 39,   // 51% retention
-      "click_cta": 18,
-      "reservations": 3
-    }
-  ]
-}
-
-# 2. Explain (20s)
-"Same music, same body, same CTA, same audience.
-Only first 3 seconds differ.
-Variant A: 82% retained at 3s
-Variant B: 51% retained at 3s
-31 percentage point difference from opening choice alone.
-
-Note: These are simulated metrics for demo.
-Real campaign would use TikTok/Meta actual retention data."
-```
-
----
-
-### Timeline: 2:30 - 3:10 (40s) - FAN JOURNEY
-**Goal:** Show conversion path
-
-```bash
-# 1. Create campaign link (5s)
-curl -X POST http://127.0.0.1:8000/api/v1/campaign/links \
-  -H "Content-Type: application/json" \
-  -d '{
-    "project_id": 1,
-    "variant_id": "A",
-    "destination_type": "ticket_page",
-    "destination_id": 1
-  }'
-
-# Response: short_url: http://127.0.0.1:8000/r/abc123def456
-
-# 2. Open short URL in browser (10s)
-# Shows: Redirect tracking + attribution
-# Lands on: Artist Hub or Ticket Page
-
-# 3. Reserve last VIP ticket (10s)
-curl -X POST http://127.0.0.1:8000/api/demo/reservations \
-  -H "Content-Type: application/json" \
-  -d '{
-    "tierId": 3,
-    "sourceVideoId": 1
-  }'
-
-# Response shows:
-# - Event status changes: "proposed" → "confirmed"
-# - Budget updated: €940 → €1000 (target reached)
-# - Fees: €47 (5%)
-# - Net payout: €950
-
-# 4. Show dashboard (15s)
-curl http://127.0.0.1:8000/api/demo
-
-# Display:
-# - Event confirmed ✓
-# - VIP tier: 1/1 sold (100%)
-# - Total funding: €1000 / €1000
-# - Attribution: Reservation came from Variant A link
-```
-
----
-
-### Timeline: 3:10 - 3:35 (25s) - WHY NOW
-**Goal:** Concrete next step
-
-```
-"Why this works now:
-
-1. COST: ~$0.013 AI per release (Gemini + Groq)
-         Local FFmpeg rendering: $0 external API
-         Total AI: ~$0.12 including cover generation
-         
-2. QUALITY: Real assets, artist control, editable timeline
-           Frame-accurate sync, protected branding
-           
-3. MEASUREMENT: Every clip tagged, every visit tracked
-                Link → Listen → Reserve → Confirm
-                
-NEXT: 5-10 artist pilot with one label
-      Measure: Time to approved content
-              Cost per export
-              Visit-to-action conversion
-              
-      Compare: vs current manual workflow
-      Report: Actual measurements, no guarantees"
-```
-
----
-
-### Timeline: 3:35 - 4:00 (25s) - CLOSE / BUFFER
-
-```
-"One release.
-Multiple social creatives.
-One connected path from discovery to ticket.
-
-Sleeve: Tools for Artists & Talents.
-
-Questions?"
-
-[READY FOR Q&A]
-```
-
----
-
-## 📋 Q&A QUICK ANSWERS
-
-**Q: What is AI doing?**
-A: Selecting hook candidates, ranking shots, generating captions. FFmpeg renders locally. Artist controls everything.
-
-**Q: Different from auto-clippers?**
-A: Music-aware recipes, consistent branding, A/B with controlled variables, direct fan conversion tracking.
-
-**Q: Works offline?**
-A: Yes - cached analysis, local rendering, mock provider mode. Real AI shown if network available.
-
-**Q: Cost per release?**
-A: ~$0.013 Jackpot AI, ~$0.109 cover, ~$0.122 total external inference. Excludes infra, retries, distribution.
-
-**Q: Real music distribution?**
-A: LabelGrid or Revelator API path identified, not active in prototype. No store publication yet.
-
-**Q: Concert break-even?**
-A: Show gross (€1000), fees (€47 at 5%), net (€950), fixed costs separately. Demo reaches break-even.
-
-**Q: Pilot metrics?**
-A: Time to approved content, edits per clip, cost per export, visit-to-action conversion. Compare vs manual workflow.
-
----
-
-## 🔧 TROUBLESHOOTING
-
-### Queue Worker Not Running
-```bash
-# Check process
-ps aux | grep "queue:work"
-
-# Restart if needed
-killall php
-cd backend && php artisan queue:work &
-```
-
-### Storage Permission Issues
-```bash
-# Fix permissions
-cd backend
-chmod -R 755 storage/
-chown -R $USER:$USER storage/
-
-# Check storage
-ls -la storage/app/private/
-```
-
-### Render Job Stuck
-```bash
-# Check job status
-curl http://127.0.0.1:8000/api/v1/jobs/{id}
-
-# Check queue worker logs
-tail -f storage/logs/laravel.log
-
-# Restart job manually
-php artisan queue:retry {job_id}
-```
-
-### FFmpeg Error
-```bash
-# Test FFmpeg
-ffmpeg -version
-ffprobe -version
-
-# Check asset exists
-ls -lh storage/app/private/assets/
-
-# Check permissions
-chmod -R 755 storage/
-```
-
----
-
-## ✅ FINAL CHECKLIST (Morning of 13 Dec)
-
-**09:00 - System Check**
-- [ ] Git status clean, all changes committed
-- [ ] Docker PostgreSQL up: `docker compose up -d`
-- [ ] Database migrated: `php artisan migrate:status`
-- [ ] Backend running: `php artisan serve`
-- [ ] Queue worker: `php artisan queue:work &`
-- [ ] Test API responds: `curl http://127.0.0.1:8000/api/demo`
-- [ ] Storage writable: `chmod -R 755 storage/`
-
-**09:30 - Demo Preparation**
-- [ ] Demo assets in `demo-assets/` folder
-- [ ] One video pre-rendered and ready to play
-- [ ] Browser tabs opened and positioned
-- [ ] Terminal windows prepared with commands
-- [ ] Network connection stable
-- [ ] Audio output tested and working
-- [ ] Screen recording started (backup)
-
-**09:50 - Final Checks**
-- [ ] Fresh database seed: `php artisan migrate:fresh --seed`
-- [ ] Upload test assets once
-- [ ] Generate one complete project
-- [ ] Verify rendered videos playable from storage/
-- [ ] Practice timing: aim for 3:30, buffer to 4:00
-- [ ] Team ready, roles assigned
-
-**09:55 - Go Position**
-- [ ] Best video clip queued and ready to play
-- [ ] Confident, calm, ready to show real work
-
----
-
-## 🎯 SUCCESS CRITERIA
-
-**MUST DEMONSTRATE:**
-1. ✅ One real 15s vertical video (1080x1920, H.264/AAC)
-2. ✅ Automatic generation from approved assets
-3. ✅ Two A/B variants with different openings
-4. ✅ Actual export (MP4 download/playback)
-5. ✅ Tagged link tracking
-6. ✅ VIP reservation confirming event
-
-**NICE TO HAVE:**
-- Live Gemini API call (if keys configured)
-- Timeline edit demonstration
-- Third creative variant
-- Mobile responsive view
-
-**DON'T:**
-- Claim guaranteed virality or retention
-- Promise playlist placement
-- Take real payments
-- Fabricate campaign metrics
-- Modify history or timestamps
-
----
-
-## 🚀 SUBMISSION DEADLINE
-
-**13 December 2026, 10:00 Bucharest Time**
-
-Grant requested read access in time.
-Keep submission available.
-Follow organizer schedule adjustments.
-
-**Good luck! 🎸🎤🎵**
+**Un proiect creat de frații Stan, Stan David și Stan Eric (flarf).** Amândoi programăm. Eric, *The Marketer*, privește produsul prin sociologie, emoție și marketing. David, *The Technician*, este olimpic, are o înclinație puternică spre matematică și se concentrează pe logică și algoritmică avansată. Acestea sunt perspectivele din care prezentăm munca făcută împreună.
+
+**Eric 0:00–1:50 · David 1:50–3:40 · rezervă 3:40–4:00.** Fiecare are 110 secunde, inclusiv pauzele, muzica și gesturile. O singură predare. David închide, ambii rămân pe scenă pentru întrebări.
+
+[Plan, cercetare și configurație](docs/PITCH_PLAN.md) · [Player pentru proiecție](docs/demo-player.html) · [Regulamentul HACKSTAGE, art. 5.6](https://hackstage.ai/rules)
+
+## Fișa de pupitru
+
+Un singur laptop proiectează. Pregătiți cele patru file în ordinea de mai jos. Folosiți Ctrl+1 până la Ctrl+4 pentru file și cifrele simple pentru player. În exemplul nostru, P este proiectul deja randat din care provin cele două fișiere. G este generarea nouă, pornită pe scenă cu aceleași intrări. Notați numerele lor reale la repetiție.
+
+| Filă | Pregătire înainte de scenă |
+|---|---|
+| 1 · Player | Deschideți playerul local în modul 1. Testați sunetul. B se oprește la secunda 3. |
+| 2 · Artist | În `/workspace`, lăsați deschis Jackpot cu „Unde scurte”, masterul de 24 s, coperta și startul 0. |
+| 3 · Campanie | În altă filă `/workspace`, deschideți același release la Hub. Verificați că apar linkurile A și B ale lui P. Notați valorile inițiale după Refresh. |
+| 4 · Fan | Filă goală. Salvați ca favorit local adresa de campanie B a lui P, cu `/r/`. Un clic pe favorit la semnal. Nu încărcați linkul dinainte. |
+
+## Partea I. Eric, The Marketer
+
+### 0:00–0:13 · Trei secunde
+
+*Eric privește sala. David pornește B cu Spațiu după „acum”. Lăsați cele trei secunde complet libere. La oprire, o secundă de liniște.*
+
+> Imaginați-vă că sunteți pe telefon. Piesa asta vă apare în feed chiar acum.
+>
+> Ați fi rămas?
+
+### 0:13–0:35 · Frații Stan
+
+*Păstrați coperta pe ecran. Eric se întoarce o clipă spre David.*
+
+> Sunt Eric, mă găsiți online ca flarf. El e David. Suntem frații Stan și am programat împreună Sleeve.
+>
+> Eu mă întreb ce te face să trimiți o piesă unui prieten. David mă întreabă cum putem măsura asta.
+
+### 0:35–0:55 · Decizia artistei
+
+*David trece la fila 2. Eric indică masterul, coperta și startul. La „generez”, David apasă o singură dată Generate A/B previews. Publicul vede noul Project și starea reală.*
+
+> Mira Vale, artista noastră fictivă, lansează vineri „Unde scurte”. Nu are timp pentru încă o ședință foto. Ce pune diseară pe TikTok?
+>
+> Aleg fragmentul și coperta creată cu AI. În Jackpot generez două clipuri verticale pentru TikTok sau Instagram.
+
+### 0:55–1:17 · Aceeași piesă, două intrări
+
+*Fila 1, tasta 2. La „priviți”, Spațiu. Trei secunde fără voce. David lasă ambele cadre aliniate. Eric ridică o mână și lasă două secunde pentru reacție. Mergeți pe B indiferent de vot.*
+
+> Iată două exporturi pregătite anterior din aceleași materiale. Priviți.
+>
+> La care v-ați fi oprit? Cine ar alege B?
+>
+> Eu aș încerca B. Îmi place cum intră coperta odată cu muzica. Mira decide ce publică.
+
+### 1:17–1:36 · Eric devine fanul
+
+*Fila 3, Campaign links. Arătați rândul B și citiți valoarea reală. Fila 4, deschideți favoritul B o singură dată. Lăsați titlul „Unde scurte” vizibil.*
+
+> Țineți minte numărul de lângă B.
+>
+> Acum sunt fanul. Deschid linkul lui B și ajung pe pagina Mirei. Recunosc imediat coperta. Oare Mira știe ce am ales?
+
+### 1:36–1:50 · Predarea scenei
+
+*David se apropie. Eric îi lasă centrul scenei și trece la laptop. Păstrați pagina Mirei până când David începe. Cu un singur microfon, dați-l pe ultimul cuvânt.*
+
+> Și acum, să explicăm mai în detaliu partea tehnică. Îi dau cuvântul fratelui meu, David, olimpicul familiei. David, ce a înregistrat Sleeve?
+
+## Partea a II-a. David, The Technician
+
+### 1:50–2:10 · Dovada
+
+*Eric revine la fila 3. David indică B. Eric apasă Refresh din Hub o singură dată și revine la rândurile campaniei. Folosiți replica de mai jos numai dacă ați observat exact schimbarea. În caz contrar, folosiți rezerva.*
+
+> Mai țineți minte numărul? Hai să verificăm.
+>
+> B a crescut cu unu. A a rămas pe loc. Ambele linkuri duc la aceeași pagină. Înainte de redirecționare, serverul înregistrează linkul folosit.
+
+### 2:10–2:36 · Ce putem deduce
+
+*Păstrați cele două valori în cadru. David lasă o pauză după întrebare.*
+
+> Deci a câștigat B?
+>
+> Dacă Eric deschide iar linkul, avem două accesări de la același om. Ca să comparăm clipurile, aș împărți publicul aleatoriu. Fiecare grup vede o singură variantă. Apoi comparăm procentul celor care rămân după trei secunde.
+
+### 2:36–3:03 · Matematica pe care o vedem
+
+*Fila 1, tasta 3. Eric apasă săgeata dreapta la „jumătate”, apoi încă o dată la „trei”. Sunt cadre din fișierele pregătite. David arată muchia de sus a celor două coperte.*
+
+> Ce anume schimbăm între cele două clipuri?
+>
+> În A, coperta stă pe loc. În B pornește cu 120 de pixeli mai jos și urcă uniform. La jumătate mai are 60 de pixeli. La trei secunde se aliniază. În ambele ascultați exact același fragment.
+
+### 3:03–3:23 · Din calcul în fișier
+
+*Fila 2, proiectul G. Dacă vedeți două stări Completed, indicați ambele linkuri Download MP4. Dacă încă lucrează, omiteți ultima propoziție și numiți starea vizibilă.*
+
+> Laravel verifică dacă mai avem cincisprezece secunde de muzică de la punctul ales. Creează câte o sarcină pentru fiecare variantă. FFmpeg aplică regula și produce fișierele. Aici le putem descărca pe amândouă.
+
+### 3:23–3:40 · Invitația
+
+*Eric readuce fila 4 deja deschisă, fără să reacceseze linkul de campanie. Ambii privesc sala. David încheie.*
+
+> Căutăm o echipă care lansează muzică și cinci artiști. Vrem să măsurăm cât durează până când fiecare aprobă două clipuri. Dacă lansați o piesă vineri, cu ce trei secunde ați începe?
+
+**3:40–4:00.** Lăsați pagina Mirei pe ecran. Păstrați cele 20 de secunde pentru întârzieri. Întrebările au separat cel mult trei minute.
+
+## Dacă planul se schimbă
+
+| Situație | Decizia operatorului și replica vorbitorului |
+|---|---|
+| Nimeni nu ridică mâna | Eric continuă direct cu „Eu aș încerca B.” Nu anunțați un câștigător. |
+| Nu funcționează sunetul | Eric spune „Urmăriți marginea de sus a copertei.” Rulați comparația fără sunet. |
+| Nu apare o schimbare clară la Refresh | David spune „Nu pot confirma acum diferența. Vă arăt ce am observat la repetiție.” Fila 1, tasta 4 și apoi → pentru capturile reale. Nu reîncărcați linkul. |
+| Randarea continuă | David spune „Generarea pornită aici încă rulează. Cele două clipuri pe care le-ați văzut sunt exporturile pregătite la repetiție.” |
+| Aplicația nu răspunde de la început | Eric anunță „Lucrăm cu exporturile și capturile de la repetiție.” Rulați 1, 2, 4 pentru starea inițială. David arată rezultatul cu →, apoi 3 și cele două opriri. Omiteți afirmațiile despre clicul și generarea live. |
+| Întârziere de 10 s | Eric renunță la vot. David scurtează explicația despre grupuri. Predarea rămâne la 1:50 și invitația la 3:23. |
+
+## Evaluarea la masă, 30 + 30 de secunde
+
+**Eric, 0:00–0:30.** „Suntem frații Stan. Eu sunt Eric, el e David și am construit împreună Sleeve. Pentru o artistă care lansează vineri, am luat piesa și coperta și am generat aceste două clipuri.” *Player 2, Spațiu, pauză.* „Eu aș încerca B. Îi deschid linkul. David, ce vede artista?”
+
+**David, 0:30–1:00.** *Refresh în Hub. Citiți schimbarea observată.* „Fiecare variantă are un link separat. Numărăm accesările, inclusiv pe cele repetate. În primele trei secunde schimbăm doar mișcarea copertei.” *Player 3, → de două ori.* „Muzica rămâne aceeași. Următoarea probă e cu cinci artiști. Cronometrăm cât durează să aprobe ambele clipuri.”

@@ -59,8 +59,8 @@ class TimelineCompilerService
             throw new RuntimeException('Master audio is required');
         }
 
-        // Default to starting at chorus if specified, otherwise at 38s
-        $startMs = $musicCues['chorus_start_ms'] ?? 38000;
+        // Default to starting at chorus if specified, otherwise at the beginning
+        $startMs = $musicCues['chorus_start_ms'] ?? 0;
 
         return [
             'assetId' => $masterAsset['id'],
@@ -84,7 +84,7 @@ class TimelineCompilerService
                     $segments[] = [
                         'assetId' => $coverAsset['id'],
                         'startMs' => 3000,
-                        'durationMs' => 9000,
+                        'durationMs' => 12000,
                         'fit' => 'contain',
                     ];
                 }
@@ -173,7 +173,7 @@ class TimelineCompilerService
                             'startMs' => 0,
                             'durationMs' => 3000,
                             'fit' => 'contain',
-                            'effect' => 'zoom_slow',
+                            'effect' => 'slide_up',
                         ],
                     ];
                 }

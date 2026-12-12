@@ -13,7 +13,10 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
+        $middleware->append(\App\Http\Middleware\SecurityHeaders::class);
         $middleware->web(append: [Inertia\Middleware::class]);
+        $middleware->redirectUsersTo('/workspace');
+        $middleware->trustHosts(at: fn () => app()->environment(['local', 'testing']) ? ['^localhost$', '^127\.0\.0\.1$'] : ['^'.preg_quote(parse_url(config('app.url'), PHP_URL_HOST) ?: 'localhost', '/').'$'], subdomains: false);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(

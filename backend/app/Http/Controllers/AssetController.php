@@ -5,88 +5,36 @@ namespace App\Http\Controllers;
 use App\Services\Media\AssetIngestService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Storage;
 
 class AssetController extends Controller
 {
-    /**
-     * Upload a media asset for a release
-     */
     public function upload(Request $request, int $releaseId)
     {
         $data = $request->validate([
-            'file' => 'required|file|max:512000', // 500MB
-            'role' => 'required|string|in:master,cover,voice_note,early_demo,music_video,bts,phone_clip,original',
-            'rights_consent' => 'boolean',
+            'file' => 'required|file|max:102400',
+            'role' => 'required|in:master,cover',
+            'rights_consent' => 'required|accepted',
         ]);
-
         $release = DB::table('releases')->where('id', $releaseId)->first();
-        
-        if (!$release) {
-            abort(404, 'Release not found');
-        }
-
-        $ingestService = new AssetIngestService();
-        
+        abort_unless($release, 404);
         try {
-            $result = $ingestService->ingest(
-                $request->file('file'),
-                $release->artist_id,
-                $releaseId,
-                $data['role'],
-                $data['rights_consent'] ?? false
-            );
-
-            // Generate proxy for video assets
-            if ($result['metadata']['width'] ?? false) {
-                try {
-                    $proxyKey = $ingestService->generateProxy($result['asset_id']);
-                    $result['proxy_url'] = $proxyKey ? Storage::disk('local')->url($proxyKey) : null;
-                } catch (\Exception $e) {
-                    // Proxy generation failed, but asset is uploaded
-                    $result['proxy_error'] = $e->getMessage();
+            $result = DB::transaction(function () use ($request, $release, $releaseId, $data) {
+                DB::table('artists')->where('id', $release->artist_id)->lockForUpdate()->first();
+                if (DB::table('media_assets')->where('artist_id', $release->artist_id)->count() >= 100) {
+                    throw new \RuntimeException('Asset limit');
                 }
-            }
-
-            return response()->json([
-                'asset_id' => $result['asset_id'],
-                'existed' => $result['existed'],
-                'url' => Storage::disk('local')->url($result['object_key']),
-                'metadata' => $result['metadata'] ?? [],
-                'proxy_url' => $result['proxy_url'] ?? null,
-            ], $result['existed'] ? 200 : 201);
-
-        } catch (\Exception $e) {
-            return response()->json([
-                'error' => 'Asset upload failed',
-                'message' => $e->getMessage(),
-            ], 422);
+                return app(AssetIngestService::class)->ingest($request->file('file'), $release->artist_id, $releaseId, $data['role'], true);
+            });
+            return response()->json(['asset_id' => $result['asset_id'], 'existed' => $result['existed']], $result['existed'] ? 200 : 201);
+        } catch (\Throwable $e) {
+            report($e);
+            return response()->json(['message' => 'Upload rejected. Use a valid MP3/WAV master or PNG/JPEG cover within the size limits.'], 422);
         }
     }
 
-    /**
-     * List assets for a release
-     */
     public function index(int $releaseId)
     {
-        $assets = DB::table('media_assets')
-            ->where('release_id', $releaseId)
-            ->orderByDesc('created_at')
-            ->get()
-            ->map(function ($asset) {
-                return [
-                    'id' => $asset->id,
-                    'role' => $asset->role,
-                    'mime_type' => $asset->mime_type,
-                    'duration_ms' => $asset->duration_ms,
-                    'width' => $asset->width,
-                    'height' => $asset->height,
-                    'orientation' => $asset->orientation,
-                    'url' => Storage::disk('local')->url($asset->object_key),
-                    'created_at' => $asset->created_at,
-                ];
-            });
-
-        return response()->json(['assets' => $assets]);
+        return ['assets' => DB::table('media_assets')->where('release_id', $releaseId)->where('rights_consent', true)
+            ->orderByDesc('id')->get(['id', 'role', 'mime_type', 'duration_ms', 'width', 'height', 'created_at'])];
     }
 }

@@ -1,0 +1,615 @@
+<!doctype html>
+<html lang="ro">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sleeve • Unde scurte • Frații Stan</title>
+<style>
+@font-face{font-family:Manrope;src:url("../frontend/node_modules/@fontsource-variable/manrope/files/manrope-latin-ext-wght-normal.woff2");unicode-range:U+0100-024F}
+@font-face{font-family:Manrope;src:url("../frontend/node_modules/@fontsource-variable/manrope/files/manrope-latin-wght-normal.woff2");unicode-range:U+0000-00FF,U+2000-206F}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+:root{
+  color-scheme:dark;--blue:#8dcaff;--muted:#c0d7f4;--ink:#071127;
+  --u:min(1vw,1.8svh);--ease:cubic-bezier(.2,.8,.18,1);--move:cubic-bezier(.65,0,.2,1);
+  --film:min(65svh,43vw);--gap:calc(3.2 * var(--u));
+}
+body{margin:0;background:var(--ink);color:#f6f9ff;font:600 max(16px,1.35vw)/1.45 Manrope,Arial,sans-serif}
+main{
+  isolation:isolate;position:relative;overflow:hidden;min-height:320px;height:100svh;
+  padding:4.7svh 5.2vw 3.5svh;display:grid;grid-template-rows:auto 1fr auto;
+  background:linear-gradient(112deg,#060e20 12%,#0b1835 54%,#081530);
+}
+#light,#sea,#grid,#concert,#wash{position:absolute;inset:0;pointer-events:none;z-index:-1}
+#light{
+  background:radial-gradient(ellipse 42% 60% at 70% 50%,#245799 0%,transparent 93%),
+    radial-gradient(ellipse 38% 36% at 93% 30%,#653fc347,transparent);
+  transition:transform 1.1s var(--move),opacity 1s;animation:breathe 7s infinite alternate ease-in-out;
+}
+@keyframes breathe{to{scale:1.13;filter:hue-rotate(11deg)}}
+#sea{width:100%;height:100%;transition:opacity .8s}
+#grid{
+  opacity:0;background-image:linear-gradient(#88caff24 1px,transparent 1px),linear-gradient(90deg,#88caff24 1px,transparent 1px);
+  background-size:calc(3.5 * var(--u)) calc(3.5 * var(--u));mask-image:radial-gradient(ellipse at 70% 55%,black 4%,transparent 73%);
+  transition:transform .85s var(--ease), opacity .55s;transform:scale(1.25);
+}
+[data-mode="3"] #grid{opacity:1;transform:none}
+[data-mode="3"] #sea,[data-mode="4"] #sea{opacity:.42}
+[data-mode="2"] #light,[data-mode="3"] #light{transform:translateX(-4vw)}
+[data-mode="d"] #light{transform:translate(-5vw,-10vh) scale(1.4)}
+#concert{
+  background:linear-gradient(90deg,#030b1dde 3%,#04153288 50%,#04153211),linear-gradient(0deg,#060d20d9,transparent 50%),url("../frontend/src/assets/concert.webp") center center/cover;
+  opacity:0;transform:scale(1.14);transition:opacity .8s,transform 1.2s var(--ease);
+}
+[data-mode="5"] #concert{opacity:1;transform:none;transition:opacity 1s,transform 12s cubic-bezier(.1,.6,.27,1)}
+#concert::after{
+  content:"";position:absolute;inset:0;mix-blend-mode:screen;opacity:.5;
+  background:conic-gradient(from 183deg at 91% -8%,transparent 5deg,#9adcff55 18deg,transparent 29deg,#64a7ff57 43deg,transparent 52deg);
+  transform-origin:91% -8%;animation:beam 4s infinite alternate ease-in-out;animation-play-state:paused;
+}
+[data-mode="5"] #concert::after{animation-play-state:running}
+@keyframes beam{from{transform:rotate(-9deg)}to{transform:rotate(11deg);opacity:1}}
+#air{position:absolute;inset:0;pointer-events:none;z-index:3;opacity:0;background:linear-gradient(110deg,transparent 38%,#88deff26 48%,#c9eeff38 50%,transparent 58%)}
+header,footer,nav{display:flex;align-items:center}
+header,footer{position:relative;z-index:4;justify-content:space-between;gap:1em}
+b{font-size:calc(3.45 * var(--u));line-height:1;font-weight:800;letter-spacing:-.085em}
+i{font-style:normal;color:var(--blue)}
+b i{display:inline-block;animation:blink 2.8s infinite alternate ease-in-out}
+@keyframes blink{to{color:#d7f9ff;text-shadow:0 0 .45em #72d6ff}}
+small,.tag{font-size:max(12px,calc(1.1 * var(--u)));color:var(--muted)}
+.tag{font-weight:750;letter-spacing:.14em;text-transform:uppercase}
+#badge{text-align:right;font-size:max(11px,calc(.94 * var(--u)))}
+#kicker{color:var(--blue);display:flex;align-items:center;gap:.9em}
+#kicker::before{content:"";width:2.6em;height:2px;background:currentColor;box-shadow:0 0 15px #8dcaff}
+h1,h2{font-weight:800;letter-spacing:-.062em;line-height:1.05;margin:.22em 0 .32em}
+h1{font-size:calc(5.35 * var(--u));text-wrap:balance}
+p{margin:0;max-width:29ch;color:var(--muted);font-size:max(15px,calc(1.7 * var(--u)))}
+section{min-height:0;position:relative;display:grid;align-items:center}
+#copy{width:37%;z-index:2;transition:opacity .38s,transform .6s var(--ease)}
+[data-mode="1"] #copy{width:46%}
+[data-mode="1"] h1{font-size:calc(8.35 * var(--u));line-height:.98;margin:.2em 0 .27em}
+[data-mode="3"] h1{font-variant-numeric:tabular-nums;font-size:calc(6.6 * var(--u))}
+[data-mode="3"] #subtitle{min-height:3em}
+#transport{margin-top:calc(2.5 * var(--u))}
+#signal{display:block;width:min(93%,calc(27 * var(--u)));height:calc(3.4 * var(--u));margin-bottom:.55em}
+#clock{display:block;font-variant-numeric:tabular-nums;color:var(--blue);font-size:max(15px,calc(1.5 * var(--u)))}
+[data-mode="4"] #transport,[data-mode="3"] #signal{display:none}
+#stops{display:none;align-items:center;position:relative;width:min(86%,calc(24 * var(--u)));justify-content:space-between;height:1em;margin-bottom:.6em}
+[data-mode="3"] #stops{display:flex}
+#stops::before{content:"";position:absolute;width:100%;height:2px;background:linear-gradient(to right,#a6f1ff var(--progress),#618bb978 var(--progress))}
+#stops span{position:relative;border-radius:50%;width:.58em;height:.58em;background:#6088b3;transition:background .3s,box-shadow .3s}
+#stops .passed{background:#a6f1ff;box-shadow:0 0 14px #76d2ff}
+#stops .current{outline:1px solid #a6f1ff;outline-offset:.26em}
+
+/* The same B element travels between the solo frame and the right-hand comparison. */
+#visual{position:absolute;inset:0 0 0 39%;perspective:1500px}
+.pair{position:absolute;inset:0;transition:opacity .45s,transform .79s var(--move);transform-style:preserve-3d}
+figure{
+  margin:0;position:absolute;left:50%;top:52%;height:var(--film);aspect-ratio:9/16;
+  --side:1;transform:translate(-50%,-50%) translateX(calc(var(--side) * (50% + var(--gap)/2)));
+  transition:transform .9s var(--move),opacity .55s var(--ease);
+}
+#a{--side:-1}
+#b{z-index:2}
+figcaption{
+  font-size:calc(1.82 * var(--u));font-weight:800;color:#d4eaff;position:absolute;bottom:calc(100% + .4em);width:100%;
+  text-align:center;transition:transform .6s var(--ease),opacity .5s .35s;
+}
+video{display:block;height:100%;width:100%;background:#101f3e;box-shadow:0 18px 48px #02071966;outline:1px solid #9bccff5c;border-radius:1.45svh}
+[data-mode="1"] #a{transform:translate(-50%,-50%) scale(.78) rotateY(-27deg);opacity:0}
+[data-mode="1"] #b{transform:translate(-54%,-53%) scale(1.115)}
+[data-mode="1"] figcaption{opacity:0;transform:translateY(1.2em);transition-delay:0s}
+[data-mode="4"] .pair,[data-mode="d"] .pair,[data-mode="5"] .pair{
+  transform:translateX(12%) rotateY(-22deg) scale(.72);opacity:0;pointer-events:none;
+}
+#vinyl{
+  position:absolute;top:50%;left:50%;height:calc(var(--film) * .79);aspect-ratio:1;border-radius:50%;
+  transform:translate(-50%,-50%) scale(.48);opacity:0;
+  background:repeating-radial-gradient(circle,#ffffff1c 0 .5px,transparent .8px 3px),
+  conic-gradient(from -18deg,#040818,#375681 9%,#080d20 15%,#010419 30%,#152b4d 39%,#030613 45%,#294570 57%,#050820 66%,#101636 90%,#040818);
+  box-shadow:inset 0 0 0 4px #010619,0 0 0 1px #8bc7ff66,0 24px 60px #01061a55;
+  transition:transform .85s var(--move),opacity .5s;
+}
+#vinyl::before{content:"";position:absolute;inset:4%;border:1px solid #fff3;border-radius:50%;background:conic-gradient(transparent 8%,#acd9ff2b 14%,transparent 18% 58%,#acd9ff2b 64%,transparent 68%);animation:spin 8s linear infinite paused}
+#vinyl::after{content:"";position:absolute;inset:34%;border-radius:50%;background:radial-gradient(circle,#01071a 6%,#6ca7fd 7%,#3470cb 85%);box-shadow:0 0 0 6px #050a19}
+[data-mode="1"] #vinyl{transform:translate(-20%,-50%);opacity:1;transition-delay:.18s}
+[data-mode="1"].playing #vinyl::before{animation-play-state:running}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* The square artwork is 900 px tall on the 1920 px canvas. */
+.guide{position:absolute;top:26.5625%;width:100%;border-top:1.5px dashed #9eeaff;opacity:0;transition:opacity .3s,scale .55s var(--ease);scale:0 1}
+#a .guide{left:8.33%;width:calc(91.67% + var(--gap)/2);transform-origin:0 50%}
+#b .guide{top:calc(26.5625% + var(--drop));right:8.33%;width:calc(91.67% + var(--gap)/2);transform-origin:100% 50%}
+#ruler{position:absolute;top:calc(52% - var(--film)*.234375);left:50%;width:2px;height:var(--span);background:#aff6ff;opacity:0;transition:opacity .3s}
+#ruler::after,#ruler::before{content:"";position:absolute;width:.46em;height:.46em;left:50%;transform:translate(-50%,-50%);border-radius:50%;background:#b4f7ff;box-shadow:0 0 1em #35caff}
+#ruler::after{top:100%}
+[data-mode="3"] .guide,[data-mode="3"] #ruler{opacity:1;scale:1;transition-delay:.25s}
+.aligned #ruler::before{animation:land 1.1s var(--ease)}
+@keyframes land{from{box-shadow:0 0 0 0 #7aeaff}to{box-shadow:0 0 0 2em #7aeaff00}}
+#proof{
+  position:absolute;inset:0;display:grid;place-items:center;opacity:0;pointer-events:none;
+  transform:scale(.7) translateY(3%) rotateX(16deg);transition:transform .65s var(--ease),opacity .32s;
+}
+[data-mode="4"] #proof{opacity:1;transform:none;transition-delay:.16s}
+#paper{position:relative;width:min(100%,98svh);box-shadow:0 22px 70px #0005;border-radius:1vh;overflow:hidden;background:white}
+#record{display:block;width:100%;aspect-ratio:660/456}
+#focus{position:absolute;bottom:1%;right:1%;width:98%;height:23%;border-radius:.5em;pointer-events:none}
+#focus::after{content:"";position:absolute;top:7%;right:0;width:10%;height:31%;border-radius:.25em;outline:2px solid #2164eb;background:#4195ff14}
+#focus{opacity:0}
+[data-mode="4"].reveal #focus{opacity:1;animation:focus .95s var(--ease)}
+@keyframes focus{from{opacity:0;transform:scale(1.35);transform-origin:top right}}
+
+/* The stage changes presenters before it returns to the product. */
+[data-mode="d"] #copy,[data-mode="5"] #copy{opacity:0;transform:translateX(-8%);pointer-events:none}
+#handoff,#finale{position:absolute;inset:0;display:grid;align-items:center;pointer-events:none;opacity:0;transition:opacity .42s,transform .6s var(--ease);transform:translateY(4%)}
+#handoff{grid-template-columns:1fr 1fr;text-align:center;gap:6%}
+#handoff h2{font-size:calc(5.45 * var(--u));margin:.13em 0}
+#handoff p{margin:auto}
+#handoff .tag{color:var(--blue)}
+#handoff .brother{position:relative;padding:2em 0}
+#handoff .brother::before{content:"";position:absolute;inset:-22%;background:radial-gradient(ellipse,#0c204bde,transparent 69%);z-index:-1}
+[data-mode="d"] #handoff,[data-mode="5"] #finale{opacity:1;transform:none;transition-delay:.18s}
+[data-mode="d"] #eric{animation:pass 2.4s both var(--ease)}
+[data-mode="d"] #david{animation:take 2.4s both var(--ease)}
+@keyframes pass{0%{opacity:0;transform:translateX(-16%)}24%,42%{opacity:1;transform:none}85%,100%{opacity:.53;transform:scale(.84)}}
+@keyframes take{0%,30%{opacity:0;transform:translateX(15%) scale(.85)}52%{opacity:.47}88%,100%{opacity:1;transform:none}}
+#baton{position:absolute;width:1em;height:1em;border-radius:50%;left:50%;top:72%;opacity:0;background:white;box-shadow:0 0 1em .2em #a1e9ff,0 0 4em 1em #2881ff}
+[data-mode="d"] #baton{animation:cross 1.4s .8s var(--move)}
+@keyframes cross{0%{opacity:0;transform:translateX(-25vw) scale(.3)}15%,84%{opacity:1}50%{transform:translateX(0) scale(1.2)}100%{opacity:0;transform:translateX(25vw) scale(.3)}}
+#finale h2{font-size:calc(7 * var(--u));margin:0;line-height:1.02}
+#finale span{display:block}
+#finale em{font-style:normal;color:#9fd7ff}
+
+footer small{max-width:51%}
+button{color:inherit;cursor:pointer;background:transparent;border:none;font:inherit;padding:.45em .54em}
+button:hover,button:focus-visible{background:#203c65;border-radius:.3em}
+nav{position:relative;gap:.22em;font-size:max(13px,calc(1.14 * var(--u)));color:var(--muted)}
+nav button{transition:color .3s,background .25s,transform .25s var(--ease)}
+nav button:hover{transform:translateY(-2px)}
+nav button[aria-pressed=true]{color:white}
+#cursor{position:absolute;bottom:.03em;left:0;height:2px;width:1.1em;background:var(--blue);border-radius:2px;box-shadow:0 0 10px var(--blue);transition:transform .46s var(--ease)}
+#action{min-width:5.1em;font-variant-numeric:tabular-nums;color:white}
+#reel{margin-left:.5em;color:var(--blue)}
+#reel[aria-pressed=true]{color:#a1ffe7}
+dialog{background:var(--ink);padding:2em;border:1px solid #6584ac;border-radius:14px;max-width:min(90vw,720px);color:white}
+dialog[open]{animation:help .36s var(--ease)}
+dialog::backdrop{background:#020a1cce}
+dialog p{max-width:55ch;margin:.8em 0;font-size:inherit}
+dialog button{background:#254675;border-radius:.4em}
+@keyframes help{from{opacity:0;transform:translateY(18px) scale(.98)}}
+#error{position:absolute;left:5vw;bottom:11%;max-width:70%;z-index:5;padding:.8em 1em;border-radius:.4em;background:#091029;color:#ffd4a6;font-size:max(14px,1.25vw)}
+@media(max-aspect-ratio:1/1){
+  :root{--film:min(40svh,70vw);--gap:5vw;--u:1.25vw}
+  main{padding:3svh 5vw;height:auto;min-height:100svh;gap:2svh}
+  section{grid-template-rows:auto calc(var(--film) * 1.2);gap:1svh}
+  #visual{position:relative;inset:auto;height:100%;width:100%;grid-row:2}
+  #copy,[data-mode="1"] #copy{width:100%;min-height:20svh}
+  #kicker{margin-bottom:.5em}h1,[data-mode="1"] h1{font-size:8vw;line-height:1.06;margin:.2em 0}
+  #transport{margin-top:1.5svh;display:flex;align-items:center;gap:6vw}#signal,#stops{width:42vw;height:4svh;margin:0}
+  [data-mode="3"] #subtitle{min-height:0}
+  p,footer small{max-width:none}b{font-size:7vw}
+  footer{flex-direction:column;align-items:start;gap:.6em}
+  .tag,#badge{letter-spacing:.06em;font-size:10px}#clock{margin-top:0}figcaption{font-size:16px;bottom:100%}
+  #badge{max-width:55%}
+  #handoff{grid-template-columns:1fr;align-content:center;gap:0}
+  #handoff h2{font-size:10vw}#baton{display:none}#finale h2{font-size:10vw}
+  #paper{width:min(100%,var(--film)*1.6)}
+  nav{width:100%;justify-content:space-between;gap:0}nav button{padding-inline:.38em}
+}
+@media(prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation:none!important;transition:none!important}
+  #eric{opacity:.65}
+}
+</style>
+<main data-mode="1">
+ <div id="light"></div><canvas id="sea" aria-hidden="true"></canvas>
+ <div id="grid"></div><div id="concert"></div><div id="air"></div>
+ <header><b>sleeve<i>.</i></b><span id="badge" class="tag"></span></header>
+ <section>
+  <div id="copy">
+   <div id="kicker" class="tag"></div>
+   <h1 id="title"></h1>
+   <p id="subtitle"></p>
+   <div id="transport">
+    <canvas id="signal" aria-hidden="true"></canvas>
+    <div id="stops" aria-hidden="true"><span></span><span></span><span></span></div>
+    <output id="clock" aria-live="off"></output>
+   </div>
+  </div>
+  <div id="visual">
+   <div class="pair">
+    <div id="vinyl"></div>
+    <figure id="a"><figcaption>A</figcaption><video src="../demo-assets/stan-A.mp4" preload="auto" muted playsinline aria-label="Varianta A cu copertă fixă"></video><div class="guide"></div></figure>
+    <figure id="b"><figcaption>B</figcaption><video src="../demo-assets/stan-B.mp4" preload="auto" playsinline aria-label="Varianta B cu copertă în mișcare"></video><div class="guide"></div></figure>
+    <div id="ruler"></div>
+   </div>
+   <div id="proof"><div id="paper"><img id="record" alt=""><div id="focus"></div></div></div>
+  </div>
+  <div id="handoff">
+   <div class="brother" id="eric"><span class="tag">The Marketer</span><h2>Eric Stan</h2><p>flarf</p></div>
+   <div class="brother" id="david"><span class="tag">The Technician</span><h2>David Stan</h2><p>Matematică și algoritmică</p></div>
+   <div id="baton"></div>
+  </div>
+  <div id="finale"><h2><span>Cu ce <em>trei secunde</em></span><span>ați începe?</span></h2></div>
+ </section>
+ <p id="error" role="alert" hidden></p>
+ <footer>
+  <small>Un proiect creat de frații Stan, Stan David și Stan Eric (flarf)</small>
+  <nav aria-label="Comenzi">
+   <span id="cursor"></span>
+   <button data-key="1" title="Copertă">1</button>
+   <button data-key="2" title="Comparație A/B">2</button>
+   <button data-key="d" title="De la Eric la David">D</button>
+   <button data-key="4" title="Capturi din test">4</button>
+   <button data-key="3" title="Poziția copertei">3</button>
+   <button data-key="5" title="Final">5</button>
+   <button data-key=" " id="action"></button>
+   <button data-key="r" id="reel" title="Rulare automată de 30 s (R)">▶ Auto</button>
+   <button data-key="h" aria-label="Ajutor">?</button>
+  </nav>
+ </footer>
+</main>
+<dialog>
+ <strong>Comenzi pentru repetiție</strong>
+ <p>R pornește sau oprește turul animat de 30 de secunde. Orice comandă de navigare vă redă controlul. Cu ← și → treceți prin momentele demonstrației.</p>
+ <p>1 afișează B. 2 arată A și B împreună. Spațiu redă începutul de trei secunde sau oprește redarea. P pornește toate cele 15 secunde. Sunetul vine doar din B.</p>
+ <p>D marchează predarea scenei de la Eric la David. 4 arată capturile testului. 3 deschide explicația tehnică. Folosiți → pentru următorul reper și ← pentru cel anterior. 5 deschide finalul.</p>
+ <p>M comută sunetul. F comută ecranul complet. H deschide sau închide ajutorul. Esc oprește turul. Dacă schimbați fila, turul și sunetul se opresc.</p>
+ <form method="dialog"><button>Înapoi la player</button></form>
+</dialog>
+<script>
+const $ = selector => document.querySelector(selector);
+const stage = $('main');
+const [a,b] = document.querySelectorAll('video');
+const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+const frames = ['../demo-assets/before.png','../demo-assets/after.png'];
+const order = ['1','2','d','4','4+','3','3+','3++','5'];
+let mode, step = 0, running = false, measuring = false, end = 3;
+let tick = 0, epoch = 0, tour = 0, visualTime = 0;
+const format = t => t.toFixed(1).replace('.', ',') + ' s';
+const ease = 'cubic-bezier(.17,.8,.18,1)';
+
+// RMS amplitude every 125 ms of the prepared 15-second export, normalized to 100.
+const levels = [12,23,30,21,94,41,36,20,95,44,35,19,66,44,35,21,81,41,35,21,100,43,35,20,78,44,35,19,68,43,35,21,84,46,35,20,93,46,35,19,96,44,35,21,91,40,36,20,81,38,36,20,72,39,35,19,72,42,35,21,79,45,35,20,84,43,35,21,95,42,35,19,71,44,36,19,87,44,36,21,92,42,35,22,70,43,35,19,91,43,36,19,90,43,35,22,100,42,35,21,79,42,35,21,69,45,35,22,96,42,35,21,90,41,36,21,65,44,35,20];
+const sea = $('#sea'), signal = $('#signal');
+const water = sea.getContext('2d'), wave = signal.getContext('2d');
+const bars = $('#stops').children;
+function sizeCanvas(canvas, maxWidth) {
+  const scale = Math.min(devicePixelRatio, maxWidth / Math.max(1,canvas.clientWidth));
+  canvas.width = Math.round(canvas.clientWidth * scale);
+  canvas.height = Math.round(canvas.clientHeight * scale);
+}
+function marker() {
+  const button = $('nav button[data-key="'+mode+'"]');
+  if (button) $('#cursor').style.transform = 'translateX(' + (button.offsetLeft + (button.offsetWidth - $('#cursor').offsetWidth)/2) + 'px)';
+}
+function waveform(time) {
+  if (!['1','2'].includes(mode)) return;
+  const w = signal.width, h = signal.height, inc = w / levels.length;
+  const point = Math.min(120,time*8);
+  wave.clearRect(0,0,w,h);
+  for (let i=0; i<levels.length; i++) {
+    const crest = Math.max(0,1-Math.abs(point-i)/5);
+    const height = Math.min(h,(.12+.66*levels[i]/100 + (running ? .28*crest : 0))*h);
+    wave.fillStyle = i<point ? '#9aebff' : i<24 ? '#82bfff' : '#52749d';
+    wave.fillRect(i*inc,(h-height)/2,inc*.6,height);
+  }
+  wave.fillStyle='#ddfaff';
+  wave.fillRect(Math.min(w-2,point*inc),0,2,h);
+}
+
+// A flowing ribbon of light behind the footage. The foreground video is never filtered.
+let seaFrame = 0, last = -Infinity, intensity = 0;
+function ocean(now) {
+  if (!reduced.matches && !document.hidden) seaFrame = requestAnimationFrame(ocean);
+  if (now-last < 31) return;
+  last = now;
+  const w=sea.width, h=sea.height, t=reduced.matches ? 0 : now/1000;
+  const level = running ? (levels[Math.floor(visualTime*8)] || 0)/100 : 0;
+  intensity += (level-intensity)*.28;
+  water.clearRect(0,0,w,h);
+  water.globalCompositeOperation='lighter';
+  const base = mode === 'd' ? .69 : .8;
+  const rise = mode === 'd' ? .05 : .56;
+  for (let k=0;k<2;k++) {
+    const drift = t*(k ? -.42 : .5);
+    const color = water.createLinearGradient(0,0,w,h*.2);
+    color.addColorStop(0,'#1c4692');
+    color.addColorStop(.28,'#153f87');
+    color.addColorStop(.55,k?'#415ee4':'#279ecc');
+    color.addColorStop(.84,k?'#ac59fc':'#59edff');
+    color.addColorStop(1,k?'#315dc6':'#488bfa');
+    water.strokeStyle = color;
+    for (let i=0;i<24;i++) {
+      const f=i/23, phase=drift+f*(k?1.63:1.04)+k*1.35;
+      const start=h*(base+.082*Math.cos(phase)+.12*f);
+      const finish=h*(base-rise+.17*Math.sin(phase*1.25)+.16*f);
+      const amp=h*(.12+.12*intensity);
+      const mid=h*(base-rise*.54+.1*Math.sin(phase+.6)) + amp*(f-.5);
+      water.beginPath();
+      water.moveTo(-2,start);
+      water.bezierCurveTo(w*.22,start+amp*Math.sin(phase),w*.36,mid+amp*Math.cos(phase+k),w*.56,mid);
+      water.bezierCurveTo(w*.76,mid-amp*Math.cos(phase+k),w*.84,finish-amp*Math.sin(phase),w+2,finish);
+      water.lineWidth = i===0 ? w*.009 : Math.max(.65,w*.00075);
+      water.globalAlpha = (i===0 ? .032 : i===1 ? .48 : .19-.13*f) * (1+intensity*.65);
+      water.stroke();
+    }
+  }
+  water.fillStyle='#9edefe';
+  for(let i=1;i<45;i++){
+    const x=(i*.618+t*.004*(1+i%3))%1;
+    const y=.5+.46*Math.sin(i*12.7+t*.18);
+    water.globalAlpha=.12+.1*Math.cos(i+t*1.3);
+    water.beginPath();
+    water.arc(x*w,y*h,w*(.00045+i%3*.00035),0,Math.PI*2);
+    water.fill();
+  }
+}
+function refreshOcean(){
+  cancelAnimationFrame(seaFrame);
+  last = -Infinity;
+  if (!document.hidden) ocean(performance.now());
+}
+function resize(){
+  sizeCanvas(sea,1500);
+  sizeCanvas(signal,1200);
+  marker();
+  waveform(visualTime);
+  refreshOcean();
+}
+new ResizeObserver(resize).observe(stage);
+new ResizeObserver(() => {sizeCanvas(signal,1200); waveform(visualTime)}).observe(signal);
+reduced.addEventListener('change',refreshOcean);
+document.fonts.ready.then(resize);
+
+function animate(el, keyframes, duration, delay=0, easing=ease) {
+  for (const effect of el.getAnimations()) if (effect.constructor === Animation) effect.cancel();
+  if (!reduced.matches) el.animate(keyframes,{duration,delay,easing,fill:'backwards'});
+}
+function lift(el, delay=0, distance='32px') {
+  animate(el,[{opacity:0,transform:'translateY('+distance+')',filter:'blur(7px)'},{opacity:1,transform:'none',filter:'blur(0px)'}],700,delay);
+}
+function entrance(previous) {
+  if (!previous) {
+    lift($('header'),50,'-18px');
+    lift($('footer'),480,'16px');
+    animate($('.pair'),[{opacity:0,transform:'translateY(12%) rotateY(-26deg) scale(.8)'},{opacity:1,transform:'none'}],1100,100);
+    animate($('#vinyl'),[{translate:'-24% 0',opacity:0},{translate:'0 0',opacity:1}],850,625);
+  }
+  if (previous!==mode) {
+    animate($('#air'),[{transform:'translateX(-70%)',opacity:0},{opacity:.85,offset:.46},{transform:'translateX(70%)',opacity:0}],890,0,'ease-in-out');
+    lift($('#badge'),120,'-11px');
+  }
+  if (mode === '5') {
+    $('#finale h2').querySelectorAll('span').forEach((el,i)=>lift(el,320+i*210,'50px'));
+  } else if (mode !== 'd') {
+    const delay = previous ? 60 : 160;
+    lift($('#kicker'),delay);
+    lift($('#title'),delay+75,'42px');
+    lift($('#subtitle'),delay+155);
+    lift($('#transport'),delay+240,'17px');
+  }
+}
+function measure(time) {
+  const pixels=Math.max(0,120-40*time);
+  $('#title').textContent = Math.round(pixels)+' px';
+  stage.style.setProperty('--drop',pixels/19.2+'%');
+  stage.style.setProperty('--span','calc(var(--film) * '+(pixels/1920)+')');
+  stage.style.setProperty('--progress',time/3*100+'%');
+  stage.classList.toggle('aligned',time===3);
+  for (let i=0;i<bars.length;i++){
+    bars[i].classList.toggle('passed',time>=1.5*i);
+    bars[i].classList.toggle('current',time===1.5*i);
+  }
+}
+function status(time=b.currentTime) {
+  visualTime = time;
+  $('#clock').textContent = format(time)+' / '+(mode==='3'?'3':'15')+' s'+(b.muted?'   •   Fără sunet':'');
+  if (mode==='3') measure(time);
+  else waveform(time);
+}
+function controls(){
+  stage.classList.toggle('playing',running);
+  $('#action').textContent = ['1','2'].includes(mode) ? (running?'Pauză':'▶ 3 s') :
+    mode==='5' || (mode==='3' && step===2) || (mode==='4' && step===1) ? '↺' : '→';
+  $('#reel').textContent = tour ? '■ Stop' : '▶ Auto';
+  $('#reel').setAttribute('aria-pressed',String(!!tour));
+  marker();
+}
+function stop(time) {
+  epoch++;
+  cancelAnimationFrame(tick);
+  running = measuring = false;
+  for (const video of [a,b]) {
+    video.pause();
+    if (time !== undefined && video.currentTime!==time) video.currentTime=time;
+  }
+  status(time);
+  controls();
+}
+function unavailable() {
+  $('#error').textContent = mode === '4' ? 'Lipsește captura locală. Revino la comparație cu 2.' : 'Verifică fișierele MP4 din demo-assets sau deschide versiunea portabilă Sleeve-Stan.html.';
+  $('#error').hidden = false;
+}
+function explain(index){
+  $('#subtitle').textContent = index===2 ? 'Copertele se aliniază.' : 'Cu atât este B mai jos decât A.';
+}
+function scrub(index) {
+  const from = visualTime, to = index*1.5;
+  step = index;
+  stop();
+  if (reduced.matches || from===to) {
+    stop(to);
+    explain(step);
+    return;
+  }
+  measuring=true;
+  const start = performance.now();
+  function move(now) {
+    const t = Math.min(1,Math.max(0,(now-start)/930));
+    if (t===1) {
+      stop(to);
+      explain(step);
+      lift($('#subtitle'),0,'8px');
+      return;
+    }
+    const time=from+(to-from)*t*t*(3-2*t);
+    // A is a static frame. Seek B through the real export and lock both at the stop.
+    if (!b.seeking) b.currentTime=time;
+    status(time);
+    tick=requestAnimationFrame(move);
+  }
+  explain(0);
+  tick=requestAnimationFrame(move);
+}
+function show(next,index=0) {
+  const previous = mode;
+  if (next==='3' && previous==='3') return scrub(index);
+  const proofStep = previous==='4' && next==='4';
+  mode = next;
+  step = index;
+  stage.dataset.mode = mode;
+  stop(mode==='3' ? step*1.5 : 0);
+  $('#error').hidden=true;
+  for(const button of $('nav').querySelectorAll('[data-key]')){
+    if(order.includes(button.dataset.key)) button.setAttribute('aria-pressed',String(button.dataset.key===mode));
+  }
+  const speakers = mode==='d', finale = mode==='5';
+  $('#copy').setAttribute('aria-hidden',String(speakers || finale));
+  $('#handoff').setAttribute('aria-hidden',String(!speakers));
+  $('#finale').setAttribute('aria-hidden',String(!finale));
+  $('#proof').setAttribute('aria-hidden',String(mode!=='4'));
+  $('.pair').setAttribute('aria-hidden',String(!['1','2','3'].includes(mode)));
+  $('#a').setAttribute('aria-hidden',String(mode==='1'));
+  $('#badge').textContent = speakers ? 'Frații Stan' : finale ? 'Imagine de concert generată cu AI' :
+    mode==='4' ? 'Captură din testul local' : 'Export pregătit • Copertă generată cu AI';
+  const copy = {
+    '1':['Mira Vale','Unde scurte','Artistă fictivă'],
+    '2':['Mira Vale / Unde scurte','La care v‑ați opri?','Aceeași piesă, două începuturi'],
+    '3':['Poziția copertei',Math.round(120-60*step)+' px',''],
+    '4':['Accesări de test',step?'După clic':'Înainte de clic',step?'Linkul B a înregistrat o accesare.':'Ambele contoare pornesc de la zero.']
+  }[mode];
+  if(copy) {
+    $('#kicker').textContent=copy[0];
+    $('#title').textContent=copy[1];
+    $('#subtitle').textContent=copy[2];
+    if(mode==='3') explain(step);
+  }
+  stage.classList.toggle('reveal',mode==='4' && step===1);
+  if(mode==='4'){
+    const record = $('#record');
+    record.alt='Proiectul 1, varianta A cu 0 accesări și B cu '+step;
+    record.src=frames[step];
+    if(proofStep) {
+      animate(record,[{opacity:.42,transform:'scale(1.015)'},{opacity:1,transform:'none'}],510);
+      animate($('#paper'),[{boxShadow:'0 0 0 4px #a5eaff'},{boxShadow:'0 22px 70px #0005'}],950);
+    }
+  } else if(!speakers && !finale && (b.error || (mode!=='1' && a.error))) unavailable();
+  entrance(previous);
+  if (reduced.matches) refreshOcean();
+}
+function update() {
+  if (!running) return;
+  if (b.ended || b.currentTime>=end) return stop(end);
+  if (mode==='2' && !a.seeking && Math.abs(a.currentTime-b.currentTime)>.09) a.currentTime=b.currentTime;
+  status();
+  tick=requestAnimationFrame(update);
+}
+async function play(seconds) {
+  if (running) return stop();
+  stop(0);
+  end=seconds;
+  running=true;
+  controls();
+  const start=epoch;
+  try {
+    await Promise.all((mode==='1'?[b]:[b,a]).map(video=>video.play()));
+    if (epoch===start) update();
+  } catch {
+    if (epoch===start) {stop(); unavailable();}
+  }
+}
+function cancelTour() {
+  clearTimeout(tour);
+  tour=0;
+  controls();
+}
+function startTour() {
+  // Start playback inside the user gesture, including in browsers with autoplay restrictions.
+  show('1');
+  play(3);
+  const events=[
+    [4400,()=>show('2')],[5700,()=>play(3)],[9800,()=>show('d')],
+    [13400,()=>show('4')],[15500,()=>show('4',1)],
+    [18100,()=>show('3')],[20100,()=>show('3',1)],[22700,()=>show('3',2)],
+    [25400,()=>show('5')],[30000,cancelTour]
+  ];
+  const started=performance.now();
+  function schedule(index) {
+    const [at,action]=events[index];
+    tour=setTimeout(()=>{
+      action();
+      if(index+1<events.length) schedule(index+1);
+    },Math.max(0,at+started-performance.now()));
+  }
+  schedule(0);
+  controls();
+}
+function navigate(direction) {
+  const target=order[order.indexOf(mode+'+'.repeat(step))+direction];
+  if(target) show(target[0],target.length-1);
+}
+function command(key) {
+  if ($('dialog').open) {
+    if (key==='h') $('dialog').close();
+    return;
+  }
+  if (key==='f') {
+    const request=document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen?.();
+    request?.catch(()=>{ $('#error').hidden=false; $('#error').textContent='Folosește modul ecran complet al browserului.' });
+    return;
+  }
+  if (key==='m') {b.muted=!b.muted;status(visualTime);return;}
+  if (tour) {
+    cancelTour();
+    if (key==='r' || key==='escape') return stop(measuring?step*1.5:undefined);
+  }
+  if (/^[1-5d]$/.test(key)) return show(key);
+  if (key==='r') return startTour();
+  if (key==='h') {stop(measuring?step*1.5:undefined);return $('dialog').showModal();}
+  if (key==='arrowright' || key==='pagedown') return navigate(1);
+  if (key==='arrowleft' || key==='pageup') return navigate(-1);
+  if (mode==='1' || mode==='2') {
+    if(key===' ' || key==='p') play(key==='p'?15:3);
+  } else if (key===' ') {
+    if(mode==='d') show('4');
+    else if(mode==='5') show('1');
+    else if(mode==='3' || mode==='4') show(mode,(step+1)%(mode==='3'?3:2));
+  }
+}
+document.addEventListener('keydown',e=>{
+  if(e.ctrlKey||e.metaKey||e.altKey||e.repeat) return;
+  const key=e.key.toLowerCase();
+  if(!['1','2','3','4','5','d','r',' ','p','m','f','h','arrowright','arrowleft','pagedown','pageup','escape'].includes(key))return;
+  if($('dialog').open && key!=='h')return;
+  if(key==='escape' && !tour)return;
+  if(key===' ' && e.target.matches('button:focus-visible'))return;
+  e.preventDefault();
+  command(key);
+});
+$('nav').onclick=e=>{
+  const button=e.target.closest('button');
+  if(button){button.blur();command(button.dataset.key);}
+};
+for (const el of [a,b,$('#record')]) el.onerror=()=>{
+  if (el===$('#record') ? mode==='4' : ['1','2','3'].includes(mode) && (mode!=='1'||el===b)) unavailable();
+};
+document.addEventListener('visibilitychange',()=>{
+  if(document.hidden) {
+    cancelTour();
+    if(running||measuring) stop(measuring?step*1.5:undefined);
+  }
+  refreshOcean();
+});
+show('1');
+</script>
+</html>

@@ -16,7 +16,7 @@ class AssetIngestService
         'image/png', 'image/jpeg', 'image/jpg',
     ];
 
-    private const MAX_FILE_SIZE = 500 * 1024 * 1024; // 500 MB
+    private const MAX_FILE_SIZE = 100 * 1024 * 1024; // 500 MB
 
     /**
      * Ingest a media file and create asset record
@@ -30,11 +30,11 @@ class AssetIngestService
     ): array {
         // Validate
         if ($file->getSize() > self::MAX_FILE_SIZE) {
-            throw new RuntimeException('File exceeds maximum size of 500MB');
+            throw new RuntimeException('File exceeds maximum size of 100MB');
         }
 
         $mimeType = $file->getMimeType();
-        if (!in_array($mimeType, self::ALLOWED_MIME_TYPES)) {
+        if (!in_array($mimeType, self::ALLOWED_MIME_TYPES, true) || !$rightsConsent || ($role === 'master' && !str_starts_with($mimeType, 'audio/')) || ($role === 'cover' && !str_starts_with($mimeType, 'image/'))) {
             throw new RuntimeException("Unsupported MIME type: {$mimeType}");
         }
 
@@ -42,35 +42,41 @@ class AssetIngestService
         $hash = hash_file('sha256', $file->getRealPath());
 
         // Check if asset already exists
-        $existing = DB::table('media_assets')->where('sha256', $hash)->first();
+        $existing = DB::table('media_assets')->where('artist_id', $artistId)->where('release_id', $releaseId)->where('role', $role)->where('sha256', $hash)->first();
         if ($existing) {
             return [
                 'asset_id' => $existing->id,
                 'existed' => true,
                 'object_key' => $existing->object_key,
+                'metadata' => ['duration_ms' => $existing->duration_ms, 'width' => $existing->width, 'height' => $existing->height],
             ];
         }
 
         // Extract metadata with ffprobe
         $metadata = $this->extractMetadata($file->getRealPath());
+        if ($role === 'master' && (($metadata['duration_ms'] ?? 0) < 15000 || ($metadata['duration_ms'] ?? 0) > 3600000 || empty($metadata['has_audio']))) throw new RuntimeException('Invalid audio master');
+        if ($role === 'cover' && (empty($metadata['width']) || empty($metadata['height']) || $metadata['width'] > 6000 || $metadata['height'] > 6000)) throw new RuntimeException('Invalid cover dimensions');
 
         // Generate object key
-        $extension = $file->getClientOriginalExtension() ?: $this->guessExtension($mimeType);
+        $extension = $this->guessExtension($mimeType);
         $objectKey = sprintf(
-            'assets/%d/%s/%s.%s',
+            'assets/%d/%d/%s/%s.%s',
             $artistId,
+            $releaseId ?? 0,
             $role,
             $hash,
             $extension
         );
 
         // Upload to storage
-        Storage::disk('local')->putFileAs(
+        $stored = Storage::disk('local')->putFileAs(
             dirname($objectKey),
             $file,
             basename($objectKey),
             'private'
         );
+
+        if (!$stored) throw new RuntimeException('Storage unavailable');
 
         // Create asset record
         $assetId = DB::table('media_assets')->insertGetId([
@@ -106,8 +112,8 @@ class AssetIngestService
      */
     public function extractMetadata(string $filePath): array
     {
-        $result = Process::run([
-            'ffprobe',
+        $result = Process::timeout(15)->run([
+            'ffprobe', '-protocol_whitelist', 'file', '-max_alloc', '134217728',
             '-v', 'error',
             '-show_streams',
             '-show_format',
@@ -170,6 +176,7 @@ class AssetIngestService
         }
 
         // Audio metadata
+        $metadata['has_audio'] = $audioStream !== null;
         if ($audioStream && !$videoStream) {
             $metadata['codec'] = $audioStream['codec_name'] ?? null;
         }

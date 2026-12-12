@@ -6,153 +6,42 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
-class AttributionController extends Controller
+final class AttributionController extends Controller
 {
-    /**
-     * Create campaign link for a variant
-     */
-    public function createLink(Request $request)
+    public function createLink(Request $request, int $releaseId)
     {
-        $data = $request->validate([
-            'project_id' => 'required|integer|exists:jackpot_projects,id',
-            'variant_id' => 'required|string',
-            'destination_type' => 'required|string|in:release_hub,ticket_page,artist_site',
-            'destination_id' => 'nullable|integer',
-        ]);
-
-        $opaqueId = Str::random(16);
-
-        $linkId = DB::table('campaign_links')->insertGetId([
-            'project_id' => $data['project_id'],
-            'variant_id' => $data['variant_id'],
-            'opaque_id' => $opaqueId,
-            'destination_type' => $data['destination_type'],
-            'destination_id' => $data['destination_id'] ?? null,
-            'created_at' => now(),
-            'updated_at' => now(),
-        ]);
-
-        return response()->json([
-            'link_id' => $linkId,
-            'short_url' => url("/r/{$opaqueId}"),
-            'opaque_id' => $opaqueId,
-        ], 201);
+        $data = $request->validate(['job_id' => 'required|integer']);
+        $path = DB::transaction(function () use ($releaseId, $data) {
+            DB::table('releases')->where('id', $releaseId)->lockForUpdate()->first();
+            $hub = DB::table('release_hubs')->where('release_id', $releaseId)->first();
+            abort_unless($hub, 422, 'Publish the Hub before creating links.');
+            $job = DB::table('render_jobs as j')->join('jackpot_timelines as t', 't.id', '=', 'j.timeline_id')
+                ->join('jackpot_projects as p', 'p.id', '=', 't.project_id')->join('media_exports as e', 'e.render_job_id', '=', 'j.id')
+                ->where('p.release_id', $releaseId)->where('j.id', $data['job_id'])->where('j.status', 'completed')
+                ->where('e.duration_ms', 15000)->first(['p.id as project_id', 'j.variant_id']);
+            abort_unless($job, 422, 'Choose a completed variant from this release.');
+            $identity = ['project_id' => $job->project_id, 'variant_id' => $job->variant_id,
+                'destination_type' => 'release_hub', 'destination_id' => $releaseId, 'publication_token' => $hub->public_token];
+            $link = DB::table('campaign_links')->where($identity)->first();
+            if ($link) return '/r/'.$link->opaque_id;
+            $token = Str::random(32);
+            DB::table('campaign_links')->insert([...$identity, 'opaque_id' => $token, 'created_at' => now(), 'updated_at' => now()]);
+            return '/r/'.$token;
+        });
+        return ['url' => $path];
     }
 
-    /**
-     * Redirect through attribution tracking
-     */
-    public function redirect(Request $request, string $opaqueId)
+    public function visit(Request $request, string $token)
     {
-        $link = DB::table('campaign_links')
-            ->where('opaque_id', $opaqueId)
-            ->first();
-
-        if (!$link) {
-            abort(404, 'Link not found');
-        }
-
-        // Record visit event
-        $eventId = Str::uuid();
-        
-        DB::table('campaign_events')->insert([
-            'campaign_link_id' => $link->id,
-            'event_type' => 'visit',
-            'event_id' => $eventId,
-            'event_data' => json_encode([
-                'user_agent' => $request->userAgent(),
-                'ip' => $request->ip(),
-                'referrer' => $request->header('referer'),
-            ]),
-            'event_time' => now(),
-            'created_at' => now(),
-            'updated_at' => now(),
+        $link = DB::table('campaign_links as l')->join('release_hubs as h', function ($join) {
+            $join->on('h.release_id', '=', 'l.destination_id')->on('h.public_token', '=', 'l.publication_token');
+        })->join('releases as r', 'r.id', '=', 'h.release_id')->where('r.published', true)
+            ->where('l.destination_type', 'release_hub')->where('l.opaque_id', $token)->first(['l.id', 'h.public_token']);
+        abort_unless($link, 404);
+        if ($request->isMethod('GET')) DB::table('campaign_events')->insert([
+            'campaign_link_id' => $link->id, 'event_type' => 'visit', 'event_id' => (string) Str::uuid(),
+            'event_time' => now(), 'created_at' => now(), 'updated_at' => now(),
         ]);
-
-        // Determine destination URL
-        $destinationUrl = match ($link->destination_type) {
-            'release_hub' => url("/hub/release/{$link->destination_id}"),
-            'ticket_page' => url("/tickets/event/{$link->destination_id}"),
-            'artist_site' => url("/artist/{$link->destination_id}"),
-            default => url('/'),
-        };
-
-        return redirect($destinationUrl);
-    }
-
-    /**
-     * Record campaign event (play_start, play_3s, click_cta, etc.)
-     */
-    public function trackEvent(Request $request)
-    {
-        $data = $request->validate([
-            'opaque_id' => 'required|string|size:16',
-            'event_type' => 'required|string|in:play_start,play_3s,play_chorus,click_cta,reservation',
-            'event_data' => 'array',
-        ]);
-
-        $link = DB::table('campaign_links')
-            ->where('opaque_id', $data['opaque_id'])
-            ->first();
-
-        if (!$link) {
-            return response()->json(['error' => 'Link not found'], 404);
-        }
-
-        $eventId = Str::uuid();
-
-        DB::table('campaign_events')->insert([
-            'campaign_link_id' => $link->id,
-            'event_type' => $data['event_type'],
-            'event_id' => $eventId,
-            'event_data' => json_encode($data['event_data'] ?? []),
-            'event_time' => now(),
-            'created_at' => now(),
-            'updated_at' => now(),
-        ]);
-
-        return response()->json(['tracked' => true]);
-    }
-
-    /**
-     * Get analytics for a project
-     */
-    public function analytics(int $projectId)
-    {
-        $links = DB::table('campaign_links')
-            ->where('project_id', $projectId)
-            ->get();
-
-        $variantStats = [];
-
-        foreach ($links as $link) {
-            if (!isset($variantStats[$link->variant_id])) {
-                $variantStats[$link->variant_id] = [
-                    'variant_id' => $link->variant_id,
-                    'visits' => 0,
-                    'play_starts' => 0,
-                    'retained_3s' => 0,
-                    'click_cta' => 0,
-                    'reservations' => 0,
-                ];
-            }
-
-            $events = DB::table('campaign_events')
-                ->where('campaign_link_id', $link->id)
-                ->select('event_type', DB::raw('count(*) as count'))
-                ->groupBy('event_type')
-                ->pluck('count', 'event_type');
-
-            $variantStats[$link->variant_id]['visits'] += $events['visit'] ?? 0;
-            $variantStats[$link->variant_id]['play_starts'] += $events['play_start'] ?? 0;
-            $variantStats[$link->variant_id]['retained_3s'] += $events['play_3s'] ?? 0;
-            $variantStats[$link->variant_id]['click_cta'] += $events['click_cta'] ?? 0;
-            $variantStats[$link->variant_id]['reservations'] += $events['reservation'] ?? 0;
-        }
-
-        return response()->json([
-            'project_id' => $projectId,
-            'variants' => array_values($variantStats),
-        ]);
+        return redirect('/hub/'.$link->public_token)->header('Cache-Control', 'private, no-store');
     }
 }

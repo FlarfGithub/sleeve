@@ -17,7 +17,8 @@ final class SessionController extends Controller
 {
     private function email(Request $request): string
     {
-        $request->merge(['email' => Str::lower(trim((string) $request->input('email')))]);
+        $input = $request->input('email');
+        if (is_string($input)) $request->merge(['email' => Str::lower(trim($input))]);
         return $request->validate(['email' => 'required|email|max:254'])['email'];
     }
 
@@ -25,7 +26,7 @@ final class SessionController extends Controller
     {
         $rule = PasswordRule::min(15);
         if (!app()->environment('testing')) $rule->uncompromised();
-        return ['required', 'string', 'max:128', 'confirmed', $rule];
+        return ['required', 'string', 'max:128', 'confirmed', $rule, function ($attribute, $value, $fail) { if (is_string($value) && strlen($value) > 72 && config('hashing.driver', 'bcrypt') === 'bcrypt') $fail('Parola depășește limita de 72 bytes.'); }];
     }
 
     private function captcha(Request $request): void
@@ -50,7 +51,13 @@ final class SessionController extends Controller
         $request->session()->regenerate();
         $user->forceFill(['last_login_at' => now(), 'last_login_ip' => $request->ip()])->save();
         RateLimiter::clear('login:'.hash('sha256', $user->email.'|'.$request->ip()));
-        return response()->json(['redirect' => $user->hasVerifiedEmail() ? '/workspace' : '/verify-email']);
+        return response()->json(['redirect' => $user->hasVerifiedEmail() ? self::verifiedDestination($request) : '/verify-email']);
+    }
+
+    public static function verifiedDestination(Request $request): string
+    {
+        $path = $request->session()->pull('ticket.return');
+        return is_string($path) && preg_match('~^/events/[A-Za-z0-9]{32}$~D', $path) ? $path : '/workspace';
     }
 
     public function register(Request $request)
@@ -65,8 +72,9 @@ final class SessionController extends Controller
         } catch (\Illuminate\Database\UniqueConstraintViolationException $e) {
             return response()->json(['message' => 'Dacă ai deja un cont, autentifică-te sau resetează parola.']);
         }
-        $user->sendEmailVerificationNotification();
-        return $this->loginResponse($request, $user);
+        $response = $this->loginResponse($request, $user);
+        try { $user->sendEmailVerificationNotification(); } catch (\Throwable $e) { report($e); }
+        return $response;
     }
 
     public function login(Request $request)
@@ -79,7 +87,7 @@ final class SessionController extends Controller
         RateLimiter::hit($key, 300);
         $user = User::where('email', $email)->first();
         $valid = app(\Illuminate\Support\Timebox::class)->call(function ($timebox) use ($user, $password) {
-            return $user && Hash::check($password, $user->password) && !$user->isLocked();
+            return $user && $this->acceptablePasswordLength($password) && Hash::check($password, $user->password) && !$user->isLocked();
         }, 350000);
         if (!$valid) throw ValidationException::withMessages(['email' => 'Datele de autentificare sunt incorecte.']);
         if (Hash::needsRehash($user->password)) $user->forceFill(['password' => $password])->save();
@@ -119,6 +127,7 @@ final class SessionController extends Controller
                 return true;
             }
             $codes = $factor->recovery_codes ?? [];
+            if (!is_array($codes)) return false;
             foreach ($codes as $index => $hash) {
                 if (hash_equals($hash, hash('sha256', strtoupper(trim($code))))) {
                     unset($codes[$index]);
@@ -130,10 +139,15 @@ final class SessionController extends Controller
         });
     }
 
+    private function acceptablePasswordLength(string $password): bool
+    {
+        return config('hashing.driver', 'bcrypt') !== 'bcrypt' || strlen($password) <= 72;
+    }
+
     private function confirmPassword(Request $request): void
     {
         $password = $request->validate(['current_password' => 'required|string|max:128'])['current_password'];
-        if (!Hash::check($password, $request->user()->password)) throw ValidationException::withMessages(['current_password' => 'Parola curentă este incorectă.']);
+        if (!$this->acceptablePasswordLength($password) || !Hash::check($password, $request->user()->password)) throw ValidationException::withMessages(['current_password' => 'Parola curentă este incorectă.']);
     }
 
     public function beginMfa(Request $request)
