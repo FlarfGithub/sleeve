@@ -1,3 +1,4 @@
+use App'sControllers'MerchController;
 <?php
 
 use App\Http\Controllers\Auth\SessionController;
@@ -11,6 +12,7 @@ use App\Http\Controllers\JackpotController;
 use App\Http\Controllers\JobController;
 use App\Http\Controllers\HubController;
 use App\Http\Controllers\TicketController;
+use App\Http\Controllers\ShowController;
 use App\Http\Controllers\AttributionController;
 use App\Http\Middleware\OwnsWorkspaceResource;
 use Illuminate\Foundation\Auth\EmailVerificationRequest;
@@ -33,6 +35,7 @@ Route::get('/hub/{token}/preview', [HubController::class, 'preview'])->where('to
 Route::get('/r/{token}', [AttributionController::class, 'visit'])->where('token', '[A-Za-z0-9]{32}')->middleware('throttle:60,1,campaign-visit:');
 Route::get('/events/{token}', [TicketController::class, 'page'])->where('token', '[A-Za-z0-9]{32}')->middleware('throttle:60,1,event-page:');
 Route::get('/events/{token}/access', [TicketController::class, 'access'])->where('token', '[A-Za-z0-9]{32}')->middleware('throttle:20,1,event-access:');
+Route::get('/shows/{token}', [ShowController::class, 'page'])->where('token', '[A-Za-z0-9]{32}')->middleware('throttle:60,1,show-page:');
 if (app()->environment(['local', 'testing'])) {
     Route::view('/album-demo', 'album-demo')->name('albums.demo');
     Route::get('/jackpot-demo', [JackpotDemoController::class, 'index'])->name('jackpot.demo');
@@ -82,6 +85,7 @@ Route::middleware('auth')->group(function () use ($authPage) {
 
 Route::middleware(['auth', 'verified'])->group(function () use ($authPage) {
     Route::get('/workspace/tickets', fn () => Inertia::render('TicketsWorkspace'));
+    Route::get('/workspace/shows', fn () => Inertia::render('ShowsWorkspace'));
     Route::get('/workspace', [WorkspaceController::class, 'page']);
     Route::get('/workspace/albums', fn (Request $request) => Inertia::render('Albums', [
         'name' => $request->user()->name,
@@ -113,6 +117,14 @@ Route::middleware(['auth', 'verified'])->group(function () use ($authPage) {
         Route::delete('/events/{eventId}/publish', [TicketController::class, 'unpublish'])->whereNumber('eventId');
         Route::post('/event-reservations/{token}', [TicketController::class, 'reserve'])->where('token', '[A-Za-z0-9]{32}')->middleware('throttle:10,1,event-reserve:');
         Route::delete('/event-reservations/{token}', [TicketController::class, 'cancel'])->where('token', '[A-Za-z0-9]{32}')->middleware('throttle:10,1,event-cancel:');
+        Route::get('/shows', [ShowController::class, 'index']);
+        Route::post('/shows', [ShowController::class, 'create'])->middleware('throttle:10,10,show-create:');
+        Route::post('/shows/{id}/publish', [ShowController::class, 'publish'])->whereNumber('id')->middleware('throttle:10,10,show-publish:');
+        Route::post('/shows/{id}/check', [ShowController::class, 'check'])->whereNumber('id')->middleware('throttle:120,1,show-check:');
+        Route::post('/show-reservations/{token}', [ShowController::class, 'reserve'])->where('token', '[A-Za-z0-9]{32}')->middleware('throttle:10,1,show-reserve:');
+        Route::get('/merch', [\App\Http\Controllers\MerchController::class, 'index']);
+        Route::post('/merch', [\App\Http\Controllers\MerchController::class, 'create'])->middleware('throttle:10,10,merch-create:');
+        Route::get('/merch/{id}/{file}', [\App\Http\Controllers\MerchController::class, 'download'])->whereNumber('id')->where('file', 'mockup|print')->middleware('throttle:60,1,merch-download:');
         Route::get('/releases', [WorkspaceController::class, 'index']);
         Route::post('/releases', [WorkspaceController::class, 'create'])->middleware('throttle:10,10,release-create:');
         Route::middleware(OwnsWorkspaceResource::class)->group(function () {
