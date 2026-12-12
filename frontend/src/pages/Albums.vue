@@ -8,6 +8,8 @@ import {
   Check,
   Disc3,
   ImagePlus,
+  GripVertical,
+  RotateCcw,
   Music2,
   Pencil,
   Play,
@@ -23,13 +25,17 @@ import {
   fileTitle,
   moveTrack,
   nextTrack,
-  uploadFiles,
+  uploadBatch,
+  dropOrder,
   type Album,
   type Details,
   type Summary,
   type Track,
 } from "../lib/album";
 import Destinations from "./Destinations.vue";
+import LanguagePicker from "@/components/LanguagePicker.vue";
+import { tr } from "@/lib/i18n";
+import { albumIssue } from "@/lib/albumCopy";
 
 const props = defineProps<{ name: string }>();
 const base = "/api/workspace/albums";
@@ -41,7 +47,7 @@ const revision = ref(Date.now());
 const busy = ref(false);
 const consent = ref(false);
 const error = ref("");
-const message = ref("");
+const message = ref<() => string>(() => "");
 
 const blank = (): Details => ({ title: "", artist: props.name, release_date: null });
 const form = ref(blank());
@@ -65,12 +71,12 @@ async function act(task: () => Promise<void>) {
   if (busy.value) return;
   busy.value = true;
   error.value = "";
-  message.value = "";
+  message.value = () => "";
   try {
     await task();
   } catch (e) {
-    error.value = e instanceof Error ? e.message : "Could not save changes.";
-    message.value = "";
+    error.value = e instanceof Error ? e.message : tr('Could not save changes.', 'Nu am putut salva modificările.', 'No se pudieron guardar los cambios.', 'Impossible d’enregistrer les modifications.');
+    message.value = () => "";
   } finally {
     busy.value = false;
   }
@@ -91,6 +97,8 @@ function open(record?: Album) {
     else library.value[index] = record;
   }
   if (switched) {
+    retry.value = undefined;
+    resetDrag();
     history.replaceState(
       history.state,
       "",
@@ -101,7 +109,7 @@ function open(record?: Album) {
 
 function select(id?: number) {
   if (busy.value || (id !== undefined && id === album.value?.id)) return;
-  if ((dirty.value || renamed.value) && !confirm("Discard unsaved edits?")) return;
+  if ((dirty.value || renamed.value || retry.value) && !confirm(tr('Discard unsaved edits and pending uploads?', 'Renunți la modificările nesalvate și la fișierele în așteptare?', '¿Descartar cambios sin guardar y archivos pendientes?', 'Abandonner les modifications et les fichiers en attente ?'))) return;
   return act(async () =>
     open(id === undefined ? undefined : await request<Album>(`${base}/${id}`)),
   );
@@ -131,7 +139,7 @@ function save() {
     open(
       await request<Album>(album.value ? url.value : base, album.value ? "PATCH" : "POST", data),
     );
-    message.value = "Album saved.";
+    message.value = () => tr('Album saved.', 'Album salvat.', 'Álbum guardado.', 'Album enregistré.');
   });
 }
 
@@ -139,34 +147,71 @@ function change(path: string, method = "POST", body?: object) {
   return act(async () => {
     const record = await request<Album>(url.value + path, method, body);
     open(record);
-    message.value =
+    message.value = () =>
       path === "/distribution"
-        ? `Sent to ${record.distribution.platforms.length} destinations · Simulation only`
-        : "Changes saved.";
+        ? `${tr('Simulation only', 'Doar simulare', 'Solo simulación', 'Simulation uniquement')} · ${tr('Destinations', 'Destinații', 'Destinos', 'Destinations')}: ${record.distribution.platforms.length}`
+        : tr('Changes saved.', 'Modificări salvate.', 'Cambios guardados.', 'Modifications enregistrées.');
   });
 }
 
+const retry = ref<ReturnType<typeof uploadBatch>>();
 function upload(event: Event, kind: "cover" | "audio") {
   const input = event.target as HTMLInputElement;
   const files = Array.from(input.files ?? []);
   input.value = "";
   if (!files.length || locked.value || !album.value) return;
-  const remaining = maxTracks - album.value.tracks.length;
-  const endpoint = url.value + (kind === "audio" ? "/tracks" : "/cover");
-  return act(async () => {
-    if (kind === "audio" && files.length > remaining) {
-      throw new Error(`Only ${remaining} track slots available. No files uploaded.`);
+  if (kind === "audio") {
+    if (retry.value) return;
+    if (files.length > maxTracks - album.value.tracks.length) {
+      error.value = tr('An album can hold up to 50 tracks.', 'Un album poate avea cel mult 50 de piese.', 'Un álbum admite hasta 50 pistas.', 'Un album peut contenir 50 pistes au maximum.');
+      return;
     }
-    await uploadFiles(files, async (file, index) => {
-      message.value = `Saving ${index + 1} of ${files.length} · ${file.name}`;
-      const data = new FormData();
-      data.set(kind, file);
-      if (kind === "audio") data.set("title", fileTitle(file.name));
-      open(await request<Album>(endpoint, "POST", data));
-      if (kind === "cover") revision.value = Math.max(Date.now(), revision.value + 1);
-    });
-    message.value = "Upload complete.";
+    retry.value = uploadBatch(files);
+    return resume();
+  }
+  return act(async () => {
+    const data = new FormData();
+    data.set('cover', files[0]);
+    open(await request<Album>(url.value + '/cover', 'POST', data));
+    revision.value = Math.max(Date.now(), revision.value + 1);
+    message.value = () => tr('Cover saved.', 'Copertă salvată.', 'Portada guardada.', 'Pochette enregistrée.');
   });
+}
+
+function resume() {
+  const queue = retry.value;
+  if (!queue || locked.value || !album.value) return;
+  const endpoint = url.value + '/tracks';
+  return act(async () => {
+    await queue.run(async ({file, id}) => {
+      const remaining = queue.pending.length;
+      message.value = () => `${tr('Remaining', 'Rămase', 'Pendientes', 'Restantes')}: ${remaining} · ${file.name}`;
+      const data = new FormData();
+      data.set('upload_id', id);
+      data.set('audio', file);
+      data.set('title', fileTitle(file.name));
+      open(await request<Album>(endpoint, 'POST', data));
+    });
+    retry.value = undefined;
+    message.value = () => tr('Upload complete.', 'Încărcare finalizată.', 'Carga completada.', 'Envoi terminé.');
+  });
+}
+
+const dragged = ref<number>();
+const over = ref<number>();
+function resetDrag() { dragged.value = over.value = undefined; }
+function startDrag(e: DragEvent, id: number) {
+  if (locked.value || !e.dataTransfer) return e.preventDefault();
+  dragged.value = id;
+  e.dataTransfer.effectAllowed = 'move';
+  e.dataTransfer.setData('text/plain', String(id));
+}
+function onDrop(id: number) {
+  const source = dragged.value;
+  resetDrag();
+  if (locked.value || source === undefined || !album.value) return;
+  const order = dropOrder(album.value.tracks.map(t => t.id), source, id);
+  if (order) change('/tracks/order', 'PUT', {track_ids: order});
 }
 
 function move(from: number, to: number) {
@@ -180,13 +225,13 @@ function move(from: number, to: number) {
     });
 }
 function remove(track?: Track) {
-  if (!confirm(`Delete ${track?.title ?? album.value?.title} permanently?`)) return;
+  if (!confirm(`${tr('Delete permanently', 'Ștergi definitiv', 'Eliminar definitivamente', 'Supprimer définitivement')} «${track?.title ?? album.value?.title}»?`)) return;
   if (track) return change(`/tracks/${track.id}`, "DELETE");
   return act(async () => {
     await request(url.value, "DELETE");
     library.value = library.value.filter((a) => a.id !== album.value?.id);
     open();
-    message.value = "Album deleted.";
+    message.value = () => tr('Album deleted.', 'Album șters.', 'Álbum eliminado.', 'Album supprimé.');
   });
 }
 
@@ -214,7 +259,7 @@ async function play(track?: Track) {
     )
       return;
     stop();
-    error.value = "This track could not be played in this browser.";
+    error.value = tr('This track could not be played in this browser.', 'Browserul nu a putut reda piesa.', 'Este navegador no pudo reproducir la pista.', 'Ce navigateur n’a pas pu lire la piste.');
   }
 }
 </script>
@@ -222,26 +267,27 @@ async function play(track?: Track) {
   <Head title="Album Engine" />
   <main class="albums">
     <nav>
-      <a href="/workspace"><ArrowLeft /> Workspace</a><a href="/workspace/artist">Artist website</a>
+      <a href="/workspace"><ArrowLeft /> {{ tr('Workspace', 'Spațiu de lucru', 'Espacio de trabajo', 'Espace de travail') }}</a><a href="/workspace/artist">{{ tr('Artist website', 'Site-ul artistului', 'Sitio del artista', 'Site de l’artiste') }}</a>
+      <LanguagePicker />
     </nav>
     <header>
       <h1>Album Engine<span>.</span></h1>
       <select
-        aria-label="Album library"
+        :aria-label="tr('Album library', 'Bibliotecă de albume', 'Biblioteca de álbumes', 'Bibliothèque d’albums')"
         :value="album?.id ?? ''"
         :disabled="busy"
         @change="selectFromLibrary"
       >
-        <option value="">New album</option>
+        <option value="">{{ tr('New album', 'Album nou', 'Nuevo álbum', 'Nouvel album') }}</option>
         <option v-for="a in library" :key="a.id" :value="a.id">
           {{ a.title }} · {{ a.artist }}
         </option>
       </select>
-      <button :disabled="busy" @click="select()"><Plus />New album</button>
+      <button :disabled="busy" @click="select()"><Plus />{{ tr('New album', 'Album nou', 'Nuevo álbum', 'Nouvel album') }}</button>
     </header>
     <div class="notice" aria-live="polite">
       <span v-if="error" role="alert">{{ error }}</span
-      ><template v-else>{{ message || (busy ? "Loading…" : "") }}</template>
+      ><template v-else>{{ message() || (busy ? tr('Loading…', 'Se încarcă…', 'Cargando…', 'Chargement…') : "") }}</template>
     </div>
     <div class="desk">
       <section class="sleeve">
@@ -250,28 +296,28 @@ async function play(track?: Track) {
             v-if="album?.has_cover"
             :key="revision"
             :src="`${url}/cover?v=${revision}`"
-            alt="Album cover"
+            :alt="tr('Album cover', 'Coperta albumului', 'Portada del álbum', 'Pochette de l’album')"
           />
           <div v-else class="placeholder">
-            <Disc3 /><strong>{{ form.title || "Untitled" }}</strong><span>{{ form.artist }}</span>
+            <Disc3 /><strong>{{ form.title || tr('Untitled', 'Fără titlu', 'Sin título', 'Sans titre') }}</strong><span>{{ form.artist }}</span>
           </div>
         </div>
         <label v-if="album" class="picker"
-          ><ImagePlus />{{ album.has_cover ? "Replace cover" : "Add cover"
+          ><ImagePlus />{{ album.has_cover ? tr('Replace cover', 'Schimbă coperta', 'Cambiar portada', 'Changer la pochette') : tr('Add cover', 'Adaugă copertă', 'Añadir portada', 'Ajouter une pochette')
           }}<input
             type="file"
             accept="image/jpeg,image/png"
-            aria-label="Cover file"
+            :aria-label="tr('Cover file', 'Fișierul copertei', 'Archivo de portada', 'Fichier de la pochette')"
             :disabled="locked"
             @change="upload($event, 'cover')"
         /></label>
-        <small v-if="album">Square JPG or PNG · 300–5000 px · 10 MB max</small>
+        <small v-if="album">{{ tr('Square JPG or PNG · 300–5000 px · 10 MB max', 'JPG sau PNG pătrat · 300–5000 px · maximum 10 MB', 'JPG o PNG cuadrado · 300–5000 px · máximo 10 MB', 'JPG ou PNG carré · 300–5000 px · 10 Mo maximum') }}</small>
       </section>
       <section>
         <form @submit.prevent="save">
-          <h2>{{ album ? "Record details" : "New album" }}</h2>
+          <h2>{{ album ? tr('Record details', 'Detaliile albumului', 'Detalles del álbum', 'Détails de l’album') : tr('New album', 'Album nou', 'Nuevo álbum', 'Nouvel album') }}</h2>
           <label
-            >Album title<input
+            >{{ tr('Album title', 'Titlul albumului', 'Título del álbum', 'Titre de l’album') }}<input
               required
               maxlength="160"
               v-model.trim="form.title"
@@ -279,19 +325,19 @@ async function play(track?: Track) {
           /></label>
           <div class="pair">
             <label
-              >Artist<input
+              >{{ tr('Artist', 'Artist', 'Artista', 'Artiste') }}<input
                 required
                 maxlength="160"
                 v-model.trim="form.artist"
                 :disabled="detailsLocked"
             /></label>
             <label
-              >Release date<input type="date" v-model="form.release_date" :disabled="detailsLocked"
+              >{{ tr('Release date', 'Data lansării', 'Fecha de lanzamiento', 'Date de sortie') }}<input type="date" v-model="form.release_date" :disabled="detailsLocked"
             /></label>
           </div>
           <div class="actions">
             <button :disabled="detailsLocked || (!!album && !dirty)">
-              <Save />{{ album ? "Save details" : "Create album" }}
+              <Save />{{ album ? tr('Save details', 'Salvează detaliile', 'Guardar detalles', 'Enregistrer les détails') : tr('Create album', 'Creează albumul', 'Crear álbum', 'Créer l’album') }}
             </button>
             <button
               v-if="album && dirty"
@@ -300,28 +346,33 @@ async function play(track?: Track) {
               :disabled="busy"
               @click="open(album)"
             >
-              Discard
+              {{ tr('Discard', 'Renunță la modificări', 'Descartar cambios', 'Annuler les modifications') }}
             </button>
           </div>
         </form>
         <template v-if="album">
           <section class="tracks">
             <h2>
-              Tracklist
+              {{ tr('Tracklist', 'Lista pieselor', 'Lista de pistas', 'Liste des pistes') }}
               <small
                 >{{ album.tracks.length }} / {{ maxTracks }} · {{ clock(album.duration_ms) }}</small
               >
             </h2>
             <label class="picker"
-              ><Music2 />Add tracks<input
+              ><Music2 />{{ tr('Add tracks', 'Adaugă piese', 'Añadir pistas', 'Ajouter des pistes') }}<input
                 type="file"
                 multiple
                 accept=".mp3,.wav,.flac"
-                :disabled="locked || album.tracks.length >= maxTracks"
-                aria-label="Audio files"
+                :disabled="locked || !!retry || album.tracks.length >= maxTracks"
+                :aria-label="tr('Audio files', 'Fișiere audio', 'Archivos de audio', 'Fichiers audio')"
                 @change="upload($event, 'audio')"
             /></label>
-            <small>MP3, WAV or FLAC · 200 MB per track</small>
+            <small>{{ tr('MP3, WAV or FLAC · 200 MB per track', 'MP3, WAV sau FLAC · 200 MB pe piesă', 'MP3, WAV o FLAC · 200 MB por pista', 'MP3, WAV ou FLAC · 200 Mo par piste') }}</small>
+            <div class="retry" v-if="retry && !busy">
+              <span>{{ retry.pending[0]?.file.name }} · {{ retry.pending.length }} {{ tr('pending','în așteptare','pendientes','en attente') }}</span>
+              <button :disabled="locked" @click="resume"><RotateCcw />{{ tr('Retry','Reia','Reintentar','Réessayer') }}</button>
+              <button class="quiet" @click="retry=undefined;error=''">{{ tr('Cancel queue','Anulează coada','Cancelar cola','Annuler la file') }}</button>
+            </div>
             <div v-if="active" class="player">
               <b>{{ active.title }}</b
               ><audio
@@ -338,44 +389,46 @@ async function play(track?: Track) {
               <li
                 v-for="(track, i) in album.tracks"
                 :key="track.id"
-                :class="{ selected: track.id === active?.id }"
+                :class="{ selected: track.id === active?.id, target: dragged !== undefined && over === track.id && dragged !== over }"
+                @dragover.prevent="over=track.id" @drop.prevent="onDrop(track.id)"
               >
                 <template v-if="editing === track.id">
                   <input
-                    aria-label="Track title"
+                    :aria-label="tr('Track title', 'Titlul piesei', 'Título de la pista', 'Titre de la piste')"
                     :disabled="busy"
                     v-model.trim="title"
                     maxlength="160"
                     @keydown.esc="editing = undefined"
                   />
                   <button
-                    title="Save title"
+                    :title="tr('Save title', 'Salvează titlul', 'Guardar título', 'Enregistrer le titre')"
                     :disabled="busy || !title || !renamed"
                     @click="change(`/tracks/${track.id}`, 'PATCH', { title })"
                   >
                     <Check />
                   </button>
-                  <button title="Cancel edit" :disabled="busy" @click="editing = undefined">
+                  <button :title="tr('Cancel edit', 'Anulează editarea', 'Cancelar edición', 'Annuler la modification')" :disabled="busy" @click="editing = undefined">
                     <X />
                   </button>
                 </template>
                 <template v-else>
-                  <button class="song" :title="'Play ' + track.title" @click="play(track)">
+                  <span class="handle" v-if="!locked && album.tracks.length > 1" draggable="true" @dragstart="startDrag($event,track.id)" @dragend="resetDrag" :title="tr('Drag to reorder','Trage pentru reordonare','Arrastra para reordenar','Glisser pour réordonner')"><GripVertical /></span>
+                  <button class="song" :title="tr('Play', 'Redă', 'Reproducir', 'Lire') + ' ' + track.title" @click="play(track)">
                     <Play />{{ track.position }}. {{ track.title }}</button
                   ><small>{{ clock(track.duration_ms) }}</small>
                   <div class="tools">
-                    <button title="Move up" :disabled="locked || i === 0" @click="move(i, i - 1)">
+                    <button :title="tr('Move up', 'Mută mai sus', 'Subir', 'Monter')" :disabled="locked || i === 0" @click="move(i, i - 1)">
                       <ArrowUp />
                     </button>
                     <button
-                      title="Move down"
+                      :title="tr('Move down', 'Mută mai jos', 'Bajar', 'Descendre')"
                       :disabled="locked || i === album.tracks.length - 1"
                       @click="move(i, i + 1)"
                     >
                       <ArrowDown />
                     </button>
                     <button
-                      title="Rename track"
+                      :title="tr('Rename track', 'Redenumește piesa', 'Renombrar pista', 'Renommer la piste')"
                       :disabled="locked"
                       @click="
                         editing = track.id;
@@ -384,7 +437,7 @@ async function play(track?: Track) {
                     >
                       <Pencil />
                     </button>
-                    <button title="Delete track" :disabled="locked" @click="remove(track)">
+                    <button :title="tr('Delete track', 'Șterge piesa', 'Eliminar pista', 'Supprimer la piste')" :disabled="locked" @click="remove(track)">
                       <Trash2 />
                     </button>
                   </div>
@@ -393,34 +446,33 @@ async function play(track?: Track) {
             </TransitionGroup>
           </section>
           <section class="approval">
-            <h2>{{ album.status === "ready" ? "Approved · Private" : "Release checklist" }}</h2>
-            <p v-for="issue in album.issues" :key="issue">{{ issue }}</p>
+            <h2>{{ album.status === "ready" ? tr('Approved · Private', 'Aprobat · Privat', 'Aprobado · Privado', 'Approuvé · Privé') : tr('Release checklist', 'Verificări înainte de lansare', 'Revisión del lanzamiento', 'Vérifications avant la sortie') }}</h2>
+            <p v-for="(issue, key) in album.issues" :key="key">{{ albumIssue(key, issue, album.tracks) }}</p>
             <template v-if="album.status === 'draft'">
               <label class="consent"
-                ><input type="checkbox" v-model="consent" :disabled="locked" /> I have rights to the
-                tracks and artwork.</label
+                ><input type="checkbox" v-model="consent" :disabled="locked" /> {{ tr('I have rights to the tracks and artwork.', 'Dețin drepturile asupra pieselor și copertei.', 'Tengo los derechos de las pistas y la portada.', 'Je détiens les droits sur les pistes et la pochette.') }}</label
               >
               <button
-                :disabled="locked || !consent || !!Object.keys(album.issues).length"
+                :disabled="locked || !!retry || !consent || !!Object.keys(album.issues).length"
                 @click="change('/ready', 'POST', { rights_consent: consent })"
               >
-                <Check />Approve album
+                <Check />{{ tr('Approve album', 'Aprobă albumul', 'Aprobar álbum', 'Approuver l’album') }}
               </button>
             </template>
             <template v-else>
-              <p>Edits reset approval and simulation.</p>
+              <p>{{ tr('Edits reset approval and simulation.', 'Modificările anulează aprobarea și simularea.', 'Los cambios anulan la aprobación y la simulación.', 'Les modifications annulent l’approbation et la simulation.') }}</p>
               <button
                 v-if="album.distribution.status === 'draft'"
-                :disabled="locked"
+                :disabled="locked || !!retry"
                 @click="change('/distribution')"
               >
-                Simulate distribution
+                {{ tr('Simulate distribution', 'Simulează distribuția', 'Simular distribución', 'Simuler la distribution') }}
               </button>
               <Destinations :key="album.id" :distribution="album.distribution" />
             </template>
           </section>
           <button class="danger" :disabled="locked" @click="remove()">
-            <Trash2 />Delete album
+            <Trash2 />{{ tr('Delete album', 'Șterge albumul', 'Eliminar álbum', 'Supprimer l’album') }}
           </button>
         </template>
       </section>
@@ -428,6 +480,13 @@ async function play(track?: Track) {
   </main>
 </template>
 <style scoped>
+.handle {cursor:grab;color:#476280;padding:8px 2px;user-select:none}
+.handle:active {cursor:grabbing}
+.target {box-shadow:inset 0 -3px var(--deep-blue);background:var(--ice-blue)}
+.retry {display:flex;align-items:center;flex-wrap:wrap;gap:10px;margin-top:12px}
+.retry span {flex:1;overflow-wrap:anywhere;min-width:100px}
+.actions {flex-wrap:wrap}
+
 .albums {
   width: min(1140px, 100%);
   margin: auto;

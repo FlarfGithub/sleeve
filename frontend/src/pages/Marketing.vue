@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { locale, tr } from '@/lib/i18n';
+import LanguagePicker from '@/components/LanguagePicker.vue';
 import { computed, ref } from "vue";
 import { ArrowUpRight, ArrowRight } from "@lucide/vue";
 import AccountMenu from "../components/auth/AccountMenu.vue";
@@ -10,62 +12,58 @@ import coast from "../assets/coast.webp";
 import concert from "../assets/concert.webp";
 import actions from "../assets/actions.webp";
 const props = defineProps<{ section: string }>();
-const pages = [
+const pages = computed(() => [
   {
     id: "home",
     path: "/",
-    name: "Home",
-    eyebrow: "THE INDEPENDENT ARTIST WORKSPACE",
-    title: "Your music.",
-    accent: "Your move.",
-    description:
-      "A space to shape your next release, build visuals around your sound and get closer to the people listening.",
+    name: tr('Home', 'Acasă', 'Inicio', 'Accueil'),
+    eyebrow: tr('THE INDEPENDENT ARTIST WORKSPACE', 'SPAȚIUL DE LUCRU AL ARTIȘTILOR INDEPENDENȚI', 'EL ESPACIO DE TRABAJO DEL ARTISTA INDEPENDIENTE', 'L’ESPACE DE TRAVAIL DES ARTISTES INDÉPENDANTS'),
+    title: tr('Your music.', 'Muzica ta.', 'Tu música.', 'Ta musique.'),
+    accent: tr('Your move.', 'Tu decizi.', 'Tú decides.', 'À toi de jouer.'),
+    description: tr('A space to shape your next release, build visuals around your sound and get closer to the people listening.', 'Un loc în care să pregătești următoarea lansare, să creezi imagini pe ritmul muzicii tale și să te apropii de cei care te ascultă.', 'Un espacio para dar forma a tu próximo lanzamiento, crear imágenes al ritmo de tu música y acercarte a quienes te escuchan.', 'Un espace pour préparer ta prochaine sortie, créer des visuels à l’image de ta musique et te rapprocher de ton public.'),
     image: mira,
     number: "01",
-    feature: "One release. Endless possibilities.",
+    feature: tr('One release. Endless possibilities.', 'O lansare. Posibilități nelimitate.', 'Un lanzamiento. Posibilidades infinitas.', 'Une sortie. Des possibilités infinies.'),
   },
   {
     id: "studio",
     path: "/studio",
-    name: "Studio",
-    eyebrow: "SLEEVE / STUDIO",
-    title: "Start with",
-    accent: "the sound.",
-    description:
-      "Keep your masters, artwork and release plans together. Give your next record a home before it meets the world.",
+    name: tr('Studio', 'Studio', 'Estudio', 'Studio'),
+    eyebrow: tr('SLEEVE / STUDIO', 'SLEEVE / STUDIO', 'SLEEVE / ESTUDIO', 'SLEEVE / STUDIO'),
+    title: tr('Start with', 'Începe cu', 'Empieza por', 'Tout part'),
+    accent: tr('the sound.', 'sunetul.', 'el sonido.', 'du son.'),
+    description: tr('Keep your masters, artwork and release plans together. Give your next record a home before it meets the world.', 'Păstrează în același loc masterele, grafica și planurile de lansare. Oferă-i următorului tău disc un loc al lui înainte să ajungă la public.', 'Reúne tus másteres, portadas y planes de lanzamiento. Dale un hogar a tu próximo disco antes de presentarlo al mundo.', 'Rassemble tes masters, tes pochettes et tes projets de sortie. Donne une place à ton prochain disque avant de le dévoiler au monde.'),
     image: coast,
     number: "02",
-    feature: "Make space for your next idea.",
+    feature: tr('Make space for your next idea.', 'Fă loc următoarei tale idei.', 'Haz sitio para tu próxima idea.', 'Fais de la place à ta prochaine idée.'),
   },
   {
     id: "jackpot",
     path: "/jackpot",
     name: "Jackpot",
     eyebrow: "SLEEVE / JACKPOT",
-    title: "Make your",
-    accent: "music move.",
-    description:
-      "Turn your artwork and track into short vertical video variations, ready to preview in your workspace.",
+    title: tr('Make your', 'Dă viață', 'Dale vida', 'Anime'),
+    accent: tr('music move.', 'muzicii tale.', 'a tu música.', 'ta musique.'),
+    description: tr('Turn your artwork and track into short vertical video variations, ready to preview in your workspace.', 'Transformă coperta și piesa în mai multe clipuri verticale scurte, gata de previzualizat în spațiul tău de lucru.', 'Convierte tu portada y tu canción en varias versiones de un vídeo vertical corto y previsualízalas en tu espacio de trabajo.', 'Transforme ta pochette et ton morceau en plusieurs vidéos verticales courtes à prévisualiser dans ton espace de travail.'),
     image: actions,
     number: "03",
-    feature: "The record is only the beginning.",
+    feature: tr('The record is only the beginning.', 'Discul e doar începutul.', 'El disco es solo el principio.', 'Le disque n’est qu’un début.'),
   },
   {
     id: "tickets",
     path: "/tickets",
-    name: "Tickets",
-    eyebrow: "SLEEVE / LIVE",
-    title: "Beyond",
-    accent: "the record.",
-    description:
-      "A vision for connecting independent music with live audiences. Explore the next chapter of Sleeve.",
+    name: tr('Tickets', 'Bilete', 'Entradas', 'Billets'),
+    eyebrow: tr('SLEEVE / LIVE', 'SLEEVE / CONCERTE', 'SLEEVE / EN DIRECTO', 'SLEEVE / CONCERTS'),
+    title: tr('Beyond', 'Dincolo', 'Más allá', 'Au-delà'),
+    accent: tr('the record.', 'de disc.', 'del disco.', 'du disque.'),
+    description: tr('A vision for connecting independent music with live audiences. Explore the next chapter of Sleeve.', 'Vrem să aducem muzica independentă mai aproape de publicul de la concerte. Descoperă următorul capitol Sleeve.', 'Imaginamos nuevas formas de acercar la música independiente al público en directo. Descubre el próximo capítulo de Sleeve.', 'Nous imaginons de nouvelles façons de rapprocher la musique indépendante du public en concert. Découvre le prochain chapitre de Sleeve.'),
     image: concert,
     number: "04",
-    feature: "From the studio to the stage.",
+    feature: tr('From the studio to the stage.', 'Din studio pe scenă.', 'Del estudio al escenario.', 'Du studio à la scène.'),
   },
-];
+]);
 const page = computed(
-  () => pages.find((p) => p.id === props.section) ?? pages[0]!,
+  () => pages.value.find((p) => p.id === props.section) ?? pages.value[0]!,
 );
 const tilt = ref({ x: 0, y: 0 });
 function move(e: PointerEvent) {
@@ -83,10 +81,10 @@ function move(e: PointerEvent) {
 </script>
 <template>
   <AccountMenu v-if="tokenEmailLink" />
-  <div class="market" lang="en" :data-section="page.id">
+  <div class="market" :lang="locale" :data-section="page.id">
     <header class="top">
       <a class="brand" href="/">sleeve<span>.</span></a>
-      <nav aria-label="Main navigation">
+      <nav :aria-label="tr('Main navigation', 'Navigare principală', 'Navegación principal', 'Navigation principale')">
         <a
           v-for="p in pages"
           :key="p.id"
@@ -96,9 +94,10 @@ function move(e: PointerEvent) {
         >
       </nav>
       <div class="access">
-        <a href="/login">Log in</a
+        <LanguagePicker />
+        <a href="/login">{{ tr('Log in', 'Intră în cont', 'Acceder', 'Connexion') }}</a
         ><a class="button small" href="/register"
-          >Get started <ArrowUpRight :size="16" aria-hidden="true"
+          >{{ tr('Get started', 'Începe', 'Empezar', 'Commencer') }} <ArrowUpRight :size="16" aria-hidden="true"
         /></a>
       </div>
     </header>
@@ -131,10 +130,10 @@ function move(e: PointerEvent) {
           <p>{{ page.description }}</p>
           <div class="cta">
             <a class="button" href="/register"
-              >Create your workspace
+              >{{ tr('Create your workspace', 'Creează-ți spațiul de lucru', 'Crea tu espacio de trabajo', 'Crée ton espace de travail') }}
               <ArrowUpRight :size="18" aria-hidden="true" /></a
             ><a class="secondary" href="/login"
-              >Already an artist? Sign in
+              >{{ tr('Already an artist? Sign in', 'Ești deja artist? Intră în cont', '¿Ya eres artista? Inicia sesión', 'Déjà artiste ? Connecte-toi') }}
               <ArrowRight :size="16" aria-hidden="true"
             /></a>
           </div>
@@ -153,13 +152,13 @@ function move(e: PointerEvent) {
             <div class="cover">
               <img :src="page.image" alt="" />
               <div class="cover-caption">
-                <span>SLEEVE RECORDS / ARTIST EDITION</span
-                ><strong>INDEPENDENT<br />BY NATURE.</strong>
+                <span>{{ tr('SLEEVE RECORDS / ARTIST EDITION', 'SLEEVE RECORDS / EDIȚIE DE ARTIST', 'SLEEVE RECORDS / EDICIÓN DE ARTISTA', 'SLEEVE RECORDS / ÉDITION ARTISTE') }}</span
+                ><strong>{{ tr('INDEPENDENT', 'INDEPENDENT', 'INDEPENDIENTE', 'INDÉPENDANT') }}<br />{{ tr('BY NATURE.', 'PRIN NATURĂ.', 'POR NATURALEZA.', 'PAR NATURE.') }}</strong>
               </div>
             </div>
           </div>
           <div class="note">
-            <span>THE ARTIST COMES FIRST</span>
+            <span>{{ tr('THE ARTIST COMES FIRST', 'ARTISTUL E PE PRIMUL LOC', 'EL ARTISTA ES LO PRIMERO', 'L’ARTISTE AVANT TOUT') }}</span>
             <span class="stops"
               ><i
                 v-for="p in pages"
@@ -172,7 +171,7 @@ function move(e: PointerEvent) {
       </section>
       <section class="lower">
         <div class="intro">
-          <span class="kicker">YOUR CREATIVE UNIVERSE</span>
+          <span class="kicker">{{ tr('YOUR CREATIVE UNIVERSE', 'UNIVERSUL TĂU CREATIV', 'TU UNIVERSO CREATIVO', 'TON UNIVERS CRÉATIF') }}</span>
           <h2>{{ page.feature }}</h2>
         </div>
         <div class="cards">
@@ -187,9 +186,9 @@ function move(e: PointerEvent) {
     </main>
     <footer>
       <a class="brand" href="/">sleeve<span>.</span></a
-      ><span>Independent by nature.</span
+      ><span>{{ tr('Independent by nature.', 'Independent prin natură.', 'Independiente por naturaleza.', 'Indépendant par nature.') }}</span
       ><a href="/login"
-        >Artist access <ArrowUpRight :size="16" aria-hidden="true"
+        >{{ tr('Artist access', 'Acces artiști', 'Acceso para artistas', 'Accès artistes') }} <ArrowUpRight :size="16" aria-hidden="true"
       /></a>
     </footer>
   </div>
@@ -210,6 +209,7 @@ function move(e: PointerEvent) {
   align-items: center;
   justify-content: space-between;
   gap: 25px;
+  flex-wrap: wrap;
   border-bottom: 1px solid #ffffff16;
 }
 .market a:not(.tile) {
@@ -358,6 +358,7 @@ nav a[aria-current="page"] {
   box-shadow: 0 0 15px currentColor;
 }
 .hero h1 {
+  overflow-wrap: anywhere;
   font-size: 5.25rem;
   font-weight: 850;
   letter-spacing: -0.085em;
@@ -698,7 +699,6 @@ footer .brand {
 }
 @media (max-width: 850px) {
   .top {
-    flex-wrap: wrap;
     gap: 8px;
     padding-block: 12px 8px;
   }
@@ -761,19 +761,38 @@ footer .brand {
     width: 100%;
   }
 }
-@media (max-width: 380px) {
+@media (max-width: 480px) {
+  .top {
+    padding-inline: 12px;
+    gap: 4px;
+  }
+  .access {
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  .small {
+    padding: 8px;
+  }
+  .small svg {
+    display: none;
+  }
   .market a.brand {
     font-size: 28px;
   }
+  .note {
+    max-width: 100%;
+  }
+  .note b {
+    white-space: nowrap;
+  }
+}
+@media (max-width: 380px) {
   .hero h1 {
     font-size: 3.25rem;
   }
   .kicker {
     font-size: 9px;
     letter-spacing: 0.1em;
-  }
-  .small {
-    padding: 8px;
   }
 }
 @media (prefers-reduced-motion: reduce) {

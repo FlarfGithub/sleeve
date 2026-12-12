@@ -41,6 +41,25 @@ export async function uploadFiles(
   }
 }
 
+export function uploadBatch(files: File[]) {
+  const pending = files.map(file => ({ file, id: crypto.randomUUID() }));
+  return {
+    pending,
+    async run(save: (item: (typeof pending)[number]) => Promise<void>) {
+      while (pending.length) {
+        await save(pending[0]);
+        pending.shift();
+      }
+    },
+  };
+}
+
+export function dropOrder(ids: number[], source: number, target: number) {
+  const from = ids.indexOf(source);
+  const to = ids.indexOf(target);
+  return from < 0 || to < 0 || from === to ? null : moveTrack(ids, from, to);
+}
+
 export function moveTrack(ids: number[], from: number, to: number) {
   const result = ids.slice();
   if (from >= 0 && to >= 0 && from < ids.length && to < ids.length) {

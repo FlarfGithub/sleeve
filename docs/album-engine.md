@@ -4,6 +4,8 @@
 
 Open `/workspace/albums` with a verified web session. `/api/workspace/albums` uses the same controller and actions as the Sanctum API below, but requires web authentication, verification and CSRF on mutations. Both use private account storage, not IndexedDB. The standalone editor still uses its own token client.
 
+In `/workspace/albums`, drag the handle to a different track or use the arrow buttons to save the new order. An interrupted audio batch keeps the first unconfirmed file and the remaining files in memory. **Retry** resends whole files with their original upload IDs. Canceling the queue or leaving the page discards these pending files, not the tracks already saved. This is not a resumable byte stream. Use a new ID for every different file.
+
 A date, a square cover, at least two available audio tracks and explicit consent are required for approval. `POST /{album}/distribution` records a local simulation for a ready album. Replaying it preserves the timestamp. Editing clears both approval and the simulated receipt. No platform receives media.
 
 From a selected release in `/workspace`, choose **Import from Album Engine**. `POST /api/v1/releases/{releaseId}/album-track` accepts `album_id`, `track_id`, and `rights_consent`. It copies the approved track and cover into private release assets and returns `master_id` and `cover_id`. Both resources must belong to the current user. The master must be MP3 or WAV, at least 15 seconds and at most 100 MiB. FLAC is supported in the album only. Existing copies are reused. Deleting the album does not delete imported release assets. Nothing is rendered, published or distributed by this action.
@@ -43,7 +45,7 @@ Use a configured Laravel instance with the Sanctum token and album migrations ap
 | POST | `/` | `title`, `artist` (1-160 characters), optional `release_date` (`YYYY-MM-DD`); 201 |
 | GET, PATCH, DELETE | `/{album}` | Preview, partial metadata update, or delete with files (204) |
 | POST, GET | `/{album}/cover` | Multipart `cover` replaces artwork; GET returns private image |
-| POST | `/{album}/tracks` | Multipart `title` and `audio`; appends one track (201) |
+| POST | `/{album}/tracks` | Multipart `title`, `audio`, optional UUID `upload_id`. Appends one track (201). Replaying the same ID on the same album while the track exists returns the current album (200) without changing approval or track order. |
 | PATCH, DELETE | `/{album}/tracks/{track}` | Rename with `title`, or delete and compact positions |
 | PUT | `/{album}/tracks/order` | `{"track_ids":[3,1,2]}`: every current integer track ID exactly once |
 | GET | `/{album}/tracks/{track}/audio` | Private audio, supports byte ranges |

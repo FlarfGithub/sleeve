@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { tr } from "@/lib/i18n";
 import { computed } from "vue";
 import { Wallet, Users, ArrowUpRight, Ticket } from "@lucide/vue";
 import { Button } from "@/components/ui/button";
@@ -12,7 +13,8 @@ import {
   TableHead,
 } from "@/components/ui/table";
 import { Progress } from "@/components/ui/progress";
-import { amounts, euro, cityList, tierName } from "@/lib/tickets";
+import { amounts, cityList } from "@/lib/tickets";
+import { tierName, euro } from "@/lib/demoCopy";
 import Event from "@/Event.vue";
 import type { State } from "@/data";
 const props = defineProps<{ data: State; busy: boolean }>();
@@ -28,14 +30,14 @@ const seats = computed(() =>
     <div class="stack">
       <Event :event="data.event" />
       <div class="panel">
-        <h2 class="mb-5"><Ticket />Categorii de bilete</h2>
+        <h2 class="mb-5"><Ticket />{{ tr('Ticket tiers', 'Categorii de bilete', 'Categorías de entradas', 'Catégories de billets') }}</h2>
         <Table v-if="data.tiers.length">
           <TableHeader>
             <TableRow
-              ><TableHead>Categorie</TableHead><TableHead>Preț</TableHead
-              ><TableHead class="hide-small">Libere / total</TableHead
+              ><TableHead>{{ tr('Tier', 'Categorie', 'Categoría', 'Catégorie') }}</TableHead><TableHead>{{ tr('Price', 'Preț', 'Precio', 'Prix') }}</TableHead
+              ><TableHead class="hide-small">{{ tr('Available / total', 'Libere / total', 'Disponibles / total', 'Disponibles / total') }}</TableHead
               ><TableHead
-                ><span class="sr-only">Rezervări</span></TableHead
+                ><span class="sr-only">{{ tr('Reservations', 'Rezervări', 'Reservas', 'Réservations') }}</span></TableHead
               ></TableRow
             >
           </TableHeader>
@@ -44,7 +46,7 @@ const seats = computed(() =>
               <TableCell
                 ><b>{{ tierName(t.name) }}</b>
                 <p class="show-small hint">
-                  {{ t.capacity - t.sold }} din {{ t.capacity }} libere
+                  {{ t.capacity - t.sold }} {{ tr('of', 'din', 'de', 'sur') }} {{ t.capacity }} {{ tr('available', 'disponibile', 'disponibles', 'disponibles') }}
                 </p></TableCell
               >
               <TableCell>{{ euro(t.price) }}</TableCell>
@@ -59,48 +61,87 @@ const seats = computed(() =>
                     data.event.status === 'cancelled'
                   "
                   size="sm"
-                  :aria-label="'Rezervă ' + tierName(t.name)"
+                  :aria-label="(t.sold >= t.capacity ? tr(
+                    'Sold out',
+                    'Epuizat',
+                    'Agotado',
+                    'Complet',
+                  ) : tr('Reserve', 'Rezervă', 'Reservar', 'Réserver')) + ' ' + tierName(t.name)"
                   @click="$emit('checkout', t.id)"
-                  >{{ t.sold >= t.capacity ? "Epuizat" : "Rezervă" }}</Button
+                  >{{ t.sold >= t.capacity ? tr('Sold out', 'Epuizat', 'Agotado', 'Complet') : tr('Reserve', 'Rezervă', 'Reservar', 'Réserver') }}</Button
                 >
               </TableCell>
             </TableRow>
           </TableBody>
         </Table>
         <Empty v-else
-          ><EmptyTitle>Nu există categorii de bilete</EmptyTitle></Empty
+          ><EmptyTitle>{{ tr(
+            'No ticket tiers',
+            'Nu există categorii de bilete',
+            'No hay categorías de entradas',
+            'Aucune catégorie de billets',
+          ) }}</EmptyTitle></Empty
         >
         <p class="hint mt-4">
-          {{ seats }} locuri disponibile · Rezervări demo fără plată
+          {{ tr(
+            'Available seats',
+            'Locuri disponibile',
+            'Plazas disponibles',
+            'Places disponibles',
+          ) }}: {{ seats }} · {{ tr('Free demo reservations', 'Rezervări demo fără plată', 'Reservas de demo gratuitas', 'Réservations de démo gratuites') }}
         </p>
       </div>
     </div>
     <div class="stack">
       <div class="panel">
-        <h2 class="mb-3"><Wallet />Bugetul concertului</h2>
+        <h2 class="mb-3"><Wallet />{{ tr('Concert budget', 'Bugetul concertului', 'Presupuesto del concierto', 'Budget du concert') }}</h2>
         <div class="row">
-          Încasări brute <b>{{ euro(data.event.funded) }}</b>
+          {{ tr('Gross revenue', 'Încasări brute', 'Ingresos brutos', 'Recettes brutes') }} <b>{{ euro(data.event.funded) }}</b>
         </div>
         <div class="row">
-          Comision platformă (5%) <b>−{{ euro(data.event.fees) }}</b>
+          {{ tr(
+            'Platform fee (5%)',
+            'Comision platformă (5%)',
+            'Comisión de la plataforma (5 %)',
+            'Commission de la plateforme (5 %)',
+          ) }} <b>−{{ euro(data.event.fees) }}</b>
         </div>
         <div class="row text-deep-blue font-bold">
-          Net artist <strong class="text-xl">{{ euro(budget.net) }}</strong>
+          {{ tr(
+            'Artist net income',
+            'Net artist',
+            'Ingresos netos del artista',
+            'Revenu net de l’artiste',
+          ) }} <strong class="text-xl">{{ euro(budget.net) }}</strong>
         </div>
         <div class="row">
-          Sold după bugetul sălii <b>{{ euro(budget.balance) }}</b>
+          {{ tr(
+            'Balance after venue costs',
+            'Sold după bugetul sălii',
+            'Saldo tras los gastos de la sala',
+            'Solde après frais de salle',
+          ) }} <b>{{ euro(budget.balance) }}</b>
         </div>
         <p class="hint mt-5">
-          Confirmarea depinde de încasările brute. Soldul include comisionul și
-          bugetul sălii de {{ euro(data.event.target) }}.
+          {{ tr(
+            `Confirmation depends on gross revenue. The balance accounts for the fee and the ${euro(data.event.target)} venue budget.`,
+            `Confirmarea depinde de încasările brute. Soldul include comisionul și bugetul sălii de ${euro(data.event.target)}.`,
+            `La confirmación depende de los ingresos brutos. El saldo incluye la comisión y el presupuesto de la sala de ${euro(data.event.target)}.`,
+            `La confirmation dépend des recettes brutes. Le solde tient compte de la commission et du budget de la salle de ${euro(data.event.target)}.`,
+          ) }}
         </p>
       </div>
       <div class="panel stack">
-        <h2><Users />Cereri de concert</h2>
+        <h2><Users />{{ tr('Concert requests', 'Cereri de concert', 'Solicitudes de conciertos', 'Demandes de concert') }}</h2>
         <Empty v-if="!cities.length"
-          ><EmptyTitle>Nicio cerere</EmptyTitle
+          ><EmptyTitle>{{ tr('No requests', 'Nicio cerere', 'Sin solicitudes', 'Aucune demande') }}</EmptyTitle
           ><EmptyDescription
-            >Fanii pot propune orașe din Artist Hub.</EmptyDescription
+            >{{ tr(
+              'Fans can suggest cities in Artist Hub.',
+              'Fanii pot propune orașe din Artist Hub.',
+              'Los fans pueden proponer ciudades en Artist Hub.',
+              'Les fans peuvent proposer des villes dans Artist Hub.',
+            ) }}</EmptyDescription
           ></Empty
         >
         <div class="city" v-for="[city, count] of cities" :key="city">
@@ -110,7 +151,7 @@ const seats = computed(() =>
           /><b>{{ count }}</b>
         </div>
         <Button variant="outline" @click="$emit('go', 2)"
-          >Deschide Artist Hub <ArrowUpRight
+          >{{ tr('Open Artist Hub', 'Deschide Artist Hub', 'Abrir Artist Hub', 'Ouvrir Artist Hub') }} <ArrowUpRight
         /></Button>
       </div>
     </div>

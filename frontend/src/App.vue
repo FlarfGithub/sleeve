@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import { tr } from "@/lib/i18n";
+import LanguagePicker from "@/components/LanguagePicker.vue";
+import { demoError, euro } from "@/lib/demoCopy";
 import {
   ref,
   computed,
@@ -30,6 +33,7 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import {
   Sheet,
   SheetContent,
+  SheetClose,
   SheetTitle,
   SheetDescription,
   SheetTrigger,
@@ -52,14 +56,14 @@ const props = defineProps<{ initial: State; offline?: boolean }>();
 const store = props.offline ? mock(toRaw(props.initial)) : api;
 const state = ref(props.initial);
 const draft = provideRelease(props.initial);
-const pages = [
-  "Overview",
+const pages = computed(() => [
+  tr('Overview', 'Prezentare', 'Resumen', 'Vue d’ensemble'),
   "Release Studio",
   "Jackpot AI",
   "Artist Hub",
   "Sleeve Tickets",
-  "Pagina artistei",
-];
+  tr('Artist page', 'Pagina artistei', 'Página del artista', 'Page de l’artiste'),
+]);
 const routes = ["overview", "studio", "jackpot", "hub", "tickets", "artist"];
 const readPage = () => Math.max(0, routes.indexOf(location.hash.slice(1))) - 1;
 const page = ref(readPage());
@@ -75,8 +79,8 @@ const views = [
     loadingComponent: () => h(PageSkeleton, { page: i }),
     errorComponent: () =>
       h("div", { role: "alert", class: "problem" }, [
-        "Pagina nu s-a încărcat. ",
-        h("button", { onClick: () => location.reload() }, "Reîncarcă"),
+        tr('Page failed to load. ', 'Pagina nu s-a încărcat. ', 'No se pudo cargar la página. ', 'Impossible de charger la page. '),
+        h("button", { onClick: () => location.reload() }, tr('Reload', 'Reîncarcă', 'Recargar', 'Recharger')),
       ]),
   }),
 );
@@ -84,7 +88,7 @@ const isPublic = computed(() => page.value === 4);
 const menu = ref(false),
   seen = ref(false);
 const source = ref<number>(),
-  error = ref(""),
+  error = ref(false),
   busy = ref(false);
 const tierId = ref<number>(),
   confirmed = ref(false);
@@ -94,7 +98,7 @@ const tier = computed(() =>
 const demandCount = computed(() =>
   Object.values(state.value.demands).reduce((a, b) => a + b, 0),
 );
-watch(page, () => (document.title = pages[page.value + 1] + " · Sleeve"), {
+watch([page, pages], () => (document.title = pages.value[page.value + 1] + " · Sleeve"), {
   immediate: true,
 });
 function navigate() {
@@ -122,11 +126,10 @@ async function refresh() {
     const data = await store.load();
     if (ticket === version) {
       state.value = data;
-      error.value = "";
+      error.value = false;
     }
   } catch {
-    if (ticket === version)
-      error.value = "Conexiunea cu API-ul a eșuat. Verifică serverul Laravel.";
+    if (ticket === version) error.value = true;
   }
 }
 onMounted(() => {
@@ -150,15 +153,24 @@ async function send(action: Action) {
   if (busy.value) return;
   version++;
   busy.value = true;
-  error.value = "";
+  error.value = false;
   try {
     state.value = await store.send(action);
     seen.value = false;
     if (action.path === "publish") {
-      toast.success("Lansare publicată în demo.", {
-        description: `Trimis în simulare: ${draft.destinations.length > 2 ? `${draft.destinations.length} platforme` : draft.destinations.join(", ")}. Nicio trimitere reală.`,
+      const count = draft.destinations.length;
+      const destinations = count > 2
+        ? tr(`${count} platforms`, `${count} platforme`, `${count} plataformas`, `${count} plateformes`)
+        : draft.destinations.join(", ");
+      toast.success(tr('Release published in the demo.', 'Lansare publicată în demo.', 'Lanzamiento publicado en la demo.', 'Sortie publiée dans la démo.'), {
+        description: tr(
+          `Simulated delivery to: ${destinations}. Nothing was sent.`,
+          `Trimis în simulare: ${destinations}. Nicio trimitere reală.`,
+          `Envío simulado a: ${destinations}. No se ha enviado nada.`,
+          `Envoi simulé vers : ${destinations}. Rien n’a été envoyé.`,
+        ),
         action: {
-          label: "Detalii",
+          label: tr('Details', 'Detalii', 'Detalles', 'Détails'),
           onClick: () => {
             draft.step = "distribution";
             go(0);
@@ -169,14 +181,19 @@ async function send(action: Action) {
     }
     if (action.path === "reservations") {
       confirmed.value = true;
-      toast.success("Rezervare înregistrată.");
+      toast.success(tr('Reservation recorded.', 'Rezervare înregistrată.', 'Reserva registrada.', 'Réservation enregistrée.'));
     }
     if (action.path === "demands")
-      toast.success("Cerere înregistrată.", {
-        description: "Fiecare adresă este numărată o singură dată pe oraș.",
+      toast.success(tr('Request recorded.', 'Cerere înregistrată.', 'Solicitud registrada.', 'Demande enregistrée.'), {
+        description: tr(
+          'Each email address counts once per city.',
+          'Fiecare adresă este numărată o singură dată pe oraș.',
+          'Cada correo cuenta una sola vez por ciudad.',
+          'Chaque adresse e-mail compte une seule fois par ville.',
+        ),
       });
   } catch (e) {
-    toast.error((e as Error).message);
+    toast.error(demoError(e));
     if (!props.offline) void refresh();
   } finally {
     busy.value = false;
@@ -204,16 +221,21 @@ async function send(action: Action) {
                     variant="ghost"
                     size="icon"
                     class="mobile-menu -ml-2"
-                    aria-label="Meniu"
+                    :aria-label="tr('Menu', 'Meniu', 'Menú', 'Menu')"
                     ><Menu class="size-6" /></Button
                 ></SheetTrigger>
                 <SheetContent
                   side="left"
-                  class="max-w-72 bg-navy text-white border-none overflow-auto gap-0"
+                  class="max-w-72 bg-navy text-white border-none overflow-auto gap-0 [&>button:last-child]:hidden"
                 >
-                  <SheetTitle class="sr-only">Meniu Sleeve</SheetTitle
+                  <!-- The shared sheet has no option to localize its built-in close button. -->
+                  <SheetClose
+                    class="absolute top-4 right-4 p-1"
+                    :aria-label="tr('Close menu', 'Închide meniul', 'Cerrar menú', 'Fermer le menu')"
+                  ><X class="size-4" /></SheetClose>
+                  <SheetTitle class="sr-only">{{ tr('Sleeve menu', 'Meniu Sleeve', 'Menú de Sleeve', 'Menu Sleeve') }}</SheetTitle
                   ><SheetDescription class="sr-only"
-                    >Navigare între module</SheetDescription
+                    >{{ tr('Navigate between modules', 'Navigare între module', 'Navegar entre módulos', 'Navigation entre les modules') }}</SheetDescription
                   >
                   <Navigation
                     :page="page"
@@ -229,6 +251,7 @@ async function send(action: Action) {
               </h1>
             </div>
             <div class="inline-label">
+              <LanguagePicker />
               <AccountMenu v-if="!offline" />
               <DropdownMenu
                 @update:open="
@@ -239,58 +262,71 @@ async function send(action: Action) {
               >
                 <DropdownMenuTrigger as-child
                   ><Button
-                    aria-label="Notificări"
+                    :aria-label="tr('Notifications', 'Notificări', 'Notificaciones', 'Notifications')"
                     variant="outline"
                     size="icon-lg"
                     class="bell"
                     ><Bell class="size-[19px]" /><i v-if="!seen"></i></Button
                 ></DropdownMenuTrigger>
                 <DropdownMenuContent align="end" class="max-w-[90vw] p-2">
-                  <DropdownMenuLabel>Activitate recentă</DropdownMenuLabel>
+                  <DropdownMenuLabel>{{ tr('Recent activity', 'Activitate recentă', 'Actividad reciente', 'Activité récente') }}</DropdownMenuLabel>
                   <DropdownMenuItem @select="go(0)"
                     ><AudioLines />{{ draft.title }} ·
                     {{
-                      state.published ? "Publicat în demo" : "Ciornă"
+                      state.published ? tr(
+                        'Published in demo',
+                        'Publicat în demo',
+                        'Publicado en la demo',
+                        'Publié en démo',
+                      ) : tr('Draft', 'Ciornă', 'Borrador', 'Brouillon')
                     }}</DropdownMenuItem
                   >
                   <DropdownMenuItem @select="go(3)"
-                    ><Users />{{ demandCount }} cereri de
-                    concert</DropdownMenuItem
+                    ><Users />{{ demandCount === 1 ? tr(
+                      '1 concert request',
+                      'O cerere de concert',
+                      '1 solicitud de concierto',
+                      '1 demande de concert',
+                    ) : tr(`${demandCount} concert requests`, `${demandCount} cereri de concert`, `${demandCount} solicitudes de conciertos`, `${demandCount} demandes de concert`) }}</DropdownMenuItem
                   >
                   <DropdownMenuItem @select="go(3)"
                     ><Ticket />{{ state.event.venue }} ·
-                    {{ state.event.funded }} € din
-                    {{ state.event.target }} €</DropdownMenuItem
+                    {{ euro(state.event.funded) }} {{ tr('of', 'din', 'de', 'sur') }} {{ euro(state.event.target) }}</DropdownMenuItem
                   >
                 </DropdownMenuContent>
               </DropdownMenu>
               <Button
                 size="lg"
                 class="public-button"
-                aria-label="Pagina artistei"
+                :aria-label="pages[5]"
                 @click="go(4)"
-                ><span>Pagina artistei</span><ArrowUpRight class="size-[18px]"
+                ><span>{{ pages[5] }}</span><ArrowUpRight class="size-[18px]"
               /></Button>
             </div>
           </header>
-          <div class="between py-5" v-else>
+          <div class="between flex-wrap py-5" v-else>
             <Button size="sm" variant="ghost" @click="go(2)"
               ><ArrowLeft /> Artist Hub</Button
             >
-            <span class="hint">Pagină publică · Demo</span>
+            <span class="hint">{{ tr('Public page · Demo', 'Pagină publică · Demo', 'Página pública · Demo', 'Page publique · Démo') }}</span>
+            <LanguagePicker />
           </div>
           <div role="alert" v-if="error" class="problem between mb-5">
-            {{ error
-            }}<button aria-label="Închide" @click="error = ''"><X /></button>
+            {{ tr(
+              'API connection failed. Check the Laravel server.',
+              'Conexiunea cu API-ul a eșuat. Verifică serverul Laravel.',
+              'Error de conexión con la API. Comprueba el servidor Laravel.',
+              'Échec de la connexion à l’API. Vérifiez le serveur Laravel.',
+            ) }}<button :aria-label="tr('Close', 'Închide', 'Cerrar', 'Fermer')" @click="error = false"><X /></button>
           </div>
           <nav
             v-if="!offline && (page === 0 || page === -1)"
             class="engine-links"
-            aria-label="Editoare media"
+            :aria-label="tr('Media editors', 'Editoare media', 'Editores multimedia', 'Éditeurs multimédias')"
           >
-            <a href="/album-demo"><Disc3 :size="18" /> Editor album</a>
+            <a href="/album-demo"><Disc3 :size="18" /> {{ tr('Album editor', 'Editor album', 'Editor de álbumes', 'Éditeur d’album') }}</a>
             <a href="/jackpot-demo"
-              ><Clapperboard :size="18" /> Export video A/B</a
+              ><Clapperboard :size="18" /> {{ tr('A/B video export', 'Export video A/B', 'Exportar vídeo A/B', 'Export vidéo A/B') }}</a
             >
           </nav>
           <KeepAlive>
@@ -328,7 +364,12 @@ async function send(action: Action) {
         send({ path: 'reservations', tierId: tier!.id, sourceVideoId: source })
       "
     />
-    <Toaster position="bottom-center" close-button />
+    <Toaster
+      position="bottom-center"
+      close-button
+      :container-aria-label="tr('Notifications', 'Notificări', 'Notificaciones', 'Notifications')"
+      :toast-options="{ closeButtonAriaLabel: tr('Dismiss notification', 'Închide notificarea', 'Cerrar notificación', 'Fermer la notification') }"
+    />
   </TooltipProvider>
 </template>
 <style scoped>
@@ -372,6 +413,15 @@ async function send(action: Action) {
   }
   .inline-label {
     gap: 6px;
+  }
+}
+@media (max-width: 520px) {
+  .heading {
+    flex-wrap: wrap;
+    padding-block: 12px;
+  }
+  .heading > :last-child {
+    margin-left: auto;
   }
 }
 </style>

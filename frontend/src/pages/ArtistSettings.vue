@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
+import { tr } from '@/lib/i18n';
+import LanguagePicker from '@/components/LanguagePicker.vue';
 import { Head } from '@inertiajs/vue3';
 import { ArrowLeft, ArrowUpRight, Eye, Globe, Save, X } from '@lucide/vue';
 import Artist from './Artist.vue';
@@ -18,8 +20,34 @@ const consent = ref(false);
 const preview = ref<HTMLDialogElement>();
 const showing = ref(false);
 const busy = ref(false);
-const error = ref('');
-const notice = ref('');
+const failure = ref('');
+const error = computed(() => {
+  switch (failure.value) {
+    case '': return '';
+    case 'The name field is required.':
+      return tr('Artist name is required.', 'Numele de artist este obligatoriu.', 'El nombre artístico es obligatorio.', 'Le nom d’artiste est obligatoire.');
+    case 'Session unavailable. Reload the page.':
+      return tr('Session unavailable. Reload the page.', 'Sesiune indisponibilă. Reîncarcă pagina.', 'Sesión no disponible. Recarga la página.', 'Session indisponible. Rechargez la page.');
+    case 'Session expired. Reload the page.':
+      return tr('Session expired. Reload the page.', 'Sesiunea a expirat. Reîncarcă pagina.', 'La sesión ha caducado. Recarga la página.', 'La session a expiré. Rechargez la page.');
+    case 'Sign in again.':
+      return tr('Sign in again.', 'Autentifică-te din nou.', 'Vuelve a iniciar sesión.', 'Reconnectez-vous.');
+    case 'Too many requests. Try again later.':
+      return tr('Too many requests. Try again later.', 'Prea multe cereri. Încearcă mai târziu.', 'Demasiadas solicitudes. Inténtalo más tarde.', 'Trop de requêtes. Réessayez plus tard.');
+    case 'Service temporarily unavailable.':
+      return tr('Service temporarily unavailable.', 'Serviciul este temporar indisponibil.', 'Servicio temporalmente no disponible.', 'Service temporairement indisponible.');
+    default: return tr('Could not update the website.', 'Nu s-a putut actualiza site-ul.', 'No se pudo actualizar el sitio web.', 'Impossible de mettre à jour le site.');
+  }
+});
+const actionDone = ref<'save' | 'publish' | 'unpublish' | ''>('');
+const notice = computed(() => {
+  switch (actionDone.value) {
+    case 'save': return tr('Profile saved.', 'Profil salvat.', 'Perfil guardado.', 'Profil enregistré.');
+    case 'publish': return tr('Your website is live.', 'Site-ul tău este public.', 'Tu sitio web está publicado.', 'Votre site est en ligne.');
+    case 'unpublish': return tr('Website unpublished. The old link no longer works.', 'Site retras. Vechiul link nu mai funcționează.', 'Sitio retirado. El enlace anterior ya no funciona.', 'Site retiré. L’ancien lien ne fonctionne plus.');
+    default: return '';
+  }
+});
 
 function openPreview() {
   showing.value = true;
@@ -29,7 +57,7 @@ function openPreview() {
 async function change(action: 'save' | 'publish' | 'unpublish') {
   if (busy.value) return;
   busy.value = true;
-  error.value = notice.value = '';
+  failure.value = actionDone.value = '';
   try {
     if (action === 'save') {
       const result = await request<Pick<ArtistSite, 'profile'> & { url: string | null }>('/api/v1/artist', 'PUT', profile.value);
@@ -37,17 +65,16 @@ async function change(action: 'save' | 'publish' | 'unpublish') {
       name.value = result.profile.name;
       bio.value = result.profile.bio ?? '';
       url.value = result.url;
-      notice.value = 'Profile saved.';
     } else {
       const publish = action === 'publish';
       const result = await request<{ url: string | null }>('/api/v1/artist/publish', publish ? 'POST' : 'DELETE',
         publish ? { publication_consent: consent.value } : undefined);
       url.value = result.url;
-      notice.value = publish ? 'Your website is live.' : 'Website unpublished. The old link no longer works.';
     }
+    actionDone.value = action;
     consent.value = false;
   } catch (e) {
-    error.value = e instanceof Error ? e.message : 'Could not update the website.';
+    failure.value = e instanceof Error && e.message || 'unknown';
   } finally {
     busy.value = false;
   }
@@ -55,52 +82,57 @@ async function change(action: 'save' | 'publish' | 'unpublish') {
 </script>
 
 <template>
-  <Head title="Artist website" />
+  <Head :title="tr('Artist website', 'Site de artist', 'Sitio web del artista', 'Site de l’artiste')" />
   <main class="editor">
     <header>
-      <a href="/workspace"><ArrowLeft :size="18" /> Workspace</a>
-      <button class="secondary" :disabled="!profile.name || busy" @click="openPreview"><Eye :size="18" /> Preview</button>
+      <a href="/workspace"><ArrowLeft :size="18" /> {{ tr('Workspace', 'Spațiu de lucru', 'Espacio de trabajo', 'Espace de travail') }}</a>
+      <LanguagePicker v-if="!showing" />
+      <button class="secondary" :disabled="!profile.name || busy" @click="openPreview"><Eye :size="18" /> {{ tr('Preview', 'Previzualizare', 'Vista previa', 'Aperçu') }}</button>
     </header>
-    <h1>Artist website</h1>
+    <h1>{{ tr('Artist website', 'Site de artist', 'Sitio web del artista', 'Site de l’artiste') }}</h1>
     <p v-if="error" role="alert">{{ error }}</p>
     <p v-if="notice" role="status">{{ notice }}</p>
     <div class="columns">
-      <form @submit.prevent="change('save')" @input="notice = ''; consent = false">
-        <h2>Profile</h2>
-        <label for="artist-name">Artist name</label>
+      <form @submit.prevent="change('save')" @input="actionDone = ''; consent = false">
+        <h2>{{ tr('Profile', 'Profil', 'Perfil', 'Profil') }}</h2>
+        <label for="artist-name">{{ tr('Artist name', 'Nume de artist', 'Nombre artístico', 'Nom d’artiste') }}</label>
         <input id="artist-name" v-model="name" :disabled="busy" maxlength="120" required aria-describedby="name-note" />
-        <p id="name-note">This name also appears on your published Hubs and events.</p>
-        <label for="artist-bio">Bio</label>
+        <p id="name-note">{{ tr('This name also appears on your published Hubs and events.', 'Acest nume apare și pe paginile Hub și la evenimentele publicate.', 'Este nombre también aparece en tus Hubs y eventos publicados.', 'Ce nom apparaît aussi sur vos Hubs et événements publiés.') }}</p>
+        <label for="artist-bio">{{ tr('Bio', 'Biografie', 'Biografía', 'Biographie') }}</label>
         <textarea id="artist-bio" v-model="bio" :disabled="busy" maxlength="1200" rows="6" />
         <p class="counter">{{ bio.length }} / 1200</p>
-        <button :disabled="busy || !dirty || !profile.name"><Save :size="18" /> {{ url ? 'Save live changes' : 'Save profile' }}</button>
+        <button :disabled="busy || !dirty || !profile.name"><Save :size="18" /> {{ url
+          ? tr('Save live changes', 'Salvează modificările pe site', 'Guardar cambios en el sitio público', 'Enregistrer les modifications en ligne')
+          : tr('Save profile', 'Salvează profilul', 'Guardar perfil', 'Enregistrer le profil') }}</button>
       </form>
       <section>
-        <h2>{{ url ? 'Published' : 'Private' }}</h2>
-        <p>Only published release Hubs and events appear here. The list updates automatically.</p>
+        <h2>{{ url ? tr('Published', 'Publicat', 'Publicado', 'Publié') : tr('Private', 'Privat', 'Privado', 'Privé') }}</h2>
+        <p>{{ tr('Only published release Hubs and events appear here. The list updates automatically.', 'Aici apar doar paginile Hub ale lansărilor și evenimentele publicate. Lista se actualizează automat.', 'Aquí solo aparecen los Hubs de lanzamientos y los eventos publicados. La lista se actualiza automáticamente.', 'Seuls les Hubs de sorties et les événements publiés apparaissent ici. La liste se met à jour automatiquement.') }}</p>
         <div class="counts">
-          <a href="/workspace">Releases <b>{{ releases.length }}</b></a>
-          <a href="/workspace/tickets">Events <b>{{ events.length }}</b></a>
+          <a href="/workspace">{{ tr('Releases', 'Lansări', 'Lanzamientos', 'Sorties') }} <b>{{ releases.length }}</b></a>
+          <a href="/workspace/tickets">{{ tr('Events', 'Evenimente', 'Eventos', 'Événements') }} <b>{{ events.length }}</b></a>
         </div>
         <template v-if="url">
           <a class="site-link" :href="url" target="_blank" rel="noopener noreferrer">{{ publicUrl }} <ArrowUpRight :size="18" /></a>
-          <p>Unpublishing retires this link. Your Hubs and events stay live.</p>
-          <button class="secondary danger" :disabled="busy" @click="change('unpublish')">Unpublish website</button>
+          <p>{{ tr('Unpublishing retires this link. Your Hubs and events stay live.', 'Dacă retragi site-ul, acest link nu va mai funcționa. Paginile Hub și evenimentele rămân publice.', 'Al retirar el sitio, este enlace dejará de funcionar. Tus Hubs y eventos seguirán publicados.', 'Le retrait du site désactive ce lien. Vos Hubs et événements restent en ligne.') }}</p>
+          <button class="secondary danger" :disabled="busy" @click="change('unpublish')">{{ tr('Unpublish website', 'Retrage site-ul', 'Retirar sitio web', 'Retirer le site') }}</button>
         </template>
         <template v-else>
-          <p v-if="dirty || !saved.name">Save your profile before publishing.</p>
+          <p v-if="dirty || !saved.name">{{ tr('Save your profile before publishing.', 'Salvează profilul înainte de publicare.', 'Guarda tu perfil antes de publicar.', 'Enregistrez votre profil avant de publier.') }}</p>
           <label class="consent">
             <input v-model="consent" type="checkbox" :disabled="busy || dirty || !saved.name" />
-            Make my profile public and link this site from my release Hubs.
+            {{ tr('Make my profile public and link this site from my release Hubs.', 'Fă-mi profilul public și adaugă un link către acest site pe paginile Hub ale lansărilor mele.', 'Haz público mi perfil y añade un enlace a este sitio en mis Hubs de lanzamientos.', 'Rendre mon profil public et ajouter un lien vers ce site sur les Hubs de mes sorties.') }}
           </label>
-          <button :disabled="busy || dirty || !saved.name || !consent" @click="change('publish')"><Globe :size="18" /> Publish website</button>
+          <button :disabled="busy || dirty || !saved.name || !consent" @click="change('publish')"><Globe :size="18" /> {{ tr('Publish website', 'Publică site-ul', 'Publicar sitio web', 'Publier le site') }}</button>
         </template>
       </section>
     </div>
-    <dialog ref="preview" aria-label="Artist website preview" @close="showing = false">
+    <dialog ref="preview" :aria-label="tr('Artist website preview', 'Previzualizarea site-ului de artist', 'Vista previa del sitio web del artista', 'Aperçu du site de l’artiste')" @close="showing = false">
       <div class="bar">
-        <b>{{ dirty ? 'Preview with unsaved edits' : 'Website preview' }}</b>
-        <button autofocus class="secondary" @click="preview?.close()"><X :size="18" /> Close</button>
+        <b>{{ dirty
+          ? tr('Preview with unsaved edits', 'Previzualizare cu modificări nesalvate', 'Vista previa con cambios sin guardar', 'Aperçu avec modifications non enregistrées')
+          : tr('Website preview', 'Previzualizarea site-ului', 'Vista previa del sitio web', 'Aperçu du site') }}</b>
+        <button autofocus class="secondary" @click="preview?.close()"><X :size="18" /> {{ tr('Close', 'Închide', 'Cerrar', 'Fermer') }}</button>
       </div>
       <Artist v-if="showing" :profile="profile" :releases="releases" :events="events" />
     </dialog>
@@ -110,6 +142,7 @@ async function change(action: 'save' | 'publish' | 'unpublish') {
 <style scoped>
 .editor { width:min(1050px, 90%); margin:auto; padding:26px 0 80px; }
 header, .bar, .counts a, button, a, .consent { display:flex; align-items:center; gap:10px; }
+header, .bar { flex-wrap:wrap; }
 header, .bar, .counts a { justify-content:space-between; }
 h1, h2 { letter-spacing:0; }
 h1 { margin:42px 0 28px; font-size:2.25rem; }

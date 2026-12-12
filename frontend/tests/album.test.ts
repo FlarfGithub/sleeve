@@ -7,6 +7,8 @@ import {
   detailsChanged,
   nextTrack,
   uploadFiles,
+  uploadBatch,
+  dropOrder,
 } from "../src/lib/album.ts";
 test("album order is stable at either edge and leaves the saved order intact", () => {
   const ids = [5, 7, 2];
@@ -29,6 +31,29 @@ test("fresh account defaults and cleared dates are clean, but actual edits promp
   assert.equal(detailsChanged({ ...saved, artist: "" }, saved), true);
   assert.equal(detailsChanged({ ...saved, title: "Demo" }, saved), true);
   assert.equal(detailsChanged(saved, { ...saved, release_date: "2026-12-12" }), true);
+});
+
+test('resume retains the failed request identity, skips confirmed files and preserves sequence', async () => {
+  const files = ['A','B','C'].map(name => new File([], name));
+  const queue = uploadBatch(files);
+  const keys = queue.pending.map(item => item.id);
+  assert.equal(new Set(keys).size, 3);
+  const saved: string[] = [];
+  await assert.rejects(queue.run(async item => {
+    if (item.file === files[1]) throw new Error('Network');
+    saved.push(item.id);
+  }));
+  assert.deepEqual(queue.pending.map(item => item.id), keys.slice(1));
+  await queue.run(async item => { saved.push(item.id); });
+  assert.deepEqual(saved, keys);
+  assert.equal(queue.pending.length, 0);
+});
+
+test('dropping uses stable ids and ignores missing, foreign and same-row drops', () => {
+  assert.deepEqual(dropOrder([2,5,8], 8, 2), [8,2,5]);
+  assert.equal(dropOrder([2,5,8], 8, 8), null);
+  assert.equal(dropOrder([2,5,8], 7, 5), null);
+  assert.equal(dropOrder([2,5,8], 5, 9), null);
 });
 
 const tracks = [9, 2, 7].map((id, index) => ({

@@ -129,21 +129,33 @@ class AlbumController
         $this->owned($request)->findOrFail($album);
         $data = $request->validate([
             'title' => 'required|string|max:160',
+            'upload_id' => 'sometimes|uuid',
             'audio' => 'required|file|max:204800|mimetypes:audio/mpeg,audio/wav,audio/x-wav,audio/wave,audio/flac,audio/x-flac',
         ]);
         $duration = $this->media->duration($data['audio']);
-        $preview = $this->change($request, $album, function (Album $record, string $path) use ($data, $duration) {
+        $save = function (Album $record, string $path) use ($data, $duration) {
             $count = $record->tracks()->count();
             if ($count >= Album::MAX_TRACKS) {
                 throw ValidationException::withMessages(['tracks' => 'Track limit reached.']);
             }
             $record->tracks()->create([
+                'upload_id' => $data['upload_id'] ?? null,
                 'title' => $data['title'], 'position' => $count + 1,
                 'audio_path' => $path, 'duration_ms' => $duration,
             ]);
-        }, $data['audio']);
+        };
 
-        return response()->json($preview, 201);
+        return DB::transaction(function () use ($request, $album, $data, $save) {
+            // Serialize retries before storing a second file or resetting approval.
+            if (isset($data['upload_id'])) {
+                $record = $this->owned($request)->lockForUpdate()->findOrFail($album);
+                if ($record->tracks()->where('upload_id', $data['upload_id'])->exists()) {
+                    return response()->json($record->preview());
+                }
+            }
+
+            return response()->json($this->change($request, $album, $save, $data['audio']), 201);
+        });
     }
 
     public function audio(Request $request, int $album, int $track): BinaryFileResponse

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { tr } from "@/lib/i18n";
 import { ref, onMounted, onBeforeUnmount, onDeactivated, watch } from "vue";
 import { Play, Pause, AudioLines, RotateCcw } from "@lucide/vue";
 import WaveSurfer from "wavesurfer.js";
@@ -14,7 +15,7 @@ const mode = ref("original"),
   duration = ref(0),
   progress = ref(0),
   loading = ref(true),
-  error = ref("");
+  error = ref<() => string>();
 let player: WaveSurfer;
 onMounted(() => {
   player = WaveSurfer.create({
@@ -44,8 +45,13 @@ watch(mode, (m) => player.setVolume(m === "original" ? 0.76 : 1));
 onDeactivated(() => player.pause());
 onBeforeUnmount(() => player.destroy());
 function fail() {
-  error.value =
-    "Fișierul nu poate fi redat. Alege alt fișier sau revino la piesa demo.";
+  error.value = () =>
+    tr(
+      'Cannot play this file. Choose another file or return to the demo track.',
+      'Fișierul nu poate fi redat. Alege alt fișier sau revino la piesa demo.',
+      'No se puede reproducir el archivo. Elige otro o vuelve a la pista de la demo.',
+      'Lecture impossible. Choisissez un autre fichier ou revenez au morceau de démo.',
+    );
   loading.value = false;
   draft.audioReady = false;
 }
@@ -55,13 +61,18 @@ async function load(file?: File) {
     !file.type.startsWith("audio/") &&
     !/\.(wav|mp3)$/i.test(file.name)
   ) {
-    error.value = "Alege un fișier audio WAV sau MP3.";
+    error.value = () => tr(
+      'Choose a WAV or MP3 audio file.',
+      'Alege un fișier audio WAV sau MP3.',
+      'Elige un archivo de audio WAV o MP3.',
+      'Choisissez un fichier audio WAV ou MP3.',
+    );
     return;
   }
   loading.value = true;
   draft.audioReady = false;
   player.pause();
-  error.value = "";
+  error.value = undefined;
   progress.value = duration.value = 0;
   try {
     if (file) {
@@ -84,11 +95,11 @@ function reset() {
 <template>
   <div class="stack">
     <div class="between flex-wrap">
-      <h2><AudioLines /> Piesă audio</h2>
+      <h2><AudioLines /> {{ tr('Audio track', 'Piesă audio', 'Pista de audio', 'Piste audio') }}</h2>
       <Tabs v-model="mode">
-        <TabsList aria-label="Versiune audio"
-          ><TabsTrigger value="original">Original</TabsTrigger
-          ><TabsTrigger value="mastered">Mastered · demo</TabsTrigger></TabsList
+        <TabsList :aria-label="tr('Audio version', 'Versiune audio', 'Versión de audio', 'Version audio')"
+          ><TabsTrigger value="original">{{ tr('Original', 'Original', 'Original', 'Originale') }}</TabsTrigger
+          ><TabsTrigger value="mastered">{{ tr('Mastered · demo', 'Masterizat · demo', 'Masterizada · demo', 'Masterisée · démo') }}</TabsTrigger></TabsList
         >
       </Tabs>
     </div>
@@ -97,7 +108,7 @@ function reset() {
         <button
           class="play shrink-0 bg-navy text-white"
           :disabled="!draft.audioReady"
-          :aria-label="playing ? 'Pauză' : 'Redă'"
+          :aria-label="playing ? tr('Pause', 'Pauză', 'Pausar', 'Pause') : tr('Play', 'Redă', 'Reproducir', 'Lire')"
           @click="player.playPause().catch(fail)"
         >
           <Pause v-if="playing" /><Play v-else />
@@ -117,22 +128,32 @@ function reset() {
       </div>
     </div>
     <p class="hint">
-      Mastering simulat · Comparația schimbă doar volumul redării locale.
+      {{ tr(
+        'Simulated mastering · Only the local playback volume changes.',
+        'Mastering simulat · Comparația schimbă doar volumul redării locale.',
+        'Masterización simulada · Solo cambia el volumen de reproducción local.',
+        'Mastering simulé · Seul le volume de lecture local change.',
+      ) }}
     </p>
     <Upload
       accept="audio/*,.wav,.mp3"
-      label="Încarcă altă piesă"
-      hint="Trage aici un WAV sau MP3 · Doar pe acest dispozitiv"
+      :label="tr('Upload another track', 'Încarcă altă piesă', 'Subir otra pista', 'Importer un autre morceau')"
+      :hint="tr(
+        'Drop a WAV or MP3 here · Only on this device',
+        'Trage aici un WAV sau MP3 · Doar pe acest dispozitiv',
+        'Arrastra aquí un WAV o MP3 · Solo en este dispositivo',
+        'Déposez un WAV ou MP3 ici · Sur cet appareil uniquement',
+      )"
       :disabled="loading"
       @file="load"
     />
-    <p class="problem" role="alert" v-if="error">{{ error }}</p>
+    <p class="problem" role="alert" v-if="error">{{ error() }}</p>
     <Button
       v-if="error || draft.audio !== sample.audio"
       :disabled="loading"
       variant="outline"
       @click="reset"
-      ><RotateCcw /> Revino la piesa demo</Button
+      ><RotateCcw /> {{ tr('Restore demo track', 'Revino la piesa demo', 'Volver a la pista de la demo', 'Revenir au morceau de démo') }}</Button
     >
   </div>
 </template>

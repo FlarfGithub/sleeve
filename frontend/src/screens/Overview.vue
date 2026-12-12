@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { tr } from "@/lib/i18n";
 import {
   ArrowUpRight,
   ArrowRight,
@@ -20,7 +21,8 @@ import {
 import { computed, ref } from "vue";
 import type { State } from "../data";
 import Cover from "../Cover.vue";
-import { amounts, euro } from "@/lib/tickets";
+import { amounts } from "@/lib/tickets";
+import { euro } from "@/lib/demoCopy";
 import Player from "@/components/Player.vue";
 import { useRelease } from "@/lib/release";
 const props = defineProps<{ data: State }>();
@@ -28,18 +30,19 @@ const emit = defineEmits<{ go: [number] }>();
 const draft = useRelease(),
   playing = ref(false);
 const funded = computed(() => amounts(props.data.event).percent);
+const cityCount = computed(() => Object.keys(props.data.demands).length);
 const demand = computed(() =>
   Object.values(props.data.demands).reduce((a, b) => a + b, 0),
 );
 const best = computed(
   () => [...props.data.variants].sort((a, b) => b.retained - a.retained)[0],
 );
-const steps = [
-  { title: "Release Studio", description: "Pregătește lansarea" },
-  { title: "Jackpot AI", description: "Creează clipuri" },
-  { title: "Artist Hub", description: "Vezi pagina ta" },
-  { title: "Sleeve Tickets", description: "Gestionează biletele" },
-];
+const steps = computed(() => [
+  { title: "Release Studio", description: tr('Prepare your release', 'Pregătește lansarea', 'Prepara tu lanzamiento', 'Préparez votre sortie') },
+  { title: "Jackpot AI", description: tr('Create videos', 'Creează clipuri', 'Crea vídeos', 'Créez des vidéos') },
+  { title: "Artist Hub", description: tr('View your page', 'Vezi pagina ta', 'Ver tu página', 'Voir votre page') },
+  { title: "Sleeve Tickets", description: tr('Manage tickets', 'Gestionează biletele', 'Gestionar entradas', 'Gérer les billets') },
+]);
 </script>
 
 <template>
@@ -48,14 +51,19 @@ const steps = [
       <CardContent class="hero-inner">
         <div class="hero-copy">
           <div class="eyebrow inline-label">
-            <AudioLines :size="18" />Lansare curentă
+            <AudioLines :size="18" />{{ tr('Current release', 'Lansare curentă', 'Lanzamiento actual', 'Sortie en cours') }}
           </div>
           <div class="hero-title">{{ draft.title || data.title }}</div>
           <div class="meta">
-            {{ draft.artist || data.artist }} <span>·</span> Single
+            {{ draft.artist || data.artist }} <span>·</span> {{ tr('Single', 'Single', 'Sencillo', 'Single') }}
             <Badge class="hero-badge"
               ><span class="mini-dot"></span
-              >{{ data.published ? "Publicat în demo" : "În lucru" }}</Badge
+              >{{ data.published ? tr(
+                'Published in demo',
+                'Publicat în demo',
+                'Publicado en la demo',
+                'Publié en démo',
+              ) : tr('In progress', 'În lucru', 'En curso', 'En cours') }}</Badge
             >
           </div>
           <div class="controls">
@@ -68,7 +76,12 @@ const steps = [
               class="hero-cta"
               size="lg"
               @click="emit('go', data.published ? 1 : 0)"
-              >{{ data.published ? "Deschide Jackpot" : "Continuă în Studio" }}
+              >{{ data.published ? tr(
+                'Open Jackpot',
+                'Deschide Jackpot',
+                'Abrir Jackpot',
+                'Ouvrir Jackpot',
+              ) : tr('Continue in Studio', 'Continuă în Studio', 'Continuar en Studio', 'Continuer dans Studio') }}
               <ArrowRight class="size-[18px]"
             /></Button>
           </div>
@@ -85,14 +98,18 @@ const steps = [
       </CardContent>
     </Card>
     <div class="section-title">
-      <h2>Activitate</h2>
+      <h2>{{ tr('Activity', 'Activitate', 'Actividad', 'Activité') }}</h2>
       <Tooltip
         ><TooltipTrigger class="hint inline-label gap-1.5"
-          >Date demo <Info :size="15"
+          >{{ tr('Demo data', 'Date demo', 'Datos de la demo', 'Données de démo') }} <Info :size="15"
         /></TooltipTrigger>
         <TooltipContent class="max-w-64"
-          >Retenția și graficele de activitate sunt simulate. Cererile și
-          finanțarea se actualizează în demo.</TooltipContent
+          >{{ tr(
+            'Retention and activity charts are simulated. Requests and funding update in the demo.',
+            'Retenția și graficele de activitate sunt simulate. Cererile și finanțarea se actualizează în demo.',
+            'La retención y los gráficos de actividad son simulados. Las solicitudes y la financiación se actualizan en la demo.',
+            'La rétention et les graphiques d’activité sont simulés. Les demandes et le financement sont actualisés dans la démo.',
+          ) }}</TooltipContent
         >
       </Tooltip>
     </div>
@@ -100,13 +117,18 @@ const steps = [
       <Card class="stat-card">
         <button @click="emit('go', 1)">
           <span class="stat-label"
-            ><span class="icon-box"><Clapperboard /></span>Retenție Jackpot
+            ><span class="icon-box"><Clapperboard /></span>{{ tr('Jackpot retention', 'Retenție Jackpot', 'Retención de Jackpot', 'Rétention Jackpot') }}
             <ArrowUpRight
           /></span>
           <strong>{{ best ? best.retained + "%" : "—" }}</strong><span
             class="hint"
             >{{
-              best ? "La 3 sec. · Varianta " + best.label : "Nu există variante"
+              best ? tr(
+                'At 3 sec · Variant ',
+                'La 3 sec. · Varianta ',
+                'A los 3 s · Variante ',
+                'À 3 s · Variante ',
+              ) + best.label : tr('No variants', 'Nu există variante', 'Sin variantes', 'Aucune variante')
             }}</span
           >
           <svg
@@ -138,11 +160,16 @@ const steps = [
       <Card class="stat-card">
         <button @click="emit('go', 3)">
           <span class="stat-label"
-            ><span class="icon-box"><Users /></span>Cereri de concert
+            ><span class="icon-box"><Users /></span>{{ tr('Concert requests', 'Cereri de concert', 'Solicitudes de conciertos', 'Demandes de concert') }}
             <ArrowUpRight
           /></span>
           <strong>{{ demand }}</strong><span class="hint"
-            >{{ Object.keys(data.demands).length }} orașe active</span
+            >{{ cityCount === 1 ? tr(
+              '1 active city',
+              '1 oraș activ',
+              '1 ciudad activa',
+              '1 ville active',
+            ) : tr(`${cityCount} active cities`, `${cityCount} orașe active`, `${cityCount} ciudades activas`, `${cityCount} villes actives`) }}</span
           >
           <span v-if="demand" class="spark bars" aria-hidden="true"
             ><i
@@ -156,13 +183,12 @@ const steps = [
       <Card class="stat-card">
         <button @click="emit('go', 3)">
           <span class="stat-label"
-            ><span class="icon-box"><Ticket /></span>Finanțare concert
+            ><span class="icon-box"><Ticket /></span>{{ tr('Concert funding', 'Finanțare concert', 'Financiación del concierto', 'Financement du concert') }}
             <ArrowUpRight
           /></span>
           <strong>{{ funded }}%</strong
           ><span class="hint"
-            >{{ euro(data.event.funded) }} din
-            {{ euro(data.event.target) }}</span
+            >{{ euro(data.event.funded) }} {{ tr('of', 'din', 'de', 'sur') }} {{ euro(data.event.target) }}</span
           >
           <svg
             viewBox="0 0 72 72"
@@ -186,7 +212,7 @@ const steps = [
         </button>
       </Card>
     </div>
-    <div class="section-title"><h2>Acțiuni rapide</h2></div>
+    <div class="section-title"><h2>{{ tr('Quick actions', 'Acțiuni rapide', 'Acciones rápidas', 'Actions rapides') }}</h2></div>
     <div class="quick-grid">
       <Card v-for="(step, i) in steps" :key="step.title" class="quick-card">
         <button class="quick-action" @click="emit('go', i)">
@@ -206,11 +232,11 @@ const steps = [
         </button>
       </Card>
     </div>
-    <div class="section-title"><h2>Progresul lansării</h2></div>
+    <div class="section-title"><h2>{{ tr('Release progress', 'Progresul lansării', 'Progreso del lanzamiento', 'Avancement de la sortie') }}</h2></div>
     <button class="panel steps" @click="emit('go', 0)">
       <span
-        v-for="(label, i) in ['Audio', 'Copertă', 'Distribuție']"
-        :key="label"
+        v-for="(label, i) in ['Audio', tr('Artwork', 'Copertă', 'Portada', 'Pochette'), tr('Distribution', 'Distribuție', 'Distribución', 'Distribution')]"
+        :key="i"
         class="inline-label"
         ><CheckCircle2
           v-if="[draft.audioReady, draft.artworkReady, data.published][i]"

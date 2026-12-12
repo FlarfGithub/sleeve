@@ -1,9 +1,11 @@
 <script setup lang="ts">
+import { tr } from "@/lib/i18n";
 import { computed, ref, onDeactivated, onBeforeUnmount, watch } from "vue";
 import {
   ArrowUpRight,
   Volume2,
   VolumeX,
+  X,
   Play,
   Pause,
   ChartColumn,
@@ -25,6 +27,7 @@ import { Empty, EmptyTitle, EmptyDescription } from "@/components/ui/empty";
 import {
   Dialog,
   DialogContent,
+  DialogClose,
   DialogHeader,
   DialogTitle,
   DialogDescription,
@@ -40,13 +43,22 @@ const selected = ref(0);
 const mediaFailed = ref(false);
 const hooks = ref<Record<number, string>>({});
 const variant = computed(() => props.data.variants[selected.value]);
+function hookText(v: State["variants"][number]) {
+  // Only the untouched demo examples follow the locale, never the artist’s edits.
+  if (hooks.value[v.id] !== undefined) return hooks.value[v.id];
+  if (v.hook === "Era să tai versul ăsta din refren.")
+    return tr('I almost cut this line from the chorus.', v.hook, 'Casi quité esta frase del estribillo.', 'J’ai failli supprimer cette phrase du refrain.');
+  if (v.hook === "București, ora 03:17.")
+    return tr('Bucharest, 03:17.', v.hook, 'Bucarest, 03:17.', 'Bucarest, 03 h 17.');
+  return v.hook;
+}
 const hook = computed({
-  get: () => hooks.value[variant.value.id] ?? variant.value.hook,
+  get: () => hookText(variant.value),
   set: (text) => (hooks.value[variant.value.id] = text),
 });
 const media = ref([
-  { name: "Portret", src: draft.image, video: false },
-  { name: "Valuri", src: coast, video: false },
+  { get name() { return tr('Portrait', 'Portret', 'Retrato', 'Portrait'); }, src: draft.image, video: false },
+  { get name() { return tr('Waves', 'Valuri', 'Olas', 'Vagues'); }, src: coast, video: false },
 ]);
 const choice = ref(0);
 const current = computed(() => media.value[choice.value]);
@@ -61,7 +73,7 @@ const pending = computed(() =>
   ["generating", "processing"].includes(phase.value),
 );
 const exporting = ref(false),
-  error = ref(""),
+  error = ref<() => string>(),
   generated = ref(false);
 let timer: number;
 function pause() {
@@ -78,7 +90,7 @@ function reset() {
   pause();
   seek(0);
 }
-function fail(message: string) {
+function fail(message: () => string) {
   clearTimeout(timer);
   pause();
   error.value = message;
@@ -91,8 +103,12 @@ async function toggle() {
     await Promise.all([audio.value?.play(), video.value?.play()]);
     playing.value = true;
   } catch {
-    fail(
-      "Nu putem reda materialul. Verifică sursa audio sau alege alt fișier.",
+    fail(() => tr(
+      'Cannot play this media. Check the audio source or choose another file.',
+      'Nu putem reda materialul. Verifică sursa audio sau alege alt fișier.',
+      'No se puede reproducir el contenido. Comprueba el audio o elige otro archivo.',
+      'Lecture impossible. Vérifiez la source audio ou choisissez un autre fichier.',
+    ),
     );
   }
 }
@@ -110,7 +126,12 @@ function chooseMedia(i: number) {
 function upload(file?: File) {
   if (!file || pending.value) return;
   if (!/^(image\/(jpeg|png|webp)|video\/(mp4|webm))$/.test(file.type))
-    return fail("Alege o imagine JPG, PNG, WebP sau un clip MP4 ori WebM.");
+    return fail(() => tr(
+      'Choose a JPG, PNG or WebP image or an MP4 or WebM video.',
+      'Alege o imagine JPG, PNG, WebP sau un clip MP4 ori WebM.',
+      'Elige una imagen JPG, PNG o WebP o un vídeo MP4 o WebM.',
+      'Choisissez une image JPG, PNG ou WebP ou une vidéo MP4 ou WebM.',
+    ));
   media.value.push({
     name: file.name,
     src: URL.createObjectURL(file),
@@ -121,23 +142,43 @@ function upload(file?: File) {
 function generate() {
   if (pending.value) return;
   reset();
-  if (props.data.variants.some((v) => !(hooks.value[v.id] ?? v.hook).trim()))
-    return fail("Completează textul de început pentru fiecare variantă.");
+  if (props.data.variants.some((v) => !hookText(v).trim()))
+    return fail(() => tr(
+      'Enter opening text for each variant.',
+      'Completează textul de început pentru fiecare variantă.',
+      'Introduce el texto inicial de cada variante.',
+      'Saisissez le texte d’introduction de chaque variante.',
+    ));
   if (video.value?.error || audio.value?.error || mediaFailed.value)
-    return fail("Material indisponibil. Alege alt fișier și încearcă din nou.");
+    return fail(() => tr(
+      'Media unavailable. Choose another file and try again.',
+      'Material indisponibil. Alege alt fișier și încearcă din nou.',
+      'Contenido no disponible. Elige otro archivo y vuelve a intentarlo.',
+      'Média indisponible. Choisissez un autre fichier et réessayez.',
+    ));
   phase.value = "generating";
   timer = window.setTimeout(() => {
     phase.value = "processing";
     timer = window.setTimeout(() => {
       generated.value = true;
       phase.value = "ready";
-      toast.success("Variantele demo sunt pregătite.");
+      toast.success(tr(
+        'Demo variants are ready.',
+        'Variantele demo sunt pregătite.',
+        'Las variantes de la demo están listas.',
+        'Les variantes de la démo sont prêtes.',
+      ));
     }, 900);
   }, 800);
 }
 function unavailable() {
   mediaFailed.value = true;
-  fail("Acest fișier nu poate fi deschis. Selectează alt material.");
+  fail(() => tr(
+    'Cannot open this file. Choose different media.',
+    'Acest fișier nu poate fi deschis. Selectează alt material.',
+    'No se puede abrir este archivo. Elige otro.',
+    'Impossible d’ouvrir ce fichier. Choisissez un autre média.',
+  ));
 }
 
 watch(
@@ -193,8 +234,8 @@ onBeforeUnmount(() => {
   <div class="jackpot grid2 enter" v-if="variant">
     <div class="panel stack sources">
       <div class="between">
-        <h2><Clapperboard />Materiale</h2>
-        <Badge variant="secondary">UGC · Demo</Badge>
+        <h2><Clapperboard />{{ tr('Media', 'Materiale', 'Archivos', 'Médias') }}</h2>
+        <Badge variant="secondary">{{ tr('UGC · Demo', 'UGC · Demo', 'UGC · Demo', 'UGC · Démo') }}</Badge>
       </div>
       <div class="inline-label flex-wrap">
         <button
@@ -221,11 +262,11 @@ onBeforeUnmount(() => {
           @dragover.prevent
           @drop.prevent="upload($event.dataTransfer?.files[0])"
         >
-          <Plus :size="23" /> Adaugă
+          <Plus :size="23" /> {{ tr('Add', 'Adaugă', 'Añadir', 'Ajouter') }}
           <input
             type="file"
             accept="image/jpeg,image/png,image/webp,video/mp4,video/webm"
-            aria-label="Adaugă material"
+            :aria-label="tr('Add media', 'Adaugă material', 'Añadir archivo', 'Ajouter un média')"
             class="sr-only"
             :disabled="pending"
             @change="
@@ -246,21 +287,21 @@ onBeforeUnmount(() => {
             v-else
           />{{
             phase === "generating"
-              ? "Se generează…"
+              ? tr('Generating…', 'Se generează…', 'Generando…', 'Génération…')
               : phase === "processing"
-                ? "Se procesează…"
+                ? tr('Processing…', 'Se procesează…', 'Procesando…', 'Traitement…')
                 : generated
-                  ? "Regenerează demo"
-                  : "Generează demo"
+                  ? tr('Regenerate demo', 'Regenerează demo', 'Regenerar demo', 'Régénérer la démo')
+                  : tr('Generate demo', 'Generează demo', 'Generar demo', 'Générer la démo')
           }}</Button
         >
       </div>
-      <p v-if="phase === 'error'" role="alert" class="problem">{{ error }}</p>
+      <p v-if="phase === 'error'" role="alert" class="problem">{{ error?.() }}</p>
     </div>
     <div class="panel stack variants">
       <div class="between flex-wrap">
-        <h2><ChartColumn />Variante A/B</h2>
-        <span class="hint">Statistici simulate</span>
+        <h2><ChartColumn />{{ tr('A/B variants', 'Variante A/B', 'Variantes A/B', 'Variantes A/B') }}</h2>
+        <span class="hint">{{ tr('Simulated stats', 'Statistici simulate', 'Estadísticas simuladas', 'Statistiques simulées') }}</span>
       </div>
       <div class="options">
         <button
@@ -275,30 +316,39 @@ onBeforeUnmount(() => {
           "
         >
           <span class="between"
-            ><b>Varianta {{ v.label }}</b
+            ><b>{{ tr('Variant', 'Varianta', 'Variante', 'Variante') }} {{ v.label }}</b
             ><Check v-if="i === selected" :size="17"
           /></span>
-          <span class="hook">{{ hooks[v.id] ?? v.hook }}</span>
+          <span class="hook">{{ hookText(v) }}</span>
           <span class="between"
-            ><strong>{{ v.retained }}%</strong><span>la 3 sec.</span></span
+            ><strong>{{ v.retained }}%</strong><span>{{ tr('at 3 sec', 'la 3 sec.', 'a los 3 s', 'à 3 s') }}</span></span
           >
           <Progress
             :model-value="v.retained"
-            :aria-label="'Retenție ' + v.label"
+            :aria-label="tr('Retention ', 'Retenție ', 'Retención ', 'Rétention ') + v.label"
             class="h-1.5 bg-blue-100"
           />
-          <span>{{ v.chorus }}% la refren · {{ v.clicks }} clicuri</span>
+          <span>{{ v.chorus }}% {{ tr(
+            'at the chorus',
+            'la refren',
+            'en el estribillo',
+            'au refrain',
+          ) }} · {{ tr('Clicks', 'Clicuri', 'Clics', 'Clics') }}: {{ v.clicks }}</span>
         </button>
       </div>
       <p class="hint">
-        Doar primele 3 secunde diferă. Clicurile măsoară accesările paginii
-        artistei. Datele demo rămân fixe când editezi.
+        {{ tr(
+          'Only the first 3 seconds differ. Clicks count visits to the artist page. Editing does not change demo data.',
+          'Doar primele 3 secunde diferă. Clicurile măsoară accesările paginii artistei. Datele demo rămân fixe când editezi.',
+          'Solo cambian los primeros 3 segundos. Los clics miden las visitas a la página del artista. Los datos de la demo no cambian al editar.',
+          'Seules les 3 premières secondes diffèrent. Les clics comptent les visites sur la page de l’artiste. Les modifications ne changent pas les données de la démo.',
+        ) }}
       </p>
     </div>
     <div class="preview panel stack">
       <div class="between">
-        <h3>Preview · 9:16</h3>
-        <Badge variant="secondary">Simulare</Badge>
+        <h3>{{ tr('Preview · 9:16', 'Preview · 9:16', 'Vista previa · 9:16', 'Aperçu · 9:16') }}</h3>
+        <Badge variant="secondary">{{ tr('Simulation', 'Simulare', 'Simulación', 'Simulation') }}</Badge>
       </div>
       <div class="reel" :class="{ generated }">
         <video
@@ -326,11 +376,11 @@ onBeforeUnmount(() => {
           "
         ></audio>
         <div class="between relative">
-          <span class="reel-tag">Varianta {{ variant.label }}</span>
+          <span class="reel-tag">{{ tr('Variant', 'Varianta', 'Variante', 'Variante') }} {{ variant.label }}</span>
           <button
             class="sound"
             :aria-pressed="!muted"
-            aria-label="Comută sunetul"
+            :aria-label="tr('Toggle sound', 'Comută sunetul', 'Alternar sonido', 'Activer ou couper le son')"
             @click="muted = !muted"
           >
             <VolumeX v-if="muted" /><Volume2 v-else />
@@ -338,7 +388,7 @@ onBeforeUnmount(() => {
         </div>
         <button
           class="play relative place-self-center"
-          :aria-label="playing ? 'Pauză' : 'Redă clipul'"
+          :aria-label="playing ? tr('Pause', 'Pauză', 'Pausar', 'Pause') : tr('Play video', 'Redă clipul', 'Reproducir vídeo', 'Lire la vidéo')"
           @click="toggle"
         >
           <Pause v-if="playing" /><Play v-else />
@@ -348,8 +398,8 @@ onBeforeUnmount(() => {
             seconds < 3
               ? "Intro"
               : seconds < duration - 3
-                ? "Single"
-                : "Ascultă acum"
+                ? tr('Single', 'Single', 'Sencillo', 'Single')
+                : tr('Listen now', 'Ascultă acum', 'Escuchar ahora', 'Écouter maintenant')
           }}</span>
           <strong>{{ seconds < 3 ? hook : draft.title }}</strong>
           <span class="inline-label text-xs"
@@ -358,12 +408,17 @@ onBeforeUnmount(() => {
           <Button
             class="bg-white text-navy hover:bg-ice-blue"
             @click="$emit('go', 2, variant.id)"
-            >Vezi pagina artistei <ArrowUpRight
+            >{{ tr('View artist page', 'Vezi pagina artistei', 'Ver página del artista', 'Voir la page de l’artiste') }} <ArrowUpRight
           /></Button>
         </div>
         <div v-if="pending" role="status" class="processing">
           <LoaderCircle class="animate-spin" />{{
-            phase === "generating" ? "Se generează…" : "Se procesează…"
+            phase === "generating" ? tr(
+              'Generating…',
+              'Se generează…',
+              'Generando…',
+              'Génération…',
+            ) : tr('Processing…', 'Se procesează…', 'Procesando…', 'Traitement…')
           }}
         </div>
       </div>
@@ -374,12 +429,12 @@ onBeforeUnmount(() => {
           pause();
           exporting = true;
         "
-        ><Download /> Export demo · {{ variant.label }}</Button
+        ><Download /> {{ tr('Export demo', 'Export demo', 'Exportar demo', 'Exporter la démo') }} · {{ variant.label }}</Button
       >
     </div>
     <div class="panel stack timeline">
       <div class="between">
-        <h3><SlidersHorizontal />Timeline</h3>
+        <h3><SlidersHorizontal />{{ tr('Timeline', 'Timeline', 'Línea de tiempo', 'Chronologie') }}</h3>
         <span class="hint tabular-nums"
           >{{ time(seconds) }} / {{ time(duration) }}</span
         >
@@ -391,7 +446,7 @@ onBeforeUnmount(() => {
           ><span>Artist Hub</span>
         </div>
         <input
-          aria-label="Poziție în clip"
+          :aria-label="tr('Video position', 'Poziție în clip', 'Posición en el vídeo', 'Position dans la vidéo')"
           type="range"
           class="w-full accent-chart-1"
           min="0"
@@ -402,7 +457,7 @@ onBeforeUnmount(() => {
         />
       </div>
       <label class="stack gap-2 font-bold"
-        >Text de început · {{ variant.label }}
+        >{{ tr('Opening text', 'Text de început', 'Texto inicial', 'Texte d’introduction') }} · {{ variant.label }}
         <Input
           v-model="hook"
           maxlength="70"
@@ -413,23 +468,41 @@ onBeforeUnmount(() => {
       </label>
     </div>
     <Dialog v-model:open="exporting">
-      <DialogContent>
+      <DialogContent :show-close-button="false">
+        <DialogClose
+          class="absolute top-4 right-4 p-1 text-muted-foreground"
+          :aria-label="tr('Close', 'Închide', 'Cerrar', 'Fermer')"
+        ><X class="size-4" /></DialogClose>
         <DialogHeader
-          ><DialogTitle>Export demo · Varianta {{ variant.label }}</DialogTitle
+          ><DialogTitle>{{ tr(
+            'Demo export · Variant',
+            'Export demo · Varianta',
+            'Exportación de demo · Variante',
+            'Export de démo · Variante',
+          ) }} {{ variant.label }}</DialogTitle
           ><DialogDescription
-            >Poți salva planul local în format JSON. Randarea video și
-            publicarea pe platforme sunt simulate.</DialogDescription
+            >{{ tr(
+              'Save the plan locally as JSON. Video rendering and publishing to platforms are simulated.',
+              'Poți salva planul local în format JSON. Randarea video și publicarea pe platforme sunt simulate.',
+              'Puedes guardar el plan localmente en formato JSON. La renderización del vídeo y la publicación en plataformas son simuladas.',
+              'Vous pouvez enregistrer le plan en JSON sur votre appareil. Le rendu vidéo et la publication sur les plateformes sont simulés.',
+            ) }}</DialogDescription
           ></DialogHeader
         >
         <p>{{ hook }} · 9:16 · {{ time(duration) }}</p>
-        <Button @click="download"><Download /> Descarcă planul JSON</Button>
+        <Button @click="download"><Download /> {{ tr('Download JSON plan', 'Descarcă planul JSON', 'Descargar plan JSON', 'Télécharger le plan JSON') }}</Button>
       </DialogContent>
     </Dialog>
   </div>
   <Empty v-else class="panel"
-    ><EmptyTitle>Nu există variante A/B</EmptyTitle
+    ><EmptyTitle>{{ tr('No A/B variants', 'Nu există variante A/B', 'No hay variantes A/B', 'Aucune variante A/B') }}</EmptyTitle
     ><EmptyDescription
-      >Verifică materialele lansării și datele demo.</EmptyDescription
+      >{{ tr(
+        'Check the release media and demo data.',
+        'Verifică materialele lansării și datele demo.',
+        'Revisa los archivos del lanzamiento y los datos de la demo.',
+        'Vérifiez les médias de la sortie et les données de la démo.',
+      ) }}</EmptyDescription
     ></Empty
   >
 </template>

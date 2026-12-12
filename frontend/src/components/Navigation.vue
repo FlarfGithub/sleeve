@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { tr } from "@/lib/i18n";
+import { computed } from "vue";
 import {
   AudioLines,
   Clapperboard,
@@ -19,20 +21,20 @@ import {
 import portrait from "@/assets/mira.webp";
 defineProps<{ page: number; artist: string; offline?: boolean }>();
 defineEmits<{ go: [number] }>();
-const tabs = [
-  { name: "Overview", icon: LayoutDashboard },
+const tabs = computed(() => [
+  { name: tr('Overview', 'Prezentare', 'Resumen', 'Vue d’ensemble'), icon: LayoutDashboard },
   { name: "Release Studio", icon: AudioLines },
   { name: "Jackpot", icon: Clapperboard },
   { name: "Artist Hub", icon: Globe },
-  { name: "Tickets", icon: Ticket },
-];
+  { name: tr('Tickets', 'Bilete', 'Entradas', 'Billets'), icon: Ticket },
+]);
 function reset() {
   window.location.reload();
 }
 </script>
 <template>
   <div class="rail">
-    <button class="logo" aria-label="Sleeve — Acasă" @click="$emit('go', -1)">
+    <button class="logo" :aria-label="tr('Sleeve — Home', 'Sleeve — Acasă', 'Sleeve — Inicio', 'Sleeve — Accueil')" @click="$emit('go', -1)">
       <span class="brand-mark"><i></i><i></i><i></i></span>sleeve<span
         class="brand-period"
         >.</span
@@ -43,7 +45,7 @@ function reset() {
         <img :src="portrait" alt="" class="size-10 rounded-full object-cover" />
         <span class="min-w-0 flex-1"
           ><b class="truncate block">{{ artist }}</b
-          ><span>Profil de artist</span></span
+          ><span>{{ tr('Artist profile', 'Profil de artist', 'Perfil de artista', 'Profil d’artiste') }}</span></span
         >
         <ChevronsUpDown :size="16" />
       </DropdownMenuTrigger>
@@ -52,15 +54,15 @@ function reset() {
           ><Check /> {{ artist }}</DropdownMenuItem
         >
         <DropdownMenuItem @select="$emit('go', 4)"
-          ><ArrowUpRight /> Pagina publică</DropdownMenuItem
+          ><ArrowUpRight /> {{ tr('Public page', 'Pagina publică', 'Página pública', 'Page publique') }}</DropdownMenuItem
         >
       </DropdownMenuContent>
     </DropdownMenu>
-    <div class="eyebrow nav-caption">Workspace</div>
-    <nav aria-label="Navigare principală">
+    <div class="eyebrow nav-caption">{{ tr('Workspace', 'Spațiu de lucru', 'Espacio de trabajo', 'Espace de travail') }}</div>
+    <nav :aria-label="tr('Main navigation', 'Navigare principală', 'Navegación principal', 'Navigation principale')">
       <button
         v-for="(tab, i) of tabs"
-        :key="tab.name"
+        :key="i"
         :aria-current="page === i - 1 ? 'page' : undefined"
         @click="$emit('go', i - 1)"
       >
@@ -85,11 +87,11 @@ function reset() {
     </div>
     <div class="rail-footer">
       <button v-if="offline" class="inline-label" @click="reset">
-        <RotateCcw :size="16" />Resetează demo
+        <RotateCcw :size="16" />{{ tr('Reset demo', 'Resetează demo', 'Reiniciar demo', 'Réinitialiser la démo') }}
       </button>
       <div class="inline-label">
         <span class="mini-dot"></span
-        >{{ offline ? "Demo local" : "API Laravel" }}
+        >{{ offline ? tr('Local demo', 'Demo local', 'Demo local', 'Démo locale') : tr('Laravel API', 'API Laravel', 'API de Laravel', 'API Laravel') }}
       </div>
     </div>
   </div>

@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { tr } from "@/lib/i18n";
+import { euro } from "@/lib/demoCopy";
 import { computed } from "vue";
 import { ArrowUpRight, MapPin, Shirt, Music2 } from "@lucide/vue";
 import { Button } from "@/components/ui/button";
@@ -51,8 +53,12 @@ function request(values: Record<string, string>) {
       <div>
         <component :is="publicView ? 'h1' : 'h2'">{{ artist }}</component>
         <p>
-          Indie pop din București. {{ artist }} îmbină vocea, sintetizatoarele
-          și sunetele orașului într-un jurnal de noapte.
+          {{ tr(
+            `Indie pop from Bucharest. ${artist} blends vocals, synths and city sounds into a late-night diary.`,
+            `Indie pop din București. ${artist} îmbină vocea, sintetizatoarele și sunetele orașului într-un jurnal de noapte.`,
+            `Indie pop de Bucarest. ${artist} combina voces, sintetizadores y sonidos de la ciudad en un diario nocturno.`,
+            `Indie pop de Bucarest. ${artist} mêle voix, synthétiseurs et sons de la ville dans un journal nocturne.`,
+          ) }}
         </p>
       </div>
     </div>
@@ -60,9 +66,14 @@ function request(values: Record<string, string>) {
       <div class="stack music">
         <div class="panel stack">
           <div class="between">
-            <h2><Music2 />Single</h2>
+            <h2><Music2 />{{ tr('Single', 'Single', 'Sencillo', 'Single') }}</h2>
             <Badge variant="secondary">{{
-              data.published ? "Publicat în demo" : "Preview demo"
+              data.published ? tr(
+                'Published in demo',
+                'Publicat în demo',
+                'Publicado en la demo',
+                'Publié en démo',
+              ) : tr('Demo preview', 'Preview demo', 'Vista previa de la demo', 'Aperçu de la démo')
             }}</Badge>
           </div>
           <div class="inline-label gap-5">
@@ -91,13 +102,18 @@ function request(values: Record<string, string>) {
             /></Button>
           </div>
           <p class="hint">
-            Linkurile deschid căutarea pe platforme. Piesa este în demo.
+            {{ tr(
+              'Links open platform searches. The track is only in the demo.',
+              'Linkurile deschid căutarea pe platforme. Piesa este în demo.',
+              'Los enlaces abren búsquedas en las plataformas. La pista solo está en la demo.',
+              'Les liens lancent une recherche sur les plateformes. Le morceau est uniquement dans la démo.',
+            ) }}
           </p>
         </div>
         <div class="panel stack merch">
           <div class="between">
-            <h2><Shirt />Merch</h2>
-            <Badge variant="secondary">Demo</Badge>
+            <h2><Shirt />{{ tr('Merch', 'Merch', 'Productos', 'Produits dérivés') }}</h2>
+            <Badge variant="secondary">{{ tr('Demo', 'Demo', 'Demo', 'Démo') }}</Badge>
           </div>
           <div class="grid grid-cols-2 gap-3">
             <div>
@@ -107,7 +123,7 @@ function request(values: Record<string, string>) {
                 </div>
               </div>
               <div class="between flex-wrap gap-1 mt-2">
-                <b>Tricou</b><b>25 €</b>
+                <b>{{ tr('T-shirt', 'Tricou', 'Camiseta', 'T-shirt') }}</b><b>{{ euro(25) }}</b>
               </div>
             </div>
             <div>
@@ -117,12 +133,17 @@ function request(values: Record<string, string>) {
                 </div>
               </div>
               <div class="between flex-wrap gap-1 mt-2">
-                <b>Poster</b><b>12 €</b>
+                <b>{{ tr('Poster', 'Poster', 'Póster', 'Affiche') }}</b><b>{{ euro(12) }}</b>
               </div>
             </div>
           </div>
           <p class="hint">
-            Colecția „{{ title }}” · Ridicare gratuită la concert
+            {{ tr(
+              `“${title}” collection · Free pickup at the concert`,
+              `Colecția „${title}” · Ridicare gratuită la concert`,
+              `Colección «${title}» · Recogida gratuita en el concierto`,
+              `Collection « ${title} » · Retrait gratuit au concert`,
+            ) }}
           </p>
         </div>
       </div>
@@ -134,21 +155,21 @@ function request(values: Record<string, string>) {
           @checkout="$emit('checkout', $event)"
         />
         <Form class="panel stack gap-4" @submit="request">
-          <h2><MapPin />Cere un concert</h2>
+          <h2><MapPin />{{ tr('Request a concert', 'Cere un concert', 'Solicitar un concierto', 'Demander un concert') }}</h2>
           <FormField
             v-slot="{ componentField }"
             name="city"
             :rules="
-              (v: unknown) => !!String(v ?? '').trim() || 'Introdu un oraș.'
+              (v: unknown) => !!String(v ?? '').trim() || tr('Enter a city.', 'Introdu un oraș.', 'Introduce una ciudad.', 'Indiquez une ville.')
             "
           >
             <FormItem
-              ><FormLabel>Oraș</FormLabel
+              ><FormLabel>{{ tr('City', 'Oraș', 'Ciudad', 'Ville') }}</FormLabel
               ><FormControl
                 ><Input
                   v-bind="componentField"
                   maxlength="80"
-                  placeholder="Orașul tău"
+                  :placeholder="tr('Your city', 'Orașul tău', 'Tu ciudad', 'Votre ville')"
                   autocomplete="address-level2" /></FormControl
               ><FormMessage
             /></FormItem>
@@ -159,11 +180,11 @@ function request(values: Record<string, string>) {
             :rules="
               (v: unknown) =>
                 /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(v)) ||
-                'Introdu o adresă validă.'
+                tr('Enter a valid email address.', 'Introdu o adresă validă.', 'Introduce un correo válido.', 'Indiquez une adresse e-mail valide.')
             "
           >
             <FormItem
-              ><FormLabel>Email</FormLabel
+              ><FormLabel>{{ tr('Email', 'Email', 'Correo electrónico', 'E-mail') }}</FormLabel
               ><FormControl
                 ><Input
                   type="email"
@@ -175,11 +196,15 @@ function request(values: Record<string, string>) {
             /></FormItem>
           </FormField>
           <Button type="submit" size="lg" :disabled="busy"
-            >Trimite cererea <ArrowUpRight
+            >{{ tr('Send request', 'Trimite cererea', 'Enviar solicitud', 'Envoyer la demande') }} <ArrowUpRight
           /></Button>
           <p class="hint">
-            Folosește date fictive în demo. Se numără o cerere pe adresă în
-            fiecare oraș.
+            {{ tr(
+              'Use fictitious details in the demo. Each email address counts once per city.',
+              'Folosește date fictive în demo. Se numără o cerere pe adresă în fiecare oraș.',
+              'Usa datos ficticios en la demo. Se cuenta una solicitud por correo y ciudad.',
+              'Utilisez des données fictives dans la démo. Une seule demande par adresse et par ville est comptée.',
+            ) }}
           </p>
         </Form>
       </div>

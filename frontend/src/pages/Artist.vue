@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
+import { locale, tr } from '@/lib/i18n';
+import LanguagePicker from '@/components/LanguagePicker.vue';
 import { Head } from '@inertiajs/vue3';
 import { ArrowUpRight, ChevronLeft, ChevronRight, Play, X } from '@lucide/vue';
 import type { ArtistSite } from '../lib/artist';
@@ -10,8 +12,16 @@ const featured = computed(() => props.releases[index.value]);
 const video = ref<HTMLVideoElement>();
 const failed = ref(false);
 const screening = ref(false);
-const date = new Intl.DateTimeFormat('en-GB', { day: '2-digit', month: 'short', year: 'numeric', timeZone: 'UTC' });
+const date = computed(() => new Intl.DateTimeFormat(locale.value === 'en' ? 'en-GB' : locale.value, {
+  day: '2-digit', month: 'short', year: 'numeric', timeZone: 'UTC',
+}));
 const longestWord = computed(() => Math.max(...props.profile.name.split(/\s+/).map(word => word.length)));
+
+function releaseLabel(type: string) {
+  if (type === 'single') return tr('single', 'single', 'sencillo', 'single');
+  if (type === 'album') return tr('album', 'album', 'álbum', 'album');
+  return type;
+}
 
 function select(step: number) {
   failed.value = false;
@@ -44,26 +54,29 @@ function play() {
       <div class="print" aria-hidden="true">{{ profile.name.slice(0, 2) }}</div>
       <video v-if="featured && !failed" :key="featured.url" ref="video" :src="featured.url + '/preview#t=0.5'"
         playsinline preload="metadata" :controls="screening" :aria-hidden="!screening"
-        :aria-label="featured.title + ' preview'" @error="unavailable" @ended="closePlayer" />
-      <button v-if="screening" class="close" aria-label="Close preview" @click="closePlayer"><X /></button>
+        :aria-label="tr(`${featured.title} preview`, `Fragment din ${featured.title}`, `Avance de ${featured.title}`, `Extrait de ${featured.title}`)" @error="unavailable" @ended="closePlayer" />
+      <button v-if="screening" class="close" :aria-label="tr('Close preview', 'Închide previzualizarea', 'Cerrar vista previa', 'Fermer l’aperçu')" @click="closePlayer"><X /></button>
       <div v-show="!screening" class="cover shell">
-        <nav aria-label="Artist sections">
+        <nav :aria-label="tr('Artist sections', 'Secțiunile artistului', 'Secciones del artista', 'Rubriques de l’artiste')">
           <a class="wordmark" href="/">sleeve<span>.</span></a>
-          <a v-if="releases.length" href="#music">Music</a>
-          <a v-if="events.length" href="#shows">Live</a>
-          <a v-if="profile.bio" href="#about">About</a>
+          <a v-if="releases.length" href="#music">{{ tr('Music', 'Muzică', 'Música', 'Musique') }}</a>
+          <a v-if="events.length" href="#shows">{{ tr('Live', 'Concerte', 'Conciertos', 'Concerts') }}</a>
+          <a v-if="profile.bio" href="#about">{{ tr('About', 'Despre', 'Biografía', 'À propos') }}</a>
+          <LanguagePicker />
         </nav>
         <h1 :class="{ long: longestWord > 10 || profile.name.length > 32 }">{{ profile.name }}</h1>
         <div v-if="featured" class="spotlight">
-          <button v-if="!failed" class="play" :aria-label="'Play preview of ' + featured.title" @click="play"><Play fill="currentColor" /></button>
+          <button v-if="!failed" class="play" :aria-label="tr(`Play preview of ${featured.title}`, `Redă un fragment din ${featured.title}`, `Reproducir avance de ${featured.title}`, `Écouter un extrait de ${featured.title}`)" @click="play"><Play fill="currentColor" /></button>
           <a :href="featured.url">
-            <small>{{ failed ? 'Preview unavailable' : '15s preview' }} / {{ featured.type }}</small>
+            <small>{{ failed
+              ? tr('Preview unavailable', 'Fragment indisponibil', 'Avance no disponible', 'Extrait indisponible')
+              : tr('15s preview', 'Fragment de 15 s', 'Avance de 15 s', 'Extrait de 15 s') }} / {{ releaseLabel(featured.type) }}</small>
             <strong>{{ featured.title }} <ArrowUpRight :size="18" /></strong>
           </a>
           <div v-if="releases.length > 1" class="switcher">
-            <button aria-label="Previous release" @click="select(-1)"><ChevronLeft /></button>
+            <button :aria-label="tr('Previous release', 'Lansarea anterioară', 'Lanzamiento anterior', 'Sortie précédente')" @click="select(-1)"><ChevronLeft /></button>
             <span aria-live="polite">{{ index + 1 }} / {{ releases.length }}</span>
-            <button aria-label="Next release" @click="select(1)"><ChevronRight /></button>
+            <button :aria-label="tr('Next release', 'Lansarea următoare', 'Siguiente lanzamiento', 'Sortie suivante')" @click="select(1)"><ChevronRight /></button>
           </div>
         </div>
       </div>
@@ -71,14 +84,14 @@ function play() {
 
     <div class="shell">
       <section v-if="releases.length" id="music">
-        <h2>Releases</h2>
+        <h2>{{ tr('Releases', 'Lansări', 'Lanzamientos', 'Sorties') }}</h2>
         <a v-for="(release, i) in releases" :key="release.url" class="record" :href="release.url">
           <small>{{ String(i + 1).padStart(2, '0') }}</small>
-          <strong>{{ release.title }}</strong><small>{{ release.type }}</small><ArrowUpRight />
+          <strong>{{ release.title }}</strong><small>{{ releaseLabel(release.type) }}</small><ArrowUpRight />
         </a>
       </section>
       <section v-if="events.length" id="shows">
-        <h2>Live</h2>
+        <h2>{{ tr('Live', 'Concerte', 'Conciertos', 'Concerts') }}</h2>
         <a v-for="event in events" :key="event.url" class="show" :href="event.url">
           <time :datetime="event.date">{{ date.format(new Date(event.date)) }}</time>
           <div><strong>{{ event.title }}</strong><p>{{ event.venue }}, {{ event.city }}</p></div>
@@ -86,9 +99,9 @@ function play() {
         </a>
       </section>
       <section v-if="profile.bio" id="about">
-        <h2>About</h2><p>{{ profile.bio }}</p>
+        <h2>{{ tr('About', 'Despre', 'Biografía', 'À propos') }}</h2><p>{{ profile.bio }}</p>
       </section>
-      <footer><strong>{{ profile.name }}</strong><a href="/">Made with sleeve <ArrowUpRight :size="16" /></a></footer>
+      <footer><strong>{{ profile.name }}</strong><a href="/">{{ tr('Made with sleeve', 'Creat cu sleeve', 'Hecho con sleeve', 'Créé avec sleeve') }} <ArrowUpRight :size="16" /></a></footer>
     </div>
   </main>
 </template>
@@ -128,7 +141,8 @@ section strong { font-size:1.65rem; line-height:1.25; }
 .show p { color:#4b5148; margin-top:4px; }
 #about p { color:inherit; white-space:pre-line; max-width:52ch; font-size:1.3rem; }
 footer { border-top:2px solid; margin-top:64px; padding:20px 0; justify-content:space-between; }
-footer a { gap:4px; flex-shrink:0; }
+footer { flex-wrap:wrap; }
+footer a { gap:4px; }
 .stage :focus-visible { outline-color:var(--lime); }
 .stage a:hover, .switcher button:hover { color:var(--lime); }
 .record:hover, .show:hover, .record:focus-visible, .show:focus-visible { background:var(--lime); }

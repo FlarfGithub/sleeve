@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { tr } from "@/lib/i18n";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Card, CardContent } from "@/components/ui/card";
 defineProps<{ error?: boolean }>();
@@ -29,12 +30,22 @@ defineEmits<{ retry: [] }>();
           </div>
         </div>
         <div v-if="error" class="problem" role="alert">
-          API indisponibil. Pornește Laravel și încearcă din nou.
+          {{ tr(
+            'API unavailable. Start Laravel and try again.',
+            'API indisponibil. Pornește Laravel și încearcă din nou.',
+            'API no disponible. Inicia Laravel y vuelve a intentarlo.',
+            'API indisponible. Démarrez Laravel et réessayez.',
+          ) }}
           <button class="block font-bold mt-3" @click="$emit('retry')">
-            Reîncearcă
+            {{ tr('Retry', 'Reîncearcă', 'Reintentar', 'Réessayer') }}
           </button>
         </div>
-        <div v-else role="status" class="sr-only">Se încarcă workspace-ul</div>
+        <div v-else role="status" class="sr-only">{{ tr(
+          'Loading workspace',
+          'Se încarcă workspace-ul',
+          'Cargando el espacio de trabajo',
+          'Chargement de l’espace de travail',
+        ) }}</div>
         <div v-if="!error">
           <Skeleton class="h-72 rounded-2xl w-full" />
           <Skeleton class="h-6 w-40 mt-8 mb-4" />

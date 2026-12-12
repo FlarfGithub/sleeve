@@ -1,9 +1,10 @@
 <script setup lang="ts">
+import { tr } from "@/lib/i18n";
 import { Skeleton } from "@/components/ui/skeleton";
 defineProps<{ page: number }>();
 </script>
 <template>
-  <div class="stack" aria-busy="true" aria-label="Se încarcă pagina">
+  <div class="stack" aria-busy="true" :aria-label="tr('Loading page', 'Se încarcă pagina', 'Cargando la página', 'Chargement de la page')">
     <Skeleton v-if="page === 0" class="h-16" />
     <Skeleton v-if="page === 2" class="h-60 rounded-xl" />
     <div class="grid2">

@@ -1,14 +1,16 @@
 <script setup lang="ts">
-import { Ticket, CircleCheck } from "@lucide/vue";
+import { tr } from "@/lib/i18n";
+import { Ticket, CircleCheck, X } from "@lucide/vue";
 import {
   Dialog,
   DialogContent,
+  DialogClose,
   DialogHeader,
   DialogTitle,
   DialogDescription,
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
-import { tierName, eventDate, euro } from "@/lib/tickets";
+import { tierName, eventDate, euro } from "@/lib/demoCopy";
 import type { State } from "@/data";
 defineProps<{
   tier: State["tiers"][number];
@@ -28,18 +30,37 @@ defineEmits<{ confirm: []; close: []; tickets: [] }>();
       }
     "
   >
-    <DialogContent class="bg-white gap-5">
+    <DialogContent :show-close-button="false" class="bg-white gap-5">
+      <DialogClose
+        class="absolute top-4 right-4 p-1 text-muted-foreground"
+        :aria-label="tr('Close', 'Închide', 'Cerrar', 'Fermer')"
+      ><X class="size-4" /></DialogClose>
       <DialogHeader>
         <DialogTitle>{{
-          confirmed ? "Rezervare confirmată" : "Rezervare demo"
+          confirmed ? tr(
+            'Reservation confirmed',
+            'Rezervare confirmată',
+            'Reserva confirmada',
+            'Réservation confirmée',
+          ) : tr('Demo reservation', 'Rezervare demo', 'Reserva de prueba', 'Réservation de démo')
         }}</DialogTitle>
         <DialogDescription
           >{{
             confirmed
-              ? "Locul tău a fost înregistrat în demo."
-              : "Verifică detaliile înainte de confirmare."
+              ? tr(
+                'Your spot has been reserved in the demo.',
+                'Locul tău a fost înregistrat în demo.',
+                'Tu plaza se ha reservado en la demo.',
+                'Votre place a été réservée dans la démo.',
+              )
+              : tr(
+                'Review the details before confirming.',
+                'Verifică detaliile înainte de confirmare.',
+                'Revisa los datos antes de confirmar.',
+                'Vérifiez les détails avant de confirmer.',
+              )
           }}
-          Nu se efectuează plăți.</DialogDescription
+          {{ tr('No payments are made.', 'Nu se efectuează plăți.', 'No se realizan pagos.', 'Aucun paiement n’est effectué.') }}</DialogDescription
         >
       </DialogHeader>
       <div class="rounded-xl bg-navy text-white p-5 space-y-3">
@@ -56,19 +77,29 @@ defineEmits<{ confirm: []; close: []; tickets: [] }>();
         </div>
       </div>
       <p class="hint" v-if="event.status === 'proposed'">
-        Concertul rămâne propus până la atingerea pragului de finanțare.
+        {{ tr(
+          'The concert remains a proposal until the funding goal is reached.',
+          'Concertul rămâne propus până la atingerea pragului de finanțare.',
+          'El concierto seguirá siendo una propuesta hasta alcanzar el objetivo de financiación.',
+          'Le concert reste à l’état de proposition tant que l’objectif de financement n’est pas atteint.',
+        ) }}
       </p>
       <p v-else-if="event.status === 'cancelled'" class="problem">
-        Concert anulat.
+        {{ tr('Concert cancelled.', 'Concert anulat.', 'Concierto cancelado.', 'Concert annulé.') }}
       </p>
       <p v-else class="hint">
-        Concert confirmat · Pragul de finanțare a fost atins.
+        {{ tr(
+          'Concert confirmed · Funding goal reached.',
+          'Concert confirmat · Pragul de finanțare a fost atins.',
+          'Concierto confirmado · Objetivo de financiación alcanzado.',
+          'Concert confirmé · Objectif de financement atteint.',
+        ) }}
       </p>
       <template v-if="confirmed">
         <Button size="lg" v-if="!publicView" @click="$emit('tickets')"
-          >Vezi Sleeve Tickets</Button
+          >{{ tr('View Sleeve Tickets', 'Vezi Sleeve Tickets', 'Ver Sleeve Tickets', 'Voir Sleeve Tickets') }}</Button
         >
-        <Button variant="outline" @click="$emit('close')">Închide</Button>
+        <Button variant="outline" @click="$emit('close')">{{ tr('Close', 'Închide', 'Cerrar', 'Fermer') }}</Button>
       </template>
       <Button
         v-else
@@ -79,10 +110,10 @@ defineEmits<{ confirm: []; close: []; tickets: [] }>();
         @click="$emit('confirm')"
         >{{
           busy
-            ? "Se rezervă…"
+            ? tr('Reserving…', 'Se rezervă…', 'Reservando…', 'Réservation en cours…')
             : tier.sold >= tier.capacity
-              ? "Epuizat"
-              : "Confirmă rezervarea"
+              ? tr('Sold out', 'Epuizat', 'Agotado', 'Complet')
+              : tr('Confirm reservation', 'Confirmă rezervarea', 'Confirmar reserva', 'Confirmer la réservation')
         }}</Button
       >
     </DialogContent>

@@ -1,9 +1,11 @@
 <script setup lang="ts">
+import { tr } from "@/lib/i18n";
 import { computed } from "vue";
 import { CalendarDays, MapPin } from "@lucide/vue";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
-import { amounts, euro, eventDate } from "@/lib/tickets";
+import { amounts } from "@/lib/tickets";
+import { euro, eventDate } from "@/lib/demoCopy";
 import type { State } from "./data";
 const props = defineProps<{ event: State["event"] }>();
 const percent = computed(() => amounts(props.event).percent);
@@ -18,10 +20,10 @@ const percent = computed(() => amounts(props.event).percent);
         ><span class="mini-dot"></span
         >{{
           event.status === "confirmed"
-            ? "Confirmat"
+            ? tr('Confirmed', 'Confirmat', 'Confirmado', 'Confirmé')
             : event.status === "cancelled"
-              ? "Anulat"
-              : "Propus"
+              ? tr('Cancelled', 'Anulat', 'Cancelado', 'Annulé')
+              : tr('Proposed', 'Propus', 'Propuesto', 'Proposé')
         }}</Badge
       >
     </div>
@@ -31,11 +33,11 @@ const percent = computed(() => amounts(props.event).percent);
     >
     <div class="between mt-8">
       <strong class="text-2xl tracking-tight">{{ percent }}%</strong
-      ><span>{{ euro(event.funded) }} din {{ euro(event.target) }}</span>
+      ><span>{{ euro(event.funded) }} {{ tr('of', 'din', 'de', 'sur') }} {{ euro(event.target) }}</span>
     </div>
     <Progress
       class="mt-2 bg-white/25"
-      aria-label="Finanțare concert"
+      :aria-label="tr('Concert funding', 'Finanțare concert', 'Financiación del concierto', 'Financement du concert')"
       :model-value="Math.min(100, percent)"
     />
   </div>

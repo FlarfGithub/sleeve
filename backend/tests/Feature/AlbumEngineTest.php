@@ -88,6 +88,24 @@ class AlbumEngineTest extends TestCase
         \Illuminate\Support\Facades\Http::assertNothingSent();
     }
 
+    public function test_replaying_an_interrupted_upload_preserves_order_and_private_approval(): void
+    {
+        $this->actingAs(User::factory()->create());
+        $base = '/api/workspace/albums';
+        $id = $this->postJson($base, ['title'=>'Ocean','artist'=>'Mira','release_date'=>'2030-01-01'])->assertCreated()->json('id');
+        $url = "$base/$id";
+        $key = ['upload_id'=>(string) \Illuminate\Support\Str::uuid()];
+        $this->postJson("$url/tracks", $key + $this->audio('First'))->assertCreated();
+        $this->postJson("$url/tracks", $this->audio('Second'))->assertCreated();
+        $this->postJson("$url/cover", ['cover'=>UploadedFile::fake()->image('cover.jpg', 600, 600)])->assertOk();
+        $this->postJson("$url/ready", ['rights_consent'=>true])->assertOk();
+        $this->postJson("$url/tracks", $key + $this->audio('First'))->assertOk()
+            ->assertJsonCount(2, 'tracks')->assertJsonPath('tracks.1.title', 'Second')
+            ->assertJsonMissingPath('tracks.0.upload_id')->assertJsonPath('status','ready');
+        $this->assertCount(3, Storage::disk('local')->allFiles("albums/$id"));
+        $this->postJson("$url/tracks", ['upload_id'=>'bad'] + $this->audio('Third'))->assertUnprocessable();
+    }
+
     private function audio(string $title): array
     {
         $wav = pack('a4Va4a4VvvVVvva4V', 'RIFF', 16036, 'WAVE', 'fmt ', 16, 1, 1, 8000, 16000, 2, 16, 'data', 16000);

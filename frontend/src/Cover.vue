@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { tr } from "@/lib/i18n";
 import { useRelease } from "./lib/release";
 const draft = useRelease();
 defineProps<{
@@ -30,7 +31,7 @@ const lines = Array.from({ length: 105 }, (_, i) => {
     class="art photo-cover"
     :class="{ flipped: alternate ?? draft.alternate }"
   >
-    <img :src="draft.image" :alt="'Copertă · ' + title" />
+    <img :src="draft.image" :alt="tr('Cover', 'Copertă', 'Portada', 'Pochette') + ' · ' + title" />
     <div v-if="draft.showTitle" class="lettering" :class="draft.position">
       <span
         :style="{

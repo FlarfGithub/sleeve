@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { tr } from "@/lib/i18n";
 import { computed, ref } from "vue";
 import {
   Check,
@@ -46,19 +47,24 @@ function selectAll(all: boolean) {
   draft.destinations = all ? platforms.map(({ label }) => label) : [];
   query.value = "";
 }
-const steps = [
+function genreLabel(genre: string) {
+  if (genre === "Alternative") return tr('Alternative', 'Alternativ', 'Alternativa', 'Alternatif');
+  if (genre === "Electronic") return tr('Electronic', 'Electronic', 'Electrónica', 'Électronique');
+  return genre;
+}
+const steps = computed(() => [
   ["audio", "Audio"],
-  ["art", "Artwork"],
-  ["distribution", "Distribuție"],
-];
-const stepIndex = computed(() => steps.findIndex((s) => s[0] === draft.step));
+  ["art", tr('Artwork', 'Copertă', 'Portada', 'Pochette')],
+  ["distribution", tr('Distribution', 'Distribuție', 'Distribución', 'Distribution')],
+]);
+const stepIndex = computed(() => steps.value.findIndex((s) => s[0] === draft.step));
 const completed = computed(() => [
   draft.audioReady,
   draft.artworkReady,
   props.data.published,
 ]);
 const done = computed(() => completed.value.filter(Boolean).length);
-const artError = ref(""),
+const artError = ref(false),
   reading = ref(false);
 const today = new Date().toLocaleDateString("sv-SE");
 const valid = computed(
@@ -71,7 +77,7 @@ const valid = computed(
     (!draft.date || draft.date >= today),
 );
 function changeStep(index: number) {
-  draft.step = steps[index][0];
+  draft.step = steps.value[index][0];
   window.scrollTo(0, 0);
 }
 function choose(mode: "photo" | "lines") {
@@ -80,7 +86,7 @@ function choose(mode: "photo" | "lines") {
   draft.artMode = mode;
   draft.showTitle = true;
   draft.alternate = false;
-  artError.value = "";
+  artError.value = false;
 }
 async function setImage(file: File) {
   const url = URL.createObjectURL(file);
@@ -96,11 +102,10 @@ async function setImage(file: File) {
     draft.artMode = "upload";
     draft.alternate = false;
     draft.showTitle = false;
-    artError.value = "";
+    artError.value = false;
   } catch {
     revoke(url);
-    artError.value =
-      "Imaginea nu a putut fi deschisă. Coperta anterioară a fost păstrată.";
+    artError.value = true;
   } finally {
     draft.artworkReady = true;
     reading.value = false;
@@ -116,7 +121,7 @@ function publish() {
     <Tabs v-model="draft.step" class="workflow">
       <TabsList
         class="w-full bg-white border h-auto p-1.5 rounded-2xl"
-        aria-label="Etapele lansării"
+        :aria-label="tr('Release steps', 'Etapele lansării', 'Etapas del lanzamiento', 'Étapes de la sortie')"
       >
         <TabsTrigger
           v-for="([value, label], i) of steps"
@@ -136,7 +141,7 @@ function publish() {
       <div class="stack">
         <div class="panel" v-show="draft.step === 'audio'"><AudioEditor /></div>
         <div class="panel stack" v-if="draft.step === 'art'">
-          <h2><Layers /> Editor de copertă</h2>
+          <h2><Layers /> {{ tr('Cover editor', 'Editor de copertă', 'Editor de portada', 'Éditeur de pochette') }}</h2>
           <div class="grid grid-cols-2 gap-3">
             <Button
               v-for="mode of ['photo', 'lines'] as const"
@@ -144,48 +149,62 @@ function publish() {
               :disabled="reading"
               :variant="draft.artMode === mode ? 'default' : 'outline'"
               @click="choose(mode)"
-              >{{ mode === "photo" ? "Portret" : "Unde" }}</Button
+              >{{ mode === "photo" ? tr('Portrait', 'Portret', 'Retrato', 'Portrait') : tr('Waves', 'Unde', 'Ondas', 'Ondes') }}</Button
             >
           </div>
           <Upload
             accept="image/png,image/jpeg,image/webp"
-            label="Încarcă o copertă"
-            hint="JPG, PNG sau WebP · Previzualizare pătrată"
+            :label="tr('Upload a cover', 'Încarcă o copertă', 'Subir una portada', 'Importer une pochette')"
+            :hint="tr(
+              'JPG, PNG or WebP · Square preview',
+              'JPG, PNG sau WebP · Previzualizare pătrată',
+              'JPG, PNG o WebP · Vista previa cuadrada',
+              'JPG, PNG ou WebP · Aperçu carré',
+            )"
             :disabled="reading"
             @file="setImage"
           />
-          <p class="problem" v-if="artError" role="alert">{{ artError }}</p>
+          <p class="problem" v-if="artError" role="alert">{{ tr(
+            'Could not open the image. The previous cover was kept.',
+            'Imaginea nu a putut fi deschisă. Coperta anterioară a fost păstrată.',
+            'No se pudo abrir la imagen. Se ha conservado la portada anterior.',
+            'Impossible d’ouvrir l’image. La pochette précédente a été conservée.',
+          ) }}</p>
           <div class="actions">
             <Button variant="outline" @click="draft.locked = !draft.locked"
               ><Lock v-if="draft.locked" /><LockOpen v-else />{{
-                draft.locked ? "Text blocat" : "Text liber"
+                draft.locked ? tr(
+                  'Text locked',
+                  'Text blocat',
+                  'Texto bloqueado',
+                  'Texte verrouillé',
+                ) : tr('Text unlocked', 'Text liber', 'Texto desbloqueado', 'Texte déverrouillé')
               }}</Button
             >
             <Button
               variant="secondary"
               :aria-pressed="draft.alternate"
               @click="draft.alternate = !draft.alternate"
-              ><Shuffle /> Schimbă paleta</Button
+              ><Shuffle /> {{ tr('Change palette', 'Schimbă paleta', 'Cambiar paleta', 'Changer la palette') }}</Button
             >
           </div>
           <template v-if="!draft.locked">
             <label class="field"
-              >Titlu<Input
+              >{{ tr('Title', 'Titlu', 'Título', 'Titre') }}<Input
                 v-model="draft.title"
                 maxlength="36"
-                placeholder="Numele piesei"
+                :placeholder="tr('Track name', 'Numele piesei', 'Nombre de la pista', 'Nom du morceau')"
             /></label>
             <div class="actions">
               <label v-if="draft.artMode !== 'lines'" class="inline-label"
-                ><input type="checkbox" v-model="draft.showTitle" />Arată
-                textul</label
+                ><input type="checkbox" v-model="draft.showTitle" />{{ tr('Show text', 'Arată textul', 'Mostrar texto', 'Afficher le texte') }}</label
               >
               <Button
                 variant="outline"
                 @click="
                   draft.position = draft.position === 'top' ? 'bottom' : 'top'
                 "
-                >Mută textul</Button
+                >{{ tr('Move text', 'Mută textul', 'Mover texto', 'Déplacer le texte') }}</Button
               >
             </div>
           </template>
@@ -196,20 +215,19 @@ function publish() {
           id="metadata"
           @submit.prevent="publish"
         >
-          <h2><Send /> Detaliile lansării</h2>
+          <h2><Send /> {{ tr('Release details', 'Detaliile lansării', 'Detalles del lanzamiento', 'Détails de la sortie') }}</h2>
           <div class="fields">
             <label class="field"
-              >Titlu<Input required maxlength="36" v-model="draft.title"
+              >{{ tr('Title', 'Titlu', 'Título', 'Titre') }}<Input required maxlength="36" v-model="draft.title"
             /></label>
             <label class="field"
-              >Artist<Input required maxlength="50" v-model="draft.artist"
+              >{{ tr('Artist', 'Artist', 'Artista', 'Artiste') }}<Input required maxlength="50" v-model="draft.artist"
             /></label>
             <div class="field">
-              Gen muzical
+              {{ tr('Genre', 'Gen muzical', 'Género musical', 'Genre musical') }}
               <Select v-model="draft.genre"
-                ><SelectTrigger class="w-full" aria-label="Gen muzical"
-                  ><SelectValue
-                /></SelectTrigger>
+                ><SelectTrigger class="w-full" :aria-label="tr('Genre', 'Gen muzical', 'Género musical', 'Genre musical')"
+                  ><SelectValue>{{ genreLabel(draft.genre) }}</SelectValue></SelectTrigger>
                 <SelectContent
                   ><SelectItem
                     v-for="g in [
@@ -222,48 +240,66 @@ function publish() {
                     ]"
                     :key="g"
                     :value="g"
-                    >{{ g }}</SelectItem
+                    >{{ genreLabel(g) }}</SelectItem
                   ></SelectContent
                 >
               </Select>
             </div>
             <label class="field"
-              >Data lansării<Input
+              >{{ tr('Release date', 'Data lansării', 'Fecha de lanzamiento', 'Date de sortie') }}<Input
                 type="date"
                 :min="today"
                 v-model="draft.date"
             /></label>
           </div>
           <section v-if="data.published" class="receipt stack">
-            <h3><CircleCheck aria-hidden="true" /> Trimis în simulare</h3>
-            <p>Doar în demo. Nicio platformă nu a primit fișiere sau date.</p>
-            <ul aria-label="Platforme selectate în simulare" class="actions">
+            <h3><CircleCheck aria-hidden="true" /> {{ tr('Simulated delivery', 'Trimis în simulare', 'Envío simulado', 'Envoi simulé') }}</h3>
+            <p>{{ tr(
+              'Demo only. No platform received any files or data.',
+              'Doar în demo. Nicio platformă nu a primit fișiere sau date.',
+              'Solo una demo. Ninguna plataforma ha recibido archivos ni datos.',
+              'Démo uniquement. Aucune plateforme n’a reçu de fichiers ni de données.',
+            ) }}</p>
+            <ul :aria-label="tr(
+              'Platforms selected for simulation',
+              'Platforme selectate în simulare',
+              'Plataformas seleccionadas para la simulación',
+              'Plateformes sélectionnées pour la simulation',
+            )" class="actions">
               <li v-for="item in selected" :key="item.platform">
                 <Check :size="14" aria-hidden="true" /> {{ item.label }}
               </li>
             </ul>
           </section>
           <fieldset v-else :disabled="busy" class="destinations">
-            <legend>Platforme de distribuție</legend>
+            <legend>{{ tr('Distribution platforms', 'Platforme de distribuție', 'Plataformas de distribución', 'Plateformes de distribution') }}</legend>
             <p class="hint">
-              Simulare locală. Nu trimitem fișiere sau date către platforme.
-              Fără o dată aleasă, simulăm lansarea imediată.
+              {{ tr(
+                'Local simulation. No files or data are sent to platforms. Leave the date blank to simulate an immediate release.',
+                'Simulare locală. Nu trimitem fișiere sau date către platforme. Fără o dată aleasă, simulăm lansarea imediată.',
+                'Simulación local. No se envían archivos ni datos a las plataformas. Deja la fecha en blanco para simular un lanzamiento inmediato.',
+                'Simulation locale. Aucun fichier ni aucune donnée ne sont envoyés aux plateformes. Laissez la date vide pour simuler une sortie immédiate.',
+              ) }}
             </p>
             <label class="search">
               <Search :size="17" aria-hidden="true" />
               <Input
                 v-model="query"
                 type="search"
-                aria-label="Caută o platformă"
-                placeholder="Caută o platformă"
+                :aria-label="tr('Search for a platform', 'Caută o platformă', 'Buscar una plataforma', 'Rechercher une plateforme')"
+                :placeholder="tr('Search for a platform', 'Caută o platformă', 'Buscar una plataforma', 'Rechercher une plateforme')"
                 class="pl-10 h-11"
                 @keydown.enter.prevent
               />
             </label>
             <div class="actions picker-tools">
               <span role="status"
-                >{{ selected.length }} din
-                {{ platforms.length }} selectate</span
+                >{{ tr(
+                  `${selected.length} of ${platforms.length} selected`,
+                  `${selected.length} din ${platforms.length} selectate`,
+                  `${selected.length} de ${platforms.length} seleccionadas`,
+                  `${selected.length} sur ${platforms.length} sélectionnées`,
+                ) }}</span
               >
               <button
                 type="button"
@@ -271,8 +307,8 @@ function publish() {
               >
                 {{
                   selected.length === platforms.length
-                    ? "Deselectează toate"
-                    : "Selectează toate"
+                    ? tr('Deselect all', 'Deselectează toate', 'Deseleccionar todo', 'Tout désélectionner')
+                    : tr('Select all', 'Selectează toate', 'Seleccionar todo', 'Tout sélectionner')
                 }}
               </button>
             </div>
@@ -286,13 +322,17 @@ function publish() {
                 {{ item.label }}
               </label>
               <p v-if="!matches.length" role="status">
-                Nicio platformă găsită.
+                {{ tr('No platforms found.', 'Nicio platformă găsită.', 'No se encontraron plataformas.', 'Aucune plateforme trouvée.') }}
               </p>
             </div>
           </fieldset>
           <p v-if="!valid" class="problem" role="alert">
-            Verifică piesa, coperta, titlul, artistul și data. Alege cel puțin o
-            platformă.
+            {{ tr(
+              'Check the track, cover, title, artist and date. Choose at least one platform.',
+              'Verifică piesa, coperta, titlul, artistul și data. Alege cel puțin o platformă.',
+              'Comprueba la pista, la portada, el título, el artista y la fecha. Elige al menos una plataforma.',
+              'Vérifiez le morceau, la pochette, le titre, l’artiste et la date. Choisissez au moins une plateforme.',
+            ) }}
           </p>
         </form>
         <div class="actions">
@@ -300,14 +340,14 @@ function publish() {
             v-if="stepIndex"
             variant="outline"
             @click="changeStep(stepIndex - 1)"
-            ><ArrowLeft /> Înapoi</Button
+            ><ArrowLeft /> {{ tr('Back', 'Înapoi', 'Atrás', 'Retour') }}</Button
           >
           <Button
             v-if="stepIndex < 2"
             size="lg"
             class="ml-auto"
             @click="changeStep(stepIndex + 1)"
-            >Continuă la {{ steps[stepIndex + 1][1] }} <ArrowRight
+            >{{ tr('Continue to', 'Continuă la', 'Continuar a', 'Continuer vers') }} {{ steps[stepIndex + 1][1] }} <ArrowRight
           /></Button>
           <Button
             v-else
@@ -315,16 +355,21 @@ function publish() {
             form="metadata"
             type="submit"
             :disabled="busy || !valid"
-            >{{ data.published ? "Deschide Jackpot" : "Publică în demo"
+            >{{ data.published ? tr(
+              'Open Jackpot',
+              'Deschide Jackpot',
+              'Abrir Jackpot',
+              'Ouvrir Jackpot',
+            ) : tr('Publish in demo', 'Publică în demo', 'Publicar en la demo', 'Publier en démo')
             }}<ArrowRight
           /></Button>
         </div>
       </div>
       <div class="panel stack preview">
         <div class="between">
-          <h3><ScanEye /> Previzualizare</h3>
+          <h3><ScanEye /> {{ tr('Preview', 'Previzualizare', 'Vista previa', 'Aperçu') }}</h3>
           <Badge variant="secondary">{{
-            data.published ? "Publicat în demo" : "Ciornă"
+            data.published ? tr('Published in demo', 'Publicat în demo', 'Publicado en la demo', 'Publié en démo') : tr('Draft', 'Ciornă', 'Borrador', 'Brouillon')
           }}</Badge>
         </div>
         <div class="artwork">
@@ -332,13 +377,18 @@ function publish() {
         </div>
         <div class="text-center wrap-anywhere">
           <strong class="text-2xl tracking-tight">{{ draft.title }}</strong>
-          <p>{{ draft.artist }} · Single · {{ draft.genre }}</p>
+          <p>{{ draft.artist }} · {{ tr('Single', 'Single', 'Sencillo', 'Single') }} · {{ genreLabel(draft.genre) }}</p>
         </div>
         <div class="between hint">
-          <b>Progresul lansării</b><span>{{ done }} din 3</span>
+          <b>{{ tr(
+            'Release progress',
+            'Progresul lansării',
+            'Progreso del lanzamiento',
+            'Avancement de la sortie',
+          ) }}</b><span>{{ done }} {{ tr('of', 'din', 'de', 'sur') }} 3</span>
         </div>
         <Progress
-          aria-label="Progresul lansării"
+          :aria-label="tr('Release progress', 'Progresul lansării', 'Progreso del lanzamiento', 'Avancement de la sortie')"
           :model-value="(done / 3) * 100"
           class="-mt-2"
         />
@@ -502,7 +552,7 @@ input[type="checkbox"] {
     animation: sleeve-land 0.36s var(--sleeve-ease);
   }
 }
-@media (max-width: 380px) {
+@media (max-width: 420px) {
   .workflow .step span {
     display: none;
   }
