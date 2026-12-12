@@ -11,6 +11,9 @@ return new class extends Migration
      */
     public function up(): void
     {
+        // Existing main installations created this table in migration 000004.
+        if (Schema::hasTable('personal_access_tokens')) return;
+
         Schema::create('personal_access_tokens', function (Blueprint $table) {
             $table->id();
             $table->morphs('tokenable');
@@ -28,6 +31,9 @@ return new class extends Migration
      */
     public function down(): void
     {
+        if (\Illuminate\Support\Facades\DB::table('migrations')
+            ->where('migration', '2026_12_12_000004_create_personal_access_tokens_table')->exists()) return;
+
         Schema::dropIfExists('personal_access_tokens');
     }
 };

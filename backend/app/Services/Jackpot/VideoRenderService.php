@@ -24,7 +24,8 @@ class VideoRenderService
         $releaseId = DB::table('jackpot_projects')->where('id', $timeline->project_id)->value('release_id');
         $segments = [$variant['opening'], ...$data['sharedBody']['segments']];
         $audio = $data['audio'];
-        $assets = DB::table('media_assets')->where('release_id', $releaseId)->where('rights_consent', true)
+        $artistId = DB::table('releases')->where('id', $releaseId)->value('artist_id');
+        $assets = DB::table('media_assets')->where('release_id', $releaseId)->where('artist_id', $artistId)->where('rights_consent', true)
             ->whereIn('id', [$audio['assetId'], ...array_column($segments, 'assetId')])->get()->keyBy('id');
         $disk = Storage::disk('local');
         $token = bin2hex(random_bytes(12));

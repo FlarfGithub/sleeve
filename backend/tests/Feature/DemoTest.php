@@ -21,7 +21,7 @@ class DemoTest extends TestCase
             ),
         );
         $this->postJson('/api/demo/publish')->assertJsonPath('published', true);
-        $this->get('/', [
+        $this->get('/demo', [
             'X-Inertia' => 'true',
             'X-Inertia-Version' => (string) app(
                 Middleware::class,

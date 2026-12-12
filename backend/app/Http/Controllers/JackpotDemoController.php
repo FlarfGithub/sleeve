@@ -16,7 +16,8 @@ class JackpotDemoController extends Controller
         $release = DB::table('releases')
             ->join('artists', 'releases.artist_id', '=', 'artists.id')
             ->select('releases.*', 'artists.name as artist_name')
-            ->first();
+            ->whereNull('artists.user_id')->where('artists.slug', 'mira-vale')
+            ->orderBy('releases.id')->firstOrFail();
 
         return view('jackpot-demo.index', [
             'release' => $release,

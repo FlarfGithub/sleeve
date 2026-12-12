@@ -262,7 +262,7 @@
         let uploadedAssets = {};
 
         async function request(path, options = {}) {
-            const response = await fetch('/api/v1' + path, {
+            const response = await fetch('/api/demo/v1' + path, {
                 ...options,
                 headers: { Accept: 'application/json', ...options.headers }
             });

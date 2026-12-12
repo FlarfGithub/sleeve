@@ -33,9 +33,9 @@ class TwoFactorSecret extends Model
     public function consume(string $code):bool {
         if (preg_match('/^[0-9]{6}$/D',$code)) {
             $step=app(\PragmaRX\Google2FA\Google2FA::class)->verifyKeyNewer(
-                \Illuminate\Support\Facades\Crypt::decryptString($this->encrypted_secret),$code,(int)$this->last_step,1,intdiv(now()->timestamp,30));
+                \Illuminate\Support\Facades\Crypt::decryptString($this->encrypted_secret),$code,(int)$this->last_used_step,1,intdiv(now()->timestamp,30));
             if (!$step) return false;
-            $this->last_step=$step;
+            $this->last_used_step=$step;
             return true;
         }
         $codes=$this->recovery_codes;

@@ -4,9 +4,9 @@ Reviewed 12 December 2026. Primary sources: [official event site and public jury
 
 ## Why this project fits
 
-Submit **Tools for Artists & Talents** as the one primary challenge. The site's special Jackpot asks for automatically created UGC-style TikTok and Instagram videos built around artists and their songs. Sleeve's highest-priority deliverable should therefore be a creative system that takes one approved release and actual artist-owned assets and automatically returns playable, editable clips. A fan's tagged click then becomes a measurable action, including a show request or ticket reservation. Cover creation, artist website, merch, and Sleeve Tickets are connected proof of the larger ecosystem; the pitch is one idea with two applications.
+For **Tools for Artists & Talents**, the Jackpot brief asks for automated UGC-style videos for TikTok and Instagram. The current demo focuses on one recipe. The Stan brothers show how an artist can turn a master and cover into two vertical videos, choose a public preview and see visits by campaign link. Footage-based recipes and ticket attribution are possible extensions.
 
-Suggested positioning: **Sleeve turns one release into an artist-controlled content campaign and measurable fan demand. One song, multiple social creatives, one connected path from discovery to a ticket.**
+**The question for the audience is which opening would make them stop scrolling.** Eric invites a choice and opens one campaign link. David checks what the app recorded and explains how to test the audience's preferences.
 
 The organizing ecosystem shown on the site includes Global Records Group, Global Records, NIBIRU, Beach, Please!, Selly Media Network, Vidra Productions, WBT, Honua Music Group and The Drop. A potential pilot would serve a label's release team and independent artists: authorized artist-owned assets in, short-form content drafts and local engagement/conversion signals out. Offer a limited pilot to measure editor time saved, content approval rate, output cost and attributed actions. Do not imply those organizations are users or have agreed to a pilot.
 
@@ -14,17 +14,17 @@ The organizing ecosystem shown on the site includes Global Records Group, Global
 
 | Official criterion | Weight | Demonstrable evidence |
 | --- | ---: | --- |
-| Impact | 30% | Generate multiple usable clips from one release; count actual generation/export time and separate measured local visits, player starts and reservations. Show how an artist can make more usable content per release. Do not claim real retention uplift from sample values. |
-| Functionality | 25% | Live upload/approved sample → automatic A/B previews → edit → actual H.264/AAC export → tagged artist page → VIP reservation and persistent confirmation. Show actual job state and one successful provider call if network allows. |
-| Originality | 20% | Artist-specific creative recipes, source-grounded AI planning, a common body with controlled first 3 seconds, locked face/logo and direct downstream fan conversion. General-purpose auto-clippers and video generators do not constitute the differentiator on their own. |
-| Applicability | 15% | Low-cost API stack, local rendering fallback, editable timeline and rights-aware workflow; real distribution and payment integration paths identified. Simulated external actions are visibly labeled. |
-| Presentation | 10% | Strong video plays first; show one edit, one business outcome, and explain what is real. Use the same sample release throughout; end with one clear ask for a pilot. |
+| Impact | 30% | Use a single release and propose a five-artist pilot measuring time to two approved clips. |
+| Functionality | 25% | Start one real render, show a previously exported A/B pair, open campaign link B and check the visit counter after Refresh. Return to the new project's actual status. |
+| Originality | 20% | Let the audience see the motion change while the audio stays fixed, then connect a visit to a specific campaign link. |
+| Applicability | 15% | Show how the artist chooses the public preview and keeps the master private. |
+| Presentation | 10% | Leave three seconds for music and hand the audience's question from one brother to the other. |
 
 The rules specify individual scores 1–4 and weighted jury averages. Impact, followed by functionality, breaks ties. Together they are 55% of the score. Prioritize a verified creative and conversion path over extra half-working dashboards. Keep an offline version accessible and an honestly labeled sample for recovery.
 
 ## Public jury — relevance to Sleeve
 
-The website currently lists fourteen individuals; article 6.1 of the published rules says twelve members. The actual attendance and panel assignment are not confirmed. These are roles published on the event site, with **our proposed evidence** based on professional relevance rather than assumed personal preferences.
+The website currently lists fourteen individuals; article 6.1 of the published rules says twelve members. The actual attendance and panel assignment are not confirmed. These are roles published on the event site, with possible long-term evaluation topics. For current demo evidence and the designated speaker for each question, see [the Romanian jury sheet](PITCH_PLAN.md#8-cine-răspunde-în-funcție-de-întrebare).
 
 | Public juror | Listed role | Evidence to show |
 | --- | --- | --- |
@@ -43,39 +43,22 @@ The website currently lists fourteen individuals; article 6.1 of the published r
 | Andrei Șelaru | Beach, Please! CEO | Short-form clip that earns attention, traceable fan action, event demand and transparent commercial result |
 | Marius Stancu | Bible Chat Chief Creative Officer | Quality and range of creative concepts, a compelling visual system and clear product narrative |
 
-## Four-minute live demo (maximum) and three-minute Q&A
+## Live demo for the Stan brothers
 
-Official rules, Art. 5.6, provide up to four minutes of live demo and three minutes of questions. The PDF's three-minute script remains a safe rehearsal target; reserve the fourth minute as buffer/quality proof, not another feature.
+Use the [Romanian stage script](../DEMO_SCRIPT.md) and [production plan and research](PITCH_PLAN.md) for the current build. The product and scoring sections above describe broader goals. [Official rules, Art. 5.6](https://hackstage.ai/rules) allow four minutes for the presentation and three minutes for questions. For the intermediate review, the same script includes a 30-second segment per speaker.
 
-| Time | Show | Proof |
+| Time | Lead | Evidence |
 | --- | --- | --- |
-| 0:00–0:25 | Start with the strongest 10–15s generated artist clip, with sound | Immediately demonstrate the Jackpot deliverable. One-line problem: a release is finished, but the artist still needs usable content. |
-| 0:25–0:55 | Studio: one approved song, its cover and actual voice/footage; show protected source and mastered audition | Artist control, original materials, approved snapshot. |
-| 0:55–1:55 | Publish demo release; two different hook previews and a third distinct concept if ready; edit opening or caption and show actual export | AI-backed selection with source IDs; 9:16 playable H.264/AAC; visual-only A/B holds body and music constant. |
-| 1:55–2:30 | A/B panel; one tagged visit, one diagnostic | Distinguish sample platform metrics from actual Sleeve link events. Do not call mock uplift measured. |
-| 2:30–3:10 | Follow clip → artist hub → reserve last VIP → dashboard | Local conversion event, no payment taken; show before/after budget and inventory. |
-| 3:10–3:35 | Why now: modeled low AI cost and a one-label pilot | Concrete follow-up: real cost/latency/approval-rate benchmark with authorized artists. |
-| 3:35–4:00 | Buffer, close or answer a handoff if permitted | End on output and outcome; no fragile network-dependent extra steps. |
+| 0:00–1:50 | Eric Stan (flarf), The Marketer | Play the opening, introduce the brothers as co-developers, start Jackpot, compare two previously exported clips, then open campaign link B. |
+| 1:50–3:40 | David Stan, The Technician | Check the change in visits, explain what it measures, show the opening at 0, 1.5 and 3 seconds, verify the new render and invite five artists to a pilot. |
+| 3:40–4:00 | Shared buffer | Leave the release room visible. |
 
-If reviewers visit the team during intermediate evaluation, run a 45–60 second version: play a generated clip, show the inputs and editable A/B pair, export one revision, follow the fan link. Have a stable demo early. Official rules mention progressive on-site evaluation and an initial target of up to eleven finalist teams, with the final count dependent on project quality. Do not assume the final jury will see a project that has not passed this stage.
+### Before the demo
 
-### Q&A evidence card
-
-- What is AI doing? Selecting grounded creative angles, ranked shot candidates, speech cues, captions and constrained edits. FFmpeg renders the approved timeline locally; artist remains in control.
-- How is it different from generic clipping? One approved release feeds music-aware templates, consistent branding and controlled A/B edits, then links to the artist page and tickets. Measure this rather than claim no competitor can do it.
-- Can it work without the internet? Deterministic recipes, cached analysis from permitted sample assets, mock provider mode and local media rendering. The real AI call is demonstrated only if available; clearly label cached data.
-- What is the cost? Illustrative $0.013 Jackpot AI per release for documented input sizes plus infrastructure and retries. The synthetic local test ran ~3.77s per 15-second 1080p render; real-world latency/quality still requires benchmarking.
-- Can real music be distributed? Partner API path with LabelGrid or Revelator, not active in prototype. Artist approves metadata; no store publication or promise of playlist placement.
-- How does a proposed concert break even? Show gross, processing/fees/perks, net contribution and fixed costs separately. Current fixture confirms gross €1,000 but nets €950 after illustrative 5% fee. Proposed adjustment: configure €950 fixed costs (if fees are the only deductions), so €940 gross = €893 net and one €60 VIP = €57 net, reaching €950; update backend + mock + tests together. Otherwise do not claim costs are covered. Real payments require regulated provider onboarding and refund/cancellation design.
-- How would a pilot be evaluated? 5–10 consenting artists, one release each, agreed evaluation: time to approved content, edits per clip, cost per approved export, local visit-to-action conversion; no uplift guarantee. Compare against their existing workflow and report actual measurements.
-
-## Prioritized sprint gates
-
-1. **First checkpoint:** one real vertical video with sound from licensed inputs; both laptops can run independently. Demonstrable job before polishing extras.
-2. **Intermediate-review build:** automatic release-to-two playable variants, common body, actual edit/export, one local attributed action. Visible loading/error and offline fallback. Third distinct recipe if possible (not a third nearly identical hook).
-3. **Final demo:** stable cover lock and original audio/master audition; integrated artist page and VIP reservation; gross/net honest; smoke-test on fresh data and keep reproducible reset.
-4. **Defer until core is stable:** broad distribution catalog, full merch fulfillment, extensive marketing, payment and social API onboarding. Preserve them in the product roadmap.
-5. Freeze by 09:00 on 13 December and rehearse. The submission deadline is **13 December 2026, 10:00 Bucharest time**; grant requested read access in time and keep the submission available. Follow any organizer-announced schedule adjustment.
+1. Rehearse on an isolated local workspace. Prepare a published test preview, both campaign links, and a pair of downloaded MP4s. Keep the earlier project's numbers visible when checking visits.
+2. Try the [projection player](demo-player.html) offline with the prepared media. The portable copy in `demo-assets/Sleeve-Stan.html` includes the videos and rehearsal captures. Git ignores that directory, so copy the portable file separately to the backup laptop.
+3. Keep the claims precise. The AI-generated demo artwork is documented in [demo visuals](demo-visuals.md). The current moving-sleeve renderer uses deterministic motion. Visits include repeat requests. The free event workflow is separate. Paid VIP funding, retention lift and AI-selected shots are outside this demonstration.
+4. Target 09:00 on 13 December for the final rehearsal. Submission closes at **10:00 Bucharest time**. Follow any organizer-announced schedule adjustment.
 
 ## Eligibility, transparency and IP checklist
 

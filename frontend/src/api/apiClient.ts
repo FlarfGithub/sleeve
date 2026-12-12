@@ -51,7 +51,7 @@ class ApiClient {
     const headers = new Headers({ Accept: 'application/json' });
     if (body) headers.set('Content-Type', 'application/json');
     if (token) headers.set('Authorization', `Bearer ${token}`);
-    const response = await fetch(`/api/auth/${path}`, {
+    const response = await fetch(`/api/token/auth/${path}`, {
       headers, method: body ? 'POST' : 'GET', body: JSON.stringify(body),
       credentials: 'omit', cache: 'no-store', redirect: 'error', signal: AbortSignal.timeout(45000),
     });

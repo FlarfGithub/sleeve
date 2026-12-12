@@ -1,5 +1,11 @@
 # Sleeve Studio & Tickets
 
+## Workspace and local demo routes
+
+- `/` opens the public site. `/workspace` uses session authentication (`/api/auth`) and the verified artist's `/api/v1/releases` endpoints.
+- In local/testing, `/demo` opens Studio, `/jackpot-demo` uses `/api/demo/v1` for the seeded demo release only, and `/album-demo` uses IndexedDB or the private `/api/v1/albums` API. The token client uses `/api/token/auth`.
+- After updating an existing installation, run `php artisan migrate` in `backend/` and rebuild with `pnpm --dir frontend build:inertia` from the repository root.
+
 **Sleeve is an exclusive music ecosystem for independent artists, split into two connected apps.**
 
 - **Sleeve Studio** masters tracks; preserves finished artwork or creates editable covers from templates, references and AI-assisted edits; distributes singles, EPs and albums; turns songs, covers, voice notes, music videos and phone footage into ready-to-post TikToks, Reels and ads; builds artist sites with merch; offers marketing insights and playlist pitching.
@@ -97,7 +103,7 @@ On an **existing checkout** use `php artisan migrate` in `backend/` (do not rege
 
 - `/album-demo`: multi-track albums and cover management via authenticated `/api/v1/albums`.
 - `/jackpot-demo`: render clips with the local Laravel worker. The Vue Jackpot tab still uses the shared demo fixture.
-- `POST /api/v1/campaign/links` takes `project_id`, `variant_id` and `destination_type` (`release_hub`, `ticket_page` or `artist_site`). Open the returned `/r/{opaqueId}` link. Only a successful reservation on the fan page counts as a conversion. `/api/r/{opaqueId}` remains compatible.
+- `POST /api/demo/v1/campaign/links` takes `project_id`, `variant_id` and `destination_type` (`release_hub`, `ticket_page` or `artist_site`). Open the returned `/r/{opaqueId}` link. Only a successful reservation on the fan page counts as a conversion. `/api/r/{opaqueId}` remains compatible.
 
 Keep these demos local. Distribution and payments are simulated. Verify provider configuration, user permissions and media rights before any deployment.
 

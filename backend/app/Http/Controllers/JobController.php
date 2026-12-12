@@ -2,8 +2,8 @@
 
 namespace App\Http\Controllers;
 
-use App\Services\Media\PrivateMediaUrl;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 
 class JobController extends Controller
 {
@@ -29,7 +29,7 @@ class JobController extends Controller
         ];
 
         if ($job->error_message) {
-            $response['error_message'] = $job->error_message;
+            $response['error_message'] = 'Video render failed.';
         }
 
         // If completed, include export info
@@ -40,8 +40,8 @@ class JobController extends Controller
 
             if ($export) {
                 $response['export'] = [
-                    'url' => PrivateMediaUrl::forPath($export->export_url),
-                    'poster_url' => $export->poster_url ? PrivateMediaUrl::forPath($export->poster_url) : null,
+                    'url' => '/api/v1/jobs/'.$jobId.'/export',
+                    'poster_url' => null,
                     'duration_ms' => $export->duration_ms,
                     'file_size_bytes' => $export->file_size_bytes,
                 ];

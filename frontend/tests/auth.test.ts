@@ -26,5 +26,5 @@ test('two-factor login waits for confirmation, sends bearer only privately, clea
   await apiClient.captcha();
   await assert.rejects(apiClient.me());
   assert.equal(apiClient.getToken(),null);
-  assert.deepEqual(calls.slice(-2),[['/api/auth/captcha',null],['/api/auth/me','Bearer issued']]);
+  assert.deepEqual(calls.slice(-2),[['/api/token/auth/captcha',null],['/api/token/auth/me','Bearer issued']]);
 });

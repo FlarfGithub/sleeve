@@ -20,7 +20,7 @@ class JackpotTest extends TestCase
 
     protected $seed = true;
     private string $dir;
-    private const RELEASE = '/api/v1/releases/1';
+    private const RELEASE = '/api/demo/v1/releases/1';
 
     protected function setUp(): void
     {
@@ -100,7 +100,7 @@ class JackpotTest extends TestCase
         // Simulate a truncated file after successful ingest, retaining the original metadata.
         $this->ffmpeg(['-f', 'lavfi', '-i', 'sine=d=1', Storage::disk('local')->path($key)]);
         $result = $this->postJson(self::RELEASE.'/jackpot', $input)->assertAccepted()->json();
-        $this->getJson('/api/v1/jackpot/'.$result['project_id'])->assertJsonPath('status', 'failed');
+        $this->getJson('/api/demo/v1/jackpot/'.$result['project_id'])->assertJsonPath('status', 'failed');
         $this->assertDatabaseCount('media_exports', 0);
         $this->assertSame([], Storage::disk('local')->allFiles('exports'));
     }
@@ -118,7 +118,7 @@ class JackpotTest extends TestCase
     private function checkPair(array $input): void
     {
         $result = $this->postJson(self::RELEASE.'/jackpot', $input)->assertAccepted()->json();
-        $project = '/api/v1/jackpot/'.$result['project_id'];
+        $project = '/api/demo/v1/jackpot/'.$result['project_id'];
         $hashes = [];
         foreach (DB::table('media_exports')->orderBy('variant_id')->get() as $export) {
             $path = Storage::disk('local')->path($export->export_url);
@@ -143,7 +143,7 @@ class JackpotTest extends TestCase
         $this->get($data['variants'][0]['export_url'])->assertOk();
         $this->get($data['variants'][0]['poster_url'])->assertOk();
         $jobId = $result['render_jobs'][0]['job_id'];
-        $this->get($this->getJson('/api/v1/jobs/'.$jobId)->json('export.url'))->assertOk();
+        $this->get($this->getJson('/api/demo/v1/jobs/'.$jobId)->json('export.url'))->assertOk();
         $this->postJson($project.'/variants/A/render')->assertOk()->assertJsonPath('job_id', $jobId);
         $this->postJson(self::RELEASE.'/jackpot', $input)->assertAccepted()->assertJsonPath('project_id', $result['project_id']);
         $this->assertDatabaseCount('media_exports', 2);
@@ -167,7 +167,7 @@ class JackpotTest extends TestCase
     {
         Queue::fake();
         $result = $this->postJson(self::RELEASE.'/jackpot', $this->inputs())->assertAccepted()->json();
-        $project = '/api/v1/jackpot/'.$result['project_id'];
+        $project = '/api/demo/v1/jackpot/'.$result['project_id'];
         $retry = $project.'/variants/A/render';
         $id = $result['render_jobs'][0]['job_id'];
         $this->postJson($retry)->assertAccepted()->assertJsonPath('job_id', $id);

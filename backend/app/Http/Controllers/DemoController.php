@@ -8,10 +8,20 @@ use Illuminate\Support\Str;
 
 class DemoController extends Controller
 {
+    private function demoArtistId(): int
+    {
+        return (int) DB::table('artists')->whereNull('user_id')->where('slug', 'mira-vale')->firstOrFail(['id'])->id;
+    }
+
+    private function demoRelease()
+    {
+        return DB::table('releases')->where('artist_id', $this->demoArtistId())->orderBy('id')->firstOrFail();
+    }
+
     public function state(): array
     {
-        $release = DB::table('releases')->orderBy('id')->firstOrFail();
-        $event = DB::table('events')->orderBy('id')->firstOrFail();
+        $release = $this->demoRelease();
+        $event = DB::table('events')->where('artist_id', $release->artist_id)->orderBy('id')->firstOrFail();
         $tiers = DB::table('ticket_tiers')
             ->where('event_id', $event->id)
             ->orderBy('id')
@@ -70,7 +80,7 @@ class DemoController extends Controller
     public function publish(): array
     {
         DB::table('releases')
-            ->where('id', DB::table('releases')->min('id'))
+            ->where('id', $this->demoRelease()->id)
             ->update(['published' => true]);
 
         return $this->state();
@@ -83,7 +93,7 @@ class DemoController extends Controller
             'email' => 'required|email|max:254',
         ]);
         DB::table('show_demands')->insertOrIgnore([
-            'artist_id' => DB::table('artists')->min('id'),
+            'artist_id' => $this->demoArtistId(),
             'city' => Str::title($data['city']),
             'fan_email' => Str::lower($data['email']),
         ]);
@@ -99,13 +109,15 @@ class DemoController extends Controller
             'campaignId' => 'nullable|string|size:16|exists:campaign_links,opaque_id',
         ]);
         DB::transaction(function () use ($data) {
+            $release = $this->demoRelease();
+            if (isset($data['sourceVideoId'])) abort_unless(DB::table('jackpot_videos')->where('release_id', $release->id)->where('id', $data['sourceVideoId'])->exists(), 404);
             $link = null;
-            $events = DB::table('events');
+            $events = DB::table('events')->where('artist_id', $release->artist_id);
             if (isset($data['campaignId'])) {
                 $link = DB::table('campaign_links as l')
                     ->join('jackpot_projects as p', 'p.id', '=', 'l.project_id')
                     ->join('releases as r', 'r.id', '=', 'p.release_id')
-                    ->where('l.opaque_id', $data['campaignId'])->select('l.*', 'r.artist_id')->firstOrFail();
+                    ->where('r.id', $release->id)->where('l.opaque_id', $data['campaignId'])->select('l.*', 'r.artist_id')->firstOrFail();
                 $events->where('artist_id', $link->artist_id);
                 if ($link->destination_type === 'ticket_page' && $link->destination_id) {
                     $events->where('id', $link->destination_id);

@@ -16,7 +16,7 @@ class DatabaseSeeder extends Seeder
             flags: JSON_THROW_ON_ERROR,
         );
         DB::transaction(function () use ($data) {
-            if (DB::table('artists')->exists()) {
+            if (DB::table('artists')->where('slug', Str::slug($data['artist']))->exists()) {
                 return;
             }
             $artist = DB::table('artists')->insertGetId([

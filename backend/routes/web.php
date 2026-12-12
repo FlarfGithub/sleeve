@@ -1,23 +1,114 @@
 <?php
 
-use App\Http\Controllers\AttributionController;
+use App\Http\Controllers\Auth\SessionController;
 use App\Http\Controllers\DemoController;
+use App\Http\Controllers\DemoAttributionController;
 use App\Http\Controllers\JackpotDemoController;
+use App\Http\Middleware\OnlyDemoMedia;
+use App\Http\Controllers\WorkspaceController;
+use App\Http\Controllers\AssetController;
+use App\Http\Controllers\JackpotController;
+use App\Http\Controllers\JobController;
+use App\Http\Controllers\HubController;
+use App\Http\Controllers\TicketController;
+use App\Http\Controllers\AttributionController;
+use App\Http\Middleware\OwnsWorkspaceResource;
+use Illuminate\Foundation\Auth\EmailVerificationRequest;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 
-Route::view('/album-demo', 'album-demo')->name('albums.demo');
-Route::get('/r/{opaqueId}', [AttributionController::class, 'redirect'])
-    ->middleware('throttle:90,1')->name('campaign.redirect');
-Route::get('/fan/{opaqueId}', [AttributionController::class, 'landing'])->name('campaign.landing');
-
-// Jackpot Engine Demo UI
-Route::get('/jackpot-demo', [JackpotDemoController::class, 'index'])->name('jackpot.demo');
-
-Route::get('/', function (DemoController $demo) {
-    if (! request()->header('X-Inertia') && ! file_exists(public_path('build/manifest.json'))) {
-        return redirect('/api/demo');
-    }
-
+Route::get('/', fn () => Inertia::render('Marketing', ['section' => 'home']));
+Route::get('/studio', fn () => Inertia::render('Marketing', ['section' => 'studio']));
+Route::get('/jackpot', fn () => Inertia::render('Marketing', ['section' => 'jackpot']));
+Route::get('/tickets', fn () => Inertia::render('Marketing', ['section' => 'tickets']));
+Route::get('/hub/{token}', [HubController::class, 'page'])->where('token', '[A-Za-z0-9]{32}')->middleware('throttle:60,1,hub-page:');
+Route::get('/hub/{token}/preview', [HubController::class, 'preview'])->where('token', '[A-Za-z0-9]{32}')->middleware('throttle:120,1,hub-preview:');
+Route::get('/r/{token}', [AttributionController::class, 'visit'])->where('token', '[A-Za-z0-9]{32}')->middleware('throttle:60,1,campaign-visit:');
+Route::get('/events/{token}', [TicketController::class, 'page'])->where('token', '[A-Za-z0-9]{32}')->middleware('throttle:60,1,event-page:');
+Route::get('/events/{token}/access', [TicketController::class, 'access'])->where('token', '[A-Za-z0-9]{32}')->middleware('throttle:20,1,event-access:');
+if (app()->environment(['local', 'testing'])) {
+    Route::view('/album-demo', 'album-demo')->name('albums.demo');
+    Route::get('/jackpot-demo', [JackpotDemoController::class, 'index'])->name('jackpot.demo');
+    Route::middleware([OnlyDemoMedia::class, 'throttle:90,1'])->group(function () {
+        Route::get('/r/{opaqueId}', [DemoAttributionController::class, 'redirect'])->where('opaqueId', '[A-Za-z0-9]{16}')->name('campaign.redirect');
+        Route::get('/fan/{opaqueId}', [DemoAttributionController::class, 'landing'])->where('opaqueId', '[A-Za-z0-9]{16}')->name('campaign.landing');
+    });
+}
+Route::get('/demo', function (DemoController $demo) {
+    abort_unless(app()->environment(['local', 'testing']), 404);
     return Inertia::render('Sleeve', ['initial' => $demo->state()]);
+});
+
+$authPage = fn (string $mode, array $extra = []) => Inertia::render('Auth', [
+    'mode' => $mode,
+    'captchaSiteKey' => config('services.hcaptcha.site_key'),
+    'captchaLocalBypass' => app()->environment('local') && config('services.hcaptcha.local_bypass') && !config('services.hcaptcha.secret'),
+    ...$extra,
+]);
+
+Route::middleware('guest')->group(function () use ($authPage) {
+    Route::get('/login', fn () => $authPage('login'))->name('login');
+    Route::get('/register', fn () => $authPage('register'));
+    Route::get('/forgot-password', fn () => $authPage('forgot'))->name('password.request');
+    Route::get('/reset-password/{token}', fn (Request $request, string $token) => $authPage('reset', ['resetToken' => $token, 'email' => $request->query('email', '')]))->name('password.reset');
+    Route::get('/two-factor', function (Request $request) use ($authPage) {
+        return $request->session()->has('mfa.pending') ? $authPage('challenge') : redirect('/login');
+    });
+    Route::prefix('api/auth')->controller(SessionController::class)->group(function () {
+        Route::post('/register', 'register')->middleware('throttle:5,60,register:');
+        Route::post('/login', 'login')->middleware('throttle:20,1,login:');
+        Route::post('/forgot', 'forgot')->middleware('throttle:5,10,forgot:');
+        Route::post('/reset', 'reset')->middleware('throttle:5,10,reset:');
+        Route::post('/challenge', 'challenge')->middleware('throttle:10,5,challenge:');
+    });
+});
+
+Route::middleware('auth')->group(function () use ($authPage) {
+    Route::get('/verify-email', fn () => $authPage('verify'))->name('verification.notice');
+    Route::get('/verify-email/{id}/{hash}', function (EmailVerificationRequest $request) {
+        $request->fulfill();
+        return redirect(SessionController::verifiedDestination($request));
+    })->middleware(['signed', 'throttle:6,1,verify:'])->name('verification.verify');
+    Route::post('/api/auth/resend', [SessionController::class, 'resend'])->middleware('throttle:3,10,resend:');
+    Route::post('/api/auth/logout', [SessionController::class, 'logout']);
+});
+
+Route::middleware(['auth', 'verified'])->group(function () use ($authPage) {
+    Route::get('/workspace/tickets', fn () => Inertia::render('TicketsWorkspace'));
+    Route::get('/workspace', [WorkspaceController::class, 'page']);
+    Route::get('/account', fn (Request $request) => $authPage('account', [
+        'email' => $request->user()->email, 'mfaEnabled' => (bool) $request->user()->two_factor_enabled,
+    ]));
+    Route::prefix('api/auth')->controller(SessionController::class)->middleware('throttle:6,5,account:')->group(function () {
+        Route::post('/mfa/begin', 'beginMfa');
+        Route::post('/mfa/enable', 'enableMfa');
+        Route::post('/mfa/disable', 'disableMfa');
+        Route::post('/password', 'changePassword');
+    });
+    Route::prefix('api/v1')->middleware('throttle:60,1,workspace:')->group(function () {
+        Route::get('/events', [TicketController::class, 'index']);
+        Route::post('/events', [TicketController::class, 'create'])->middleware('throttle:10,10,event-create:');
+        Route::get('/events/{eventId}/reservations', [TicketController::class, 'reservations'])->whereNumber('eventId');
+        Route::post('/events/{eventId}/publish', [TicketController::class, 'publish'])->whereNumber('eventId')->middleware('throttle:10,10,event-publish:');
+        Route::delete('/events/{eventId}/publish', [TicketController::class, 'unpublish'])->whereNumber('eventId');
+        Route::post('/event-reservations/{token}', [TicketController::class, 'reserve'])->where('token', '[A-Za-z0-9]{32}')->middleware('throttle:10,1,event-reserve:');
+        Route::delete('/event-reservations/{token}', [TicketController::class, 'cancel'])->where('token', '[A-Za-z0-9]{32}')->middleware('throttle:10,1,event-cancel:');
+        Route::get('/releases', [WorkspaceController::class, 'index']);
+        Route::post('/releases', [WorkspaceController::class, 'create'])->middleware('throttle:10,10,release-create:');
+        Route::middleware(OwnsWorkspaceResource::class)->group(function () {
+            Route::post('/releases/{releaseId}/distribution', [WorkspaceController::class, 'distribute'])->whereNumber('releaseId')->middleware('throttle:10,10,demo-distribution:');
+            Route::get('/releases/{releaseId}/hub', [HubController::class, 'status'])->whereNumber('releaseId');
+            Route::post('/releases/{releaseId}/hub', [HubController::class, 'publish'])->whereNumber('releaseId')->middleware('throttle:10,10,hub-publish:');
+            Route::delete('/releases/{releaseId}/hub', [HubController::class, 'unpublish'])->whereNumber('releaseId');
+            Route::post('/releases/{releaseId}/campaign-links', [AttributionController::class, 'createLink'])->whereNumber('releaseId')->middleware('throttle:20,10,campaign-create:');
+            Route::get('/releases/{releaseId}/assets', [AssetController::class, 'index'])->whereNumber('releaseId');
+            Route::post('/releases/{releaseId}/assets', [AssetController::class, 'upload'])->whereNumber('releaseId')->middleware('throttle:10,10,asset-upload:');
+            Route::post('/releases/{releaseId}/jackpot', [JackpotController::class, 'generate'])->whereNumber('releaseId')->middleware('throttle:5,10,render-create:');
+            Route::get('/releases/{releaseId}/projects', [WorkspaceController::class, 'projects'])->whereNumber('releaseId');
+            Route::get('/jackpot/{projectId}', [JackpotController::class, 'show'])->whereNumber('projectId');
+            Route::get('/jobs/{jobId}', [JobController::class, 'status'])->whereNumber('jobId');
+            Route::get('/jobs/{jobId}/export', [WorkspaceController::class, 'export'])->whereNumber('jobId');
+        });
+    });
 });

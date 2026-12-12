@@ -7,7 +7,7 @@ use App\Http\Middleware\EnsureEmailIsVerified;
 use App\Http\Middleware\VerifyCaptcha;
 use Illuminate\Support\Facades\Route;
 
-Route::prefix('auth')->group(function () {
+Route::prefix('token/auth')->group(function () {
     Route::get('captcha', fn () => ['site_key' => VerifyCaptcha::siteKey()]);
     Route::middleware(VerifyCaptcha::class)->group(function () {
         Route::post('register', [AuthController::class,'register'])->middleware('throttle:6,60,register');

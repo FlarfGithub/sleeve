@@ -7,17 +7,19 @@ use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
+use Illuminate\Queue\Middleware\WithoutOverlapping;
 use Illuminate\Queue\SerializesModels;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use Throwable;
 
 class RenderVariantJob implements ShouldQueue
 {
     use Dispatchable, InteractsWithQueue, Queueable, SerializesModels;
 
-    public $timeout = 600; // 10 minutes
-    public $tries = 2;
-    public $failOnTimeout = true;
+    public $timeout = 600;
+    public $tries = 3;
+    public $backoff = 15;
 
     public function __construct(
         private int $renderJobId,
@@ -25,70 +27,66 @@ class RenderVariantJob implements ShouldQueue
         private string $variantId
     ) {}
 
+    public function middleware(): array
+    {
+        return [(new WithoutOverlapping('sleeve-render:'.$this->renderJobId))->releaseAfter(20)->expireAfter(650)];
+    }
+
     public function handle(VideoRenderService $renderService): void
     {
-        $claimed = DB::table('render_jobs')->where('id', $this->renderJobId)
-            ->where('timeline_id', $this->timelineId)->where('variant_id', $this->variantId)
-            ->where('status', 'queued')->update([
-                'status' => 'running', 'started_at' => now(), 'progress_percent' => 0, 'updated_at' => now(),
-            ]);
-        if (!$claimed) {
-            return;
-        }
+        $job = DB::table('render_jobs')->where('id', $this->renderJobId)
+            ->where('timeline_id', $this->timelineId)->where('variant_id', $this->variantId)->first();
+        if (!$job || $job->status === 'completed') return;
+
+        DB::table('render_jobs')->where('id', $job->id)->update([
+            'status' => 'running', 'started_at' => now(), 'progress_percent' => 0,
+            'error_message' => null, 'updated_at' => now(),
+        ]);
+
+        $result = null;
         try {
-            $result = $renderService->renderVariant($this->timelineId, $this->variantId, function (int $percent) {
-                DB::table('render_jobs')->where('id', $this->renderJobId)->where('status', 'running')
-                    ->update(['progress_percent' => $percent, 'updated_at' => now()]);
+            $result = $renderService->renderVariant($this->timelineId, $this->variantId, function (int $percent) use ($job) {
+                DB::table('render_jobs')->where('id', $job->id)->update(['progress_percent' => $percent, 'updated_at' => now()]);
             });
-            $this->finish($result);
+            DB::transaction(function () use ($result, $job) {
+                DB::table('render_jobs')->where('id', $job->id)->lockForUpdate()->first();
+                DB::table('media_exports')->updateOrInsert(['render_job_id' => $job->id], [
+                    'timeline_id' => $this->timelineId, 'variant_id' => $this->variantId,
+                    'export_url' => $result['export_url'], 'poster_url' => $result['poster_url'] ?? null,
+                    'duration_ms' => $result['duration_ms'], 'file_size_bytes' => $result['file_size'] ?? null,
+                    'created_at' => now(), 'updated_at' => now(),
+                ]);
+                DB::table('render_jobs')->where('id', $job->id)->update([
+                    'status' => 'completed', 'progress_percent' => 100, 'completed_at' => now(), 'updated_at' => now(),
+                ]);
+                $this->updateProjectStatus();
+            });
         } catch (Throwable $e) {
-            // Re-open the claim for a queue retry. Laravel calls failed() on exhaustion (also sync).
-            DB::table('render_jobs')->where('id', $this->renderJobId)->where('status', 'running')
-                ->update(['status' => 'queued', 'updated_at' => now()]);
+            if ($result) Storage::disk('local')->delete(array_filter([$result['export_url'], $result['poster_url'] ?? null]));
+            DB::table('render_jobs')->where('id', $job->id)->where('status', '!=', 'completed')->update([
+                'status' => 'queued', 'error_message' => 'Render attempt failed.', 'updated_at' => now(),
+            ]);
             throw $e;
         }
     }
 
     public function failed(Throwable $exception): void
     {
-        $this->finish(null);
+        DB::transaction(function () {
+            DB::table('render_jobs')->where('id', $this->renderJobId)->where('status', '!=', 'completed')
+                ->update(['status' => 'failed', 'error_message' => 'Render failed.', 'updated_at' => now()]);
+            $this->updateProjectStatus();
+        });
     }
 
-    private function finish(?array $result): void
+    private function updateProjectStatus(): void
     {
-        DB::transaction(function () use ($result) {
-            $projectId = DB::table('jackpot_timelines')->where('id', $this->timelineId)->value('project_id');
-            $project = DB::table('jackpot_projects')->where('id', $projectId)->lockForUpdate()->first();
-            if (!$project) {
-                return;
-            }
-            $changed = DB::table('render_jobs')->where('id', $this->renderJobId)
-                ->whereIn('status', $result ? ['running'] : ['running', 'queued'])
-                ->update([
-                    'status' => $result ? 'completed' : 'failed',
-                    'progress_percent' => $result ? 100 : 0,
-                    'error_message' => $result ? null : 'Render failed. Check source files and worker logs before retrying.',
-                    'completed_at' => now(), 'updated_at' => now(),
-                ]);
-            if (!$changed) {
-                return;
-            }
-            if ($result) {
-                DB::table('media_exports')->updateOrInsert(['render_job_id' => $this->renderJobId], [
-                    'timeline_id' => $this->timelineId, 'variant_id' => $this->variantId,
-                    'export_url' => $result['export_url'], 'poster_url' => $result['poster_url'] ?? null,
-                    'duration_ms' => $result['duration_ms'], 'file_size_bytes' => $result['file_size'] ?? null,
-                    'created_at' => now(), 'updated_at' => now(),
-                ]);
-            }
-            $latest = DB::table('jackpot_timelines')->where('project_id', $projectId)->latest('revision')->value('id');
-            $statuses = DB::table('render_jobs')->where('timeline_id', $latest)->pluck('status');
-            $status = match (true) {
-                $statuses->contains('queued'), $statuses->contains('running') => 'analyzing',
-                $statuses->contains('failed') => 'failed',
-                default => 'ready',
-            };
-            DB::table('jackpot_projects')->where('id', $projectId)->update(['status' => $status, 'updated_at' => now()]);
-        });
+        $projectId = DB::table('jackpot_timelines')->where('id', $this->timelineId)->value('project_id');
+        if (!$projectId) return;
+        DB::table('jackpot_projects')->where('id', $projectId)->lockForUpdate()->first();
+        $statuses = DB::table('render_jobs')->where('timeline_id', $this->timelineId)->pluck('status');
+        $status = $statuses->contains(fn ($s) => in_array($s, ['queued', 'running'], true)) ? 'analyzing' :
+            ($statuses->isNotEmpty() && $statuses->every(fn ($s) => $s === 'completed') ? 'ready' : 'failed');
+        DB::table('jackpot_projects')->where('id', $projectId)->update(['status' => $status, 'updated_at' => now()]);
     }
 }

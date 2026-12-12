@@ -12,8 +12,8 @@ Open http://127.0.0.1:8000/jackpot-demo. Select a master (MP3 or WAV, at least 1
 
 ## Contract
 
-- `POST /api/v1/releases/{id}/assets`: multipart `file`, `role`, `rights_consent=1`. A duplicate in the same role and release returns 200 instead of 201. SHA-256 is globally unique; reusing the same bytes in another role or release is rejected. List with `GET /api/v1/releases/{id}/assets`.
-- `POST /api/v1/releases/{id}/jackpot`: send JSON with `Accept: application/json`. Substitute the returned IDs:
+- `POST /api/demo/v1/releases/{id}/assets`: multipart `file`, `role`, `rights_consent=1`. A duplicate in the same role and release returns 200 instead of 201. Duplicate detection is scoped to the release and role. List with `GET /api/demo/v1/releases/{id}/assets`.
+- `POST /api/demo/v1/releases/{id}/jackpot`: send JSON with `Accept: application/json`. Substitute the returned IDs:
 
 ```json
 {
@@ -25,7 +25,7 @@ Open http://127.0.0.1:8000/jackpot-demo. Select a master (MP3 or WAV, at least 1
 
 For `moving_sleeve`, omit `music_video`. For `music_video_ab` the API also accepts video without a cover. Allow 12 seconds of video from the cue with cover, 15 without. B starts seven seconds later and uses a zoom and border; both use the same master audio. After the first three seconds both show the same footage or artwork, then the cover at 12 seconds (continued video without a cover). Check source synchronization manually.
 
-- Generation returns 202 and project, timeline and job IDs. Repeating the same inputs reuses the project. `GET /api/v1/jackpot/{projectId}` reports `analyzing`, then `ready` or `failed`. `GET /api/v1/jobs/{jobId}` gives per-job progress. `POST /api/v1/jackpot/{projectId}/variants/{A|B}/render` requeues failed jobs in place and reuses active or completed jobs. Check worker logs for failures.
+- Generation returns 202 and project, timeline and job IDs. Repeating the same inputs reuses the project. `GET /api/demo/v1/jackpot/{projectId}` reports `analyzing`, then `ready` or `failed`. `GET /api/demo/v1/jobs/{jobId}` gives per-job progress. `POST /api/demo/v1/jackpot/{projectId}/variants/{A|B}/render` requeues failed jobs in place and reuses active or completed jobs. Check worker logs for failures.
 - Outputs are 15-second 1080x1920 30 fps H.264/AAC MP4 files. The renderer probes both streams before publishing. Captions and CTA text are not burned in. The other registry concepts, external AI, mastering and campaign attribution are not part of these two demo flows.
 
 ## Verify

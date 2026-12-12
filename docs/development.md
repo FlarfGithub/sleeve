@@ -94,9 +94,9 @@ AWS_BUCKET=sleeve
 AWS_USE_PATH_STYLE_ENDPOINT=true
 ```
 
-Media files are stored in `backend/storage/app/private/` with Laravel's local filesystem driver. Run `php artisan queue:work` when testing media jobs. Keep AI credentials in local backend environment settings and out of Git. The planned canvas dependency `vue-konva` and actual FFmpeg/AI media job integration remain to be implemented.
+The current verified media ingest/render/export path explicitly uses the private local disk, so setting `FILESYSTEM_DISK=s3` alone does not move it to MinIO. Run `php artisan queue:work --timeout=600` for asynchronous media jobs and provision a shared private volume for web and worker processes. Keep AI credentials in local backend environment settings and out of Git. Moving Sleeve A/B rendering is implemented with FFmpeg; other recipes and authorized provider integrations remain in progress.
 
 
 ## Reset and limits
 
-The current API is an unauthenticated local-only scaffold. Use fictional data. Reset only a disposable database with php artisan migrate:fresh --seed (deletes every table). See [product scope](product.md).
+The unauthenticated `/api/demo` and `/demo` are local/testing fixtures scoped to the seeded Mira Vale artist; they are absent in production. Use fictional data for demo endpoints. The live workspace uses authenticated, email-verified, artist-scoped routes. Reset only a disposable database with `php artisan migrate:fresh --seed` (deletes every table). See [product scope](product.md) and [live implementation and deployment](live-implementation.md).
