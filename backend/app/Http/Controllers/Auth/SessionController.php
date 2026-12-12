@@ -66,7 +66,7 @@ final class SessionController extends Controller
     public static function verifiedDestination(Request $request): string
     {
         $path = $request->session()->pull('ticket.return');
-        return is_string($path) && preg_match('~^/events/[A-Za-z0-9]{32}$~D', $path) ? $path : '/workspace';
+        return is_string($path) && preg_match('~^/events/[A-Za-z0-9]{32}(?:\?via=[A-Za-z0-9]{32})?$~D', $path) ? $path : '/workspace';
     }
 
     public function register(Request $request)

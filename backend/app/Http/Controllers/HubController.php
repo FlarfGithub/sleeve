@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Services\ReleaseCampaign;
 use App\Services\ReleaseIdentity;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -44,14 +45,15 @@ final class HubController extends Controller
         $hub = DB::table('release_hubs')->where('release_id', $releaseId)->first();
         $previews = $this->completedExports()->where('p.release_id', $releaseId)
             ->orderByDesc('j.id')->limit(60)->get(['j.id as job_id', 'p.id as project_id', 'j.variant_id']);
-        $links = $hub ? DB::table('campaign_links as l')->leftJoin('campaign_events as e', function ($join) {
-            $join->on('e.campaign_link_id', '=', 'l.id')->where('e.event_type', 'visit');
-        })->where('l.destination_type', 'release_hub')->where('l.destination_id', $releaseId)
+        $links = $hub ? DB::table('campaign_links as l')->leftJoin('campaign_events as e', 'e.campaign_link_id', '=', 'l.id')
+            ->where('l.destination_type', 'release_hub')->where('l.destination_id', $releaseId)
             ->where('l.publication_token', $hub->public_token)
             ->groupBy('l.id', 'l.project_id', 'l.variant_id', 'l.opaque_id')
-            ->select('l.project_id', 'l.variant_id', 'l.opaque_id')->selectRaw('count(e.id) as visits')->get()
+            ->select('l.project_id', 'l.variant_id', 'l.opaque_id')
+            ->selectRaw("count(case when e.event_type = 'visit' then 1 end) as visits")
+            ->selectRaw("count(case when e.event_type = 'reservation' then 1 end) as reservations")->get()
             ->map(fn ($l) => ['project_id' => $l->project_id, 'variant_id' => $l->variant_id,
-                'url' => '/r/'.$l->opaque_id, 'visits' => (int) $l->visits]) : [];
+                'url' => '/r/'.$l->opaque_id, 'visits' => (int) $l->visits, 'reservations' => (int) $l->reservations]) : [];
         return ['hub' => $hub ? ['url' => '/hub/'.$hub->public_token, 'job_id' => $hub->render_job_id, 'streaming_links' => (object) $this->streamingLinks($hub->streaming_links)] : null,
             'previews' => $previews, 'links' => $links];
     }
@@ -117,17 +119,25 @@ final class HubController extends Controller
     {
         $hub = DB::table('release_hubs as h')->join('releases as r', 'r.id', '=', 'h.release_id')
             ->join('artists as a', 'a.id', '=', 'r.artist_id')->where('h.public_token', $token)
-            ->where('r.published', true)->first(['r.id as release_id', 'r.title', 'r.release_type', 'a.name as artist', 'a.website_token', 'h.visual_identity', 'h.render_job_id', 'h.streaming_links']);
+            ->where('r.published', true)->first(['r.id as release_id', 'r.artist_id', 'r.title', 'r.release_type', 'a.name as artist', 'a.website_token', 'h.visual_identity', 'h.render_job_id', 'h.streaming_links']);
         abort_unless($hub, 404);
         return $hub;
     }
 
-    public function page(string $token)
+    public function page(Request $request, string $token)
     {
         $hub = $this->publicHub($token);
+        $event = DB::table('events')->where('artist_id', $hub->artist_id)
+            ->where('status', 'published')->where('is_crowdfunded', false)->whereNotNull('public_token')
+            ->where('event_date', '>=', today()->toDateString())->orderBy('event_date')->orderBy('id')->value('public_token');
+        $via = ReleaseCampaign::token($request->query('via'));
+        if ($via && !ReleaseCampaign::activeLink($via)->where('h.public_token', $token)->exists()) {
+            $via = null;
+        }
         return Inertia::render('Hub', ['title' => $hub->title, 'artist' => $hub->artist,
             'identity' => json_decode($hub->visual_identity ?? 'null', true),
             'artistUrl' => $hub->website_token ? route('artist.page', $hub->website_token, false) : null,
+            'eventUrl' => $event ? '/events/'.$event.($via ? '?via='.$via : '') : null,
             'releaseType' => $hub->release_type, 'previewUrl' => '/hub/'.$token.'/preview',
             'streamingLinks' => (object) $this->streamingLinks($hub->streaming_links)])
             ->toResponse(request())->header('Cache-Control', 'private, no-store');

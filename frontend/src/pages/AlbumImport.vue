@@ -20,7 +20,7 @@ const copied = ref(false);
 const locked = computed(() => pending.value || props.disabled);
 const base = '/api/workspace/albums';
 async function perform(task: () => Promise<void>) {
-  if (locked.value) return;
+  if (pending.value) return;
   pending.value = true;
   error.value = '';
   copied.value = false;
@@ -45,6 +45,7 @@ function load(event: Event) {
   });
 }
 function select(event: Event) {
+  if (locked.value) return;
   const id = Number((event.target as HTMLSelectElement).value);
   perform(async () => {
     reset();
@@ -54,7 +55,7 @@ function select(event: Event) {
 function copy() {
   const album = record.value;
   const id = choice.value;
-  if (!album || !id || !consent.value) return;
+  if (locked.value || !album || !id || !consent.value) return;
   perform(async () => {
     const result = await request<{ master_id: number; cover_id: number }>(
       `/api/v1/releases/${props.releaseId}/album-track`,

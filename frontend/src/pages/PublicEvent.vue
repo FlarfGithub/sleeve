@@ -3,7 +3,8 @@ import { ref, computed } from 'vue';
 import { locale, tr } from '@/lib/i18n';
 import LanguagePicker from '@/components/LanguagePicker.vue';
 import { request } from '../lib/session';
-const props=defineProps<{event:{title:string;artist:string;city:string;venue:string;date:string;available:number;closed:boolean};token:string;verified:boolean;signedIn:boolean;reference:string|null}>();
+const props=defineProps<{event:{title:string;artist:string;city:string;venue:string;date:string;available:number;closed:boolean};token:string;via:string|null;verified:boolean;signedIn:boolean;reference:string|null}>();
+const accessUrl = `/events/${props.token}/access${props.via ? `?via=${props.via}` : ''}`;
 const reference = ref(props.reference);
 const available = ref(props.event.available);
 const busy = ref(false);
@@ -56,7 +57,9 @@ async function change(method: 'POST' | 'DELETE') {
   failure.value = '';
   completed.value = null;
   try {
-    const result = await request<{ reference: string | null; available: number }>(`/api/v1/event-reservations/${props.token}`, method);
+    const result = await request<{ reference: string | null; available: number }>(
+      `/api/v1/event-reservations/${props.token}`, method, method === 'POST' && props.via ? { via: props.via } : undefined,
+    );
     reference.value = result.reference;
     available.value = result.available;
     completed.value = method;
@@ -104,7 +107,7 @@ async function change(method: 'POST' | 'DELETE') {
           <div class="capacity">{{ availability }}</div>
           <template v-if="!event.closed && available > 0">
             <button v-if="verified" :disabled="busy" @click="change('POST')">{{ tr('Reserve my place', 'Rezervă-mi un loc', 'Reservar mi plaza', 'Réserver ma place') }} ↗</button>
-            <a v-else class="button" :href="`/events/${token}/access`">
+            <a v-else class="button" :href="accessUrl">
               {{ signedIn ? tr('Verify email to reserve', 'Verifică adresa de e-mail pentru a rezerva', 'Verifica tu correo para reservar', 'Vérifiez votre adresse e-mail pour réserver')
                 : tr('Sign in or create an account', 'Autentifică-te sau creează un cont', 'Inicia sesión o crea una cuenta', 'Connectez-vous ou créez un compte') }} ↗
             </a>

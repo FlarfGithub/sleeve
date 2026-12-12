@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Services\ReleaseCampaign;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -33,15 +34,12 @@ final class AttributionController extends Controller
 
     public function visit(Request $request, string $token)
     {
-        $link = DB::table('campaign_links as l')->join('release_hubs as h', function ($join) {
-            $join->on('h.release_id', '=', 'l.destination_id')->on('h.public_token', '=', 'l.publication_token');
-        })->join('releases as r', 'r.id', '=', 'h.release_id')->where('r.published', true)
-            ->where('l.destination_type', 'release_hub')->where('l.opaque_id', $token)->first(['l.id', 'h.public_token']);
+        $link = ReleaseCampaign::activeLink($token)->first(['l.id', 'h.public_token']);
         abort_unless($link, 404);
         if ($request->isMethod('GET')) DB::table('campaign_events')->insert([
             'campaign_link_id' => $link->id, 'event_type' => 'visit', 'event_id' => (string) Str::uuid(),
             'event_time' => now(), 'created_at' => now(), 'updated_at' => now(),
         ]);
-        return redirect('/hub/'.$link->public_token)->header('Cache-Control', 'private, no-store');
+        return redirect('/hub/'.$link->public_token.'?via='.$token)->header('Cache-Control', 'private, no-store');
     }
 }

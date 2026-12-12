@@ -13,7 +13,7 @@ Un singur laptop proiectează. Pregătiți cele patru file în ordinea de mai jo
 | Filă | Pregătire înainte de scenă |
 |---|---|
 | 1 · Player | Deschideți playerul local în modul 1. Testați sunetul. B se oprește la secunda 3. T prezintă echipa. Cu C ascundeți comenzile pentru proiecție. Folosiți turul automat R numai la repetiții. |
-| 2 · Artist | În `/workspace`, lăsați deschis Jackpot cu „Unde scurte”, masterul de 24 s, coperta și startul 0. |
+| 2 · Artist | În `/workspace`, lăsați deschis Jackpot în modul **Manual**, cu „Unde scurte”, masterul de 24 s, coperta și startul 0. |
 | 3 · Campanie | În altă filă `/workspace`, deschideți același release la Hub. Verificați că apar linkurile A și B ale lui P. Notați valorile inițiale după Refresh. |
 | 4 · Fan | Filă goală. Salvați ca favorit local adresa de campanie B a lui P, cu `/r/`. Un clic pe favorit la semnal. Nu încărcați linkul dinainte. |
 
@@ -42,7 +42,7 @@ Un singur laptop proiectează. Pregătiți cele patru file în ordinea de mai jo
 
 ### 0:35–0:55 · Decizia artistei
 
-*Fila 2. Eric arată coperta, apoi se oprește cu degetul pe 0 din Audio start (seconds). Publicul va regăsi numărul la David. La „generez”, David apasă o dată Generate A/B previews. Rețineți numărul noului proiect G.*
+*Fila 2. Eric arată coperta, apoi se oprește cu degetul pe 0 din Audio start. Publicul va regăsi numărul la David. La „generez”, David apasă o dată Generate A & B. Rețineți numărul noului proiect G.*
 
 > Mira Vale, artista noastră fictivă, lansează vineri „Unde scurte”. Ce pune diseară pe TikTok?
 >

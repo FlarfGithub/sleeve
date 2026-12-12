@@ -8,7 +8,7 @@ const props = defineProps<{
   previewRevision: string;
 }>();
 type Preview = { job_id: number; project_id: number; variant_id: string };
-type Link = { project_id: number; variant_id: string; url: string; visits: number };
+type Link = { project_id: number; variant_id: string; url: string; visits: number; reservations: number };
 type Platform = 'spotify' | 'apple_music' | 'youtube_music';
 const platforms: { key: Platform; label: string; example: string }[] = [
   { key: 'spotify', label: 'Spotify', example: 'https://open.spotify.com/album/…' },
@@ -55,6 +55,11 @@ function visits(count: number) {
   if (count === 1) return tr('1 visit', '1 vizită', '1 visita', '1 visite');
   const ro = count !== 0 && (count % 100 === 0 || count % 100 >= 20) ? 'de vizite' : 'vizite';
   return `${count} ${tr('visits', ro, 'visitas', count === 0 ? 'visite' : 'visites')}`;
+}
+function reservations(count: number) {
+  if (count === 1) return tr('1 booking', '1 rezervare', '1 reserva', '1 réservation');
+  const ro = count !== 0 && (count % 100 === 0 || count % 100 >= 20) ? 'de rezervări' : 'rezervări';
+  return `${count} ${tr('bookings', ro, 'reservas', count === 0 ? 'réservation' : 'réservations')}`;
 }
 const state = ref<Status | null>(null),
   selected = ref<number | null>(null),
@@ -319,7 +324,7 @@ watch(
           </button>
         </form>
         <div v-for="l in state.links" :key="l.url" class="link">
-          <b>{{ projectLabel(l) }}</b><span>{{ visits(l.visits) }}</span>
+          <b>{{ projectLabel(l) }}</b><span>{{ visits(l.visits) }} · {{ reservations(l.reservations) }}</span>
           <div class="share">
             <input
               :value="share(l.url)"

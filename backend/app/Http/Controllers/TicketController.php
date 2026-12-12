@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Services\ReleaseCampaign;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -104,15 +105,18 @@ final class TicketController extends Controller
         return Inertia::render('PublicEvent', ['event' => ['title' => $event->title, 'city' => $event->city, 'venue' => $event->venue_name,
             'date' => $event->event_date, 'artist' => DB::table('artists')->where('id', $event->artist_id)->value('name'),
             'available' => max(0, $tier->total_capacity - $tier->sold_count), 'closed' => $event->event_date < now()->toDateString()],
-            'token' => $token, 'verified' => (bool) $user?->hasVerifiedEmail(), 'signedIn' => (bool) $user, 'reference' => $reservation])
+            'token' => $token, 'via' => ReleaseCampaign::token($request->query('via')),
+            'verified' => (bool) $user?->hasVerifiedEmail(), 'signedIn' => (bool) $user, 'reference' => $reservation])
             ->toResponse($request)->header('Cache-Control', 'private, no-store');
     }
 
     public function access(Request $request, string $token)
     {
         $this->publicEvent($token);
-        if ($request->user()?->hasVerifiedEmail()) return redirect('/events/'.$token);
-        $request->session()->put('ticket.return', '/events/'.$token);
+        $via = ReleaseCampaign::token($request->query('via'));
+        $destination = '/events/'.$token.($via ? '?via='.$via : '');
+        if ($request->user()?->hasVerifiedEmail()) return redirect($destination);
+        $request->session()->put('ticket.return', $destination);
         return redirect($request->user() ? '/verify-email' : '/login');
     }
 
@@ -128,6 +132,14 @@ final class TicketController extends Controller
             $reference = Str::random(32);
             DB::table('free_ticket_reservations')->insert(['event_id' => $event->id, 'user_id' => $request->user()->id,
                 'reference' => $reference, 'created_at' => now(), 'updated_at' => now()]);
+            $via = ReleaseCampaign::token($request->input('via'));
+            $campaignId = $via ? ReleaseCampaign::activeLink($via)->where('r.artist_id', $event->artist_id)->value('l.id') : null;
+            if ($campaignId !== null) {
+                DB::table('campaign_events')->insert([
+                    'campaign_link_id' => $campaignId, 'event_type' => 'reservation', 'event_id' => (string) Str::uuid(),
+                    'event_time' => now(), 'created_at' => now(), 'updated_at' => now(),
+                ]);
+            }
             return ['reference' => $reference, 'available' => $tier->total_capacity - $tier->sold_count - 1];
         });
     }
