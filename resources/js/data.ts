@@ -1,5 +1,5 @@
 import type fixture from "../../contracts/demo.json";
-export type State = Omit<typeof fixture, "demands"> & {
+export type State = Omit<typeof fixture, "demands" | "aiVideos"> & {
   demands: Record<string, number>;
   aiVideos?: Array<{
     slot: string;

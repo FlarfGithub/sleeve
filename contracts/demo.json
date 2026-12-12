@@ -2,6 +2,7 @@
   "artist": "Mira Vale",
   "title": "Unde scurte",
   "published": false,
+  "aiVideos": [],
   "variants": [
     {"id":1,"label":"A","hook":"Era să tai versul ăsta din refren.","retained":82,"chorus":64,"clicks":218},
     {"id":2,"label":"B","hook":"București, ora 03:17.","retained":51,"chorus":32,"clicks":94}

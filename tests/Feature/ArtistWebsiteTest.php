@@ -35,7 +35,10 @@ final class ArtistWebsiteTest extends TestCase
 
         $owner = User::factory()->create();
         $this->actingAs($owner);
-        $this->get('/workspace/site')->assertRedirect('/workspace/artist');
+        $this->get('/workspace/site', [
+            'X-Inertia' => 'true',
+            'X-Inertia-Version' => (string) app(Middleware::class)->version(request()),
+        ])->assertOk()->assertJsonPath('component', 'SiteBuilder');
         $this->page('/workspace/artist')->assertJsonPath('component', 'ArtistSettings')
             ->assertJsonPath('props.url', null)->assertJsonPath('props.releases', []);
         $this->postJson('/api/v1/artist/publish', self::CONSENT)->assertNotFound();
