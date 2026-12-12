@@ -13,13 +13,21 @@ final class WorkspaceAiController extends Controller
 {
     public function __construct(private WorkspaceAi $ai) {}
 
+    private function ensureScope(Request $request, string $id): void
+    {
+        if ($request->routeIs('workspace.album-ai.*')) {
+            abort_unless(\App\Models\Album::where('user_id', $request->user()->id)->whereKey($id)->exists(), 404);
+        }
+    }
+
     private function coverKey(Request $request, string $releaseId): string
     {
-        return 'workspace-ai:cover:'.$request->user()->id.':'.$releaseId;
+        return 'workspace-ai:cover:'.$request->user()->id.':'.($request->routeIs('workspace.album-ai.*') ? 'album:' : '').$releaseId;
     }
 
     public function options(Request $request, string $releaseId): JsonResponse
     {
+        $this->ensureScope($request, $releaseId);
         $options = $this->ai->options();
         if ($options['mode'] === 'live' && $options['actions']['cover-draft']) {
             if ($id = Cache::get($this->coverKey($request, $releaseId))) {
@@ -32,6 +40,7 @@ final class WorkspaceAiController extends Controller
 
     public function submit(Request $request, string $releaseId, string $action): array|JsonResponse
     {
+        $this->ensureScope($request, $releaseId);
         $options = $this->ai->options();
         abort_unless($options['actions'][$action], 503);
         $live = $options['mode'] === 'live';
@@ -66,6 +75,7 @@ final class WorkspaceAiController extends Controller
 
     public function coverResult(Request $request, string $releaseId, string $requestId): JsonResponse
     {
+        $this->ensureScope($request, $releaseId);
         $options = $this->ai->options();
         abort_unless($options['mode'] === 'live' && $options['actions']['cover-draft'], 503);
         Validator::make($request->post(), ['consent' => 'accepted'])->validate();

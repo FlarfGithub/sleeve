@@ -75,6 +75,31 @@ class AuthenticationTest extends TestCase
         $this->assertTrue($user->refresh()->hasVerifiedEmail());
     }
 
+    public function test_web_session_lifecycle_requires_login_again_after_logout(): void
+    {
+        $this->artist();
+        $this->get('/workspace')->assertRedirect('/login');
+        $this->postJson('/api/auth/login', self::LOGIN)->assertOk()->assertJsonPath('redirect', '/workspace');
+        $this->getJson('/api/workspace/albums')->assertOk();
+        $this->postJson('/api/auth/logout')->assertOk()->assertJsonPath('redirect', '/');
+        Auth::forgetGuards();
+        $this->getJson('/api/workspace/albums')->assertUnauthorized();
+        $this->postJson('/api/auth/login', self::LOGIN)->assertOk()->assertJsonPath('redirect', '/workspace');
+        $this->getJson('/api/workspace/albums')->assertOk();
+    }
+
+    public function test_web_password_change_returns_the_rotated_csrf_token(): void
+    {
+        $this->actingAs($user = $this->artist())->withSession(['_token' => 'previous-token']);
+        $response = $this->postJson('/api/auth/password', [
+            'current_password' => self::LOGIN['password'],
+            'password' => 'Different#Password42', 'password_confirmation' => 'Different#Password42',
+        ])->assertOk()->assertJsonStructure(['csrf_token']);
+        $this->assertNotSame('previous-token', $response->json('csrf_token'));
+        $response->assertSessionHas('_token', $response->json('csrf_token'));
+        $this->assertTrue(Hash::check('Different#Password42', $user->refresh()->password));
+    }
+
     public function test_captcha_fails_closed_and_only_site_key_is_public(): void {
         $this->getJson('/api/token/auth/captcha')->assertExactJson(['site_key'=>'site']);
         config(['services.hcaptcha.secret'=>null]);

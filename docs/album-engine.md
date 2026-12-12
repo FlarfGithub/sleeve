@@ -10,6 +10,12 @@ A date, a square cover, at least two available audio tracks and explicit consent
 
 From a selected release in `/workspace`, choose **Import from Album Engine**. `POST /api/v1/releases/{releaseId}/album-track` accepts `album_id`, `track_id`, and `rights_consent`. It copies the approved track and cover into private release assets and returns `master_id` and `cover_id`. Both resources must belong to the current user. The master must be MP3 or WAV, at least 15 seconds and at most 100 MiB. FLAC is supported in the album only. Existing copies are reused. Deleting the album does not delete imported release assets. Nothing is rendered, published or distributed by this action.
 
+## Artwork in the connected workspace
+
+Save album details first. **Upload finished cover** stores the original JPG/PNG bytes and shows the full cover and a 64 px proof; approval is still a separate step. **Make it with Sleeve** gives three coded compositions and a blank canvas. Try another typography, move the title, change ink and grain, or adjust the image crop. An optional original logo is composited last, at a fixed placement and aspect ratio, independently of grain and typography. The editor flags a title that does not fit and low-resolution imagery. Download or explicitly save the 1600 × 1600 PNG. Saving replaces the private cover and resets readiness. Draft layers, source images and preset choices are temporary; the saved PNG is the only persisted artwork from this route.
+
+The optional **AI background · fal** sends only the entered text brief after explicit consent. Set `SLEEVE_AI_MODE=fal`, include `fal` in `SLEEVE_AI_WORKSPACE_PROVIDERS`, and configure `FAL_KEY` server-side. The latest job ID is scoped to the album and owner, and can be checked for up to one hour. A result is a candidate: choose **Use background** and then **Save as album cover**. The browser must be able to load the fal image with CORS to draw it on an exportable canvas. If this fails or the provider is disabled, use a local image or the presets. In `mock`, no remote image is generated. Neither a photo nor a logo is sent to fal. References, masks and saved layer revisions are not part of this demo implementation.
+
 ## Standalone editor
 
 `GET /album-demo` opens the standalone editor. It does not need Vue, Vite, a worker or an object store. **Ready** records a private approval, not a public release or a distribution job. Albums and their ordered tracks are separate from the public demo's ownerless releases and Jackpot assets.

@@ -33,6 +33,7 @@ import {
   type Track,
 } from "../lib/album";
 import Destinations from "./Destinations.vue";
+import AlbumCoverStudio from "../components/AlbumCoverStudio.vue";
 import AlbumTimeline from "../components/AlbumTimeline.vue";
 import LanguagePicker from "@/components/LanguagePicker.vue";
 import { tr } from "@/lib/i18n";
@@ -45,6 +46,7 @@ const library = ref<Summary[]>([]);
 const album = ref<Album>();
 const url = computed(() => `${base}/${album.value?.id}`);
 const revision = ref(Date.now());
+const coverMode = ref<"upload" | "studio">("upload");
 const busy = ref(false);
 const consent = ref(false);
 const error = ref("");
@@ -98,6 +100,7 @@ function open(record?: Album) {
     else library.value[index] = record;
   }
   if (switched) {
+    coverMode.value = "upload";
     retry.value = undefined;
     resetDrag();
     history.replaceState(
@@ -170,9 +173,14 @@ function upload(event: Event, kind: "cover" | "audio") {
     retry.value = uploadBatch(files);
     return resume();
   }
+  return saveCover(files[0]);
+}
+
+function saveCover(cover: Blob) {
+  if (locked.value || !album.value) return;
   return act(async () => {
     const data = new FormData();
-    data.set('cover', files[0]);
+    data.set('cover', cover, cover instanceof File ? cover.name : 'sleeve-cover.png');
     open(await request<Album>(url.value + '/cover', 'POST', data));
     revision.value = Math.max(Date.now(), revision.value + 1);
     message.value = () => tr('Cover saved.', 'Copertă salvată.', 'Portada guardada.', 'Pochette enregistrée.');
@@ -292,6 +300,12 @@ async function play(track?: Track) {
     </div>
     <div class="desk">
       <section class="sleeve">
+        <div v-if="album" class="actions cover-modes">
+          <button type="button" :disabled="locked" :aria-pressed="coverMode === 'upload'" @click="coverMode = 'upload'">{{ tr('Upload finished cover', 'Încarcă o copertă finală', 'Sube una portada terminada', 'Importer la pochette finale') }}</button>
+          <button type="button" :disabled="locked" :aria-pressed="coverMode === 'studio'" @click="coverMode = 'studio'">{{ tr('Make it with Sleeve', 'Creează cu Sleeve', 'Crea con Sleeve', 'Créer avec Sleeve') }}</button>
+        </div>
+        <AlbumCoverStudio v-if="album && coverMode === 'studio'" :key="album.id" :endpoint="`${url}/ai`" :title="album.title" :artist="album.artist" :disabled="locked" @save="saveCover" />
+        <template v-if="coverMode === 'upload'">
         <div class="art" :class="{ playing }">
           <img
             v-if="album?.has_cover"
@@ -313,6 +327,8 @@ async function play(track?: Track) {
             @change="upload($event, 'cover')"
         /></label>
         <small v-if="album">{{ tr('Square JPG or PNG · 300–5000 px · 10 MB max', 'JPG sau PNG pătrat · 300–5000 px · maximum 10 MB', 'JPG o PNG cuadrado · 300–5000 px · máximo 10 MB', 'JPG ou PNG carré · 300–5000 px · 10 Mo maximum') }}</small>
+        <img v-if="album?.has_cover" class="cover-thumb" :src="`${url}/cover?v=${revision}`" width="64" height="64" :alt="tr('64 pixel thumbnail', 'Miniatură de 64 pixeli', 'Miniatura de 64 píxeles', 'Miniature de 64 pixels')" />
+        </template>
       </section>
       <section>
         <form @submit.prevent="save">
@@ -489,6 +505,9 @@ async function play(track?: Track) {
   </main>
 </template>
 <style scoped>
+.cover-modes { margin-bottom: 12px; }
+.cover-modes button[aria-pressed=true] { background: #242822; color: white; }
+.cover-thumb { object-fit: contain; }
 .handle {cursor:grab;color:#476280;padding:8px 2px;user-select:none}
 .handle:active {cursor:grabbing}
 .target {box-shadow:inset 0 -3px var(--deep-blue);background:var(--ice-blue)}

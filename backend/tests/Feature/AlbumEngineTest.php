@@ -22,6 +22,23 @@ class AlbumEngineTest extends TestCase
 
     }
 
+    public function test_album_cover_ai_is_private_and_mock_never_calls_a_provider(): void
+    {
+        \Illuminate\Support\Facades\Http::fake();
+        config(['sleeve-ai.mode' => 'mock']);
+        $owner = User::factory()->create();
+        $this->actingAs($owner);
+        $id = $this->postJson('/api/workspace/albums', ['title' => 'Coast', 'artist' => 'Mira'])->assertCreated()->json('id');
+        $ai = "/api/workspace/albums/$id/ai";
+        $this->getJson($ai)->assertOk()->assertJsonPath('mode', 'mock')->assertJsonPath('actions.cover-draft', true);
+        $this->postJson("$ai/cover-draft", [])->assertUnprocessable();
+        $this->postJson("$ai/cover-draft", ['prompt' => 'Night ferry'])->assertExactJson(['provider' => 'mock', 'status' => 'COMPLETED']);
+        $this->postJson("$ai/brief", ['prompt' => 'Night ferry'])->assertNotFound();
+        $this->actingAs(User::factory()->create())->postJson("$ai/cover-draft", ['prompt' => 'Night ferry'])->assertNotFound();
+        $this->actingAs(User::factory()->unverified()->create())->getJson($ai)->assertForbidden();
+        \Illuminate\Support\Facades\Http::assertNothingSent();
+    }
+
     public function test_verified_web_album_can_be_ordered_approved_and_simulated_without_external_delivery(): void
     {
         \Illuminate\Support\Facades\Http::fake();

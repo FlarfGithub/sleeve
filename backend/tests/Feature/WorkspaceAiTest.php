@@ -119,6 +119,32 @@ class WorkspaceAiTest extends TestCase
         Http::assertSentCount(1);
     }
 
+    public function test_album_cover_job_is_separate_from_release_and_requires_consent(): void
+    {
+        $owner = User::factory()->create();
+        $this->actingAs($owner);
+        $release = $this->release();
+        $id = $this->postJson('/api/workspace/albums', ['title'=>'Test', 'artist'=>'Artist'])->assertCreated()->json('id');
+        $album = "/api/workspace/albums/$id/ai";
+        $job = '764cabcf-b745-4b3e-ae38-1200304cf45b';
+        $queue = 'https://queue.fal.run/fal-ai/flux';
+        config(['sleeve-ai.mode'=>'fal']);
+        Http::fake([
+            "$queue/schnell" => Http::response(['request_id' => $job]),
+            "$queue/requests/$job/status" => Http::response(['status' => 'COMPLETED']),
+            "$queue/requests/$job" => Http::response(['images' => [['url' => 'https://v3.fal.media/image.png']]]),
+        ]);
+        $this->postJson("$album/cover-draft", ['prompt' => 'Night ferry'])->assertUnprocessable();
+        Http::assertNothingSent();
+        $this->postJson("$album/cover-draft", ['prompt' => 'Night ferry', 'consent' => true])->assertJsonPath('requestId', $job);
+        $this->getJson($album)->assertJsonPath('coverId', $job);
+        $this->getJson($release)->assertJsonMissingPath('coverId');
+        $this->postJson("$release/cover-draft/$job", ['consent' => true])->assertNotFound();
+        $this->postJson("$album/cover-draft/$job", ['consent' => true])->assertJsonPath('url', 'https://v3.fal.media/image.png');
+        $this->getJson("/api/workspace/albums/$id")->assertJsonPath('has_cover', false);
+        Http::assertSentCount(3);
+    }
+
     public function test_cover_is_checked_by_its_owner_only_with_consent_and_no_external_fetches(): void
     {
         $this->actingAs(User::factory()->create());

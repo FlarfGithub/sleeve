@@ -88,6 +88,14 @@ Route::middleware(['auth', 'verified'])->group(function () use ($authPage) {
     ]));
     Route::prefix('api/workspace/albums')->name('workspace.')->middleware('throttle:120,1,album:')
         ->group(__DIR__.'/album-actions.php');
+    Route::prefix('api/workspace/albums/{releaseId}/ai')->whereNumber('releaseId')
+        ->name('workspace.album-ai.')->controller(\App\Http\Controllers\WorkspaceAiController::class)->group(function () {
+            Route::get('/', 'options')->name('options')->middleware('throttle:60,1,album-ai-options:');
+            Route::post('/{action}', 'submit')->where('action', 'cover-draft')->name('submit')
+                ->middleware('throttle:6,10,workspace-ai:');
+            Route::post('/cover-draft/{requestId}', 'coverResult')->whereUuid('requestId')->name('result')
+                ->middleware('throttle:15,1,workspace-ai-result:');
+        });
     Route::get('/account', fn (Request $request) => $authPage('account', [
         'email' => $request->user()->email, 'mfaEnabled' => (bool) $request->user()->two_factor_enabled,
     ]));

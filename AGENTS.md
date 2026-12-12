@@ -5,7 +5,7 @@ Branch activ: `main`. Verifică `git status -sb` și `git log -1 --oneline` la r
 ## Direcție și limite
 
 - Interfața Laravel + Inertia: `/` pentru site, `/workspace` pentru artiști, `/demo` pentru date fictive. Autentificarea web folosește `/api/auth`; tokenurile folosesc `/api/token/auth`. Separă logica de domeniu de Blade și Vue.
-- Album Engine și Jackpot Engine sunt module distincte. `docs/album-engine.md` explică modurile local (IndexedDB) și API (Sanctum, fișiere private). `ready` reprezintă aprobarea privată, nu distribuție sau publicare. În API, albumele sunt separate de `releases` din demo. Nu există import automat în Jackpot.
+- Album Engine și Jackpot Engine sunt module distincte. `docs/album-engine.md` explică modurile local (IndexedDB) și API (Sanctum, fișiere private). `ready` reprezintă aprobarea privată, nu distribuție sau publicare. În API, albumele sunt separate de `releases` din demo. Importul în Jackpot este explicit; editarea copertei în workspace oferă preseturi offline, export PNG și candidați fal opționali.
 - Fără MinIO. Discul `local` e privat, FFmpeg și FFprobe sunt necesare; PostgreSQL 17 în Compose, SQLite în memorie pentru teste. Nu expune API-urile demo sau Jackpot pe internet. Distribuția și plățile sunt simulate.
 
 ## Aplicație

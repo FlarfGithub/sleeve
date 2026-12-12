@@ -239,7 +239,7 @@ final class SessionController extends Controller
         $user->forceFill(['password' => $password, 'remember_token' => Str::random(60), 'password_changed_at' => now()])->save();
         $this->revokeOtherSessions($user, $request->session()->getId());
         $request->session()->regenerate();
-        return response()->json(['message' => 'Parola a fost actualizată.']);
+        return response()->json(['message' => 'Parola a fost actualizată.', 'csrf_token' => $request->session()->token()]);
     }
 
     private function revokeOtherSessions(User $user, ?string $except = null): void
