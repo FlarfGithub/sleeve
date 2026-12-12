@@ -64,6 +64,23 @@ const pages = computed(() => [
     number: "04",
     feature: tr('From the studio to the stage.', 'Din studio pe scenă.', 'Del estudio al escenario.', 'Du studio à la scène.'),
   },
+  {
+    id: "distribution",
+    path: "/distribution",
+    name: tr('Distribution', 'Distribuție', 'Distribución', 'Distribution'),
+    eyebrow: "SLEEVE / DISTRIBUTION",
+    title: tr('Your release.', 'Lansarea ta.', 'Tu lanzamiento.', 'Ta sortie.'),
+    accent: tr('Every destination.', 'Fiecare platformă.', 'Cada plataforma.', 'Chaque plateforme.'),
+    description: tr(
+      'Prepare your masters, approve the artwork and select your music platforms. The demo simulates delivery and saves each status and correction in your workspace.',
+      'Pregătește masterele, aprobă coperta și alege platformele muzicale. Demo-ul simulează livrarea și salvează în workspace fiecare stare și corecție.',
+      'Prepara los másteres, aprueba la portada y elige las plataformas. La demo simula la distribución y guarda los estados y las correcciones.',
+      'Préparez vos masters, approuvez la pochette et choisissez les plateformes. La démo simule la distribution et conserve les états et les corrections.',
+    ),
+    image: coast,
+    number: "05",
+    feature: tr('One release. A clear delivery history.', 'O lansare. Un istoric clar al distribuirii.', 'Un lanzamiento. Un historial claro.', 'Une sortie. Un suivi clair.'),
+  },
 ]);
 const page = computed(
   () => pages.value.find((p) => p.id === props.section) ?? pages.value[0]!,
@@ -169,7 +186,7 @@ function move(e: PointerEvent) {
                 :key="p.id"
                 :class="{ current: p.id === page.id }"
             /></span>
-            <b>{{ page.number }} / 04</b>
+            <b>{{ page.number }} / {{ String(pages.length).padStart(2, '0') }}</b>
           </div>
         </div>
       </section>

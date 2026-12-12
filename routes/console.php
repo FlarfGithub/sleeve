@@ -1,6 +1,8 @@
 <?php
 
 use App\Services\Ai\FalGateway;
+use App\Services\Ai\DemoAiVideo;
+use Illuminate\Support\Facades\DB;
 use App\Services\Shows;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Schedule;
@@ -43,3 +45,29 @@ Artisan::command('sleeve:ai {operation} {action=submit} {--prompt=} {--input=} {
         return 1;
     }
 })->purpose('Submit or inspect a Sleeve AI operation through one fal account (mock by default)');
+
+Artisan::command('sleeve:demo-video {action=status} {--slot=A} {--prompt=} {--image=} {--audio=} {--live : Authorize one real paid fal generation} {--replace : Replace the selected demo slot}', function (DemoAiVideo $demo) {
+    $slot = (string) $this->option('slot');
+    try {
+        $result = match ($this->argument('action')) {
+            'status' => DB::table('demo_ai_videos')->get(['slot', 'provider', 'model', 'request_id', 'status', 'generated_at', 'ad_path'])->all(),
+            'submit' => $this->option('live')
+                ? $demo->submit(
+                    $slot,
+                    (string) $this->option('prompt'),
+                    (string) ($this->option('image') ?: resource_path('js/assets/mira.webp')),
+                    (bool) $this->option('replace'),
+                )
+                : throw new \RuntimeException('A paid fal request requires --live and authorized source media.'),
+            'sync' => $demo->sync($slot),
+            'render' => $demo->renderAds($this->option('audio') ?: null),
+            default => throw new \RuntimeException('Action must be status, submit, sync or render.'),
+        };
+        $this->line(json_encode($result, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR));
+        return 0;
+    } catch (\Throwable $error) {
+        $this->error($error instanceof \Illuminate\Validation\ValidationException
+            ? implode(' ', $error->validator->errors()->all()) : $error->getMessage());
+        return 1;
+    }
+})->purpose('Prepare authentic fal-generated AI video intros/body and render the demo A/B ads');

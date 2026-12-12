@@ -11,7 +11,7 @@ return [
     |
     */
 
-    // Operation mode: 'mock' (no API calls) or 'live' (actual API calls)
+    // Operation mode: 'mock' (no API calls) or 'fal' (actual provider queue)
     'mode' => env('SLEEVE_AI_MODE', 'mock'),
 
     // Workspace AI providers (comma-separated list of enabled providers)
@@ -48,6 +48,7 @@ return [
         'base_url' => env('FAL_BASE_URL', 'https://queue.fal.run'),
         'timeout' => 30,
         'editorial_model' => env('FAL_EDITORIAL_MODEL', 'google/gemini-2.0-flash-exp'),
+        'demo_video_model' => 'fal-ai/kling-video/v3/standard/image-to-video',
     ],
 
     // Cost Tracking & Rate Limiting

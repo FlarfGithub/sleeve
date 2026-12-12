@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Services\Ai\DemoAiVideo;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -45,6 +46,7 @@ class DemoController extends Controller
                     'release_page_clicks as clicks',
                 ])
                 ->all(),
+            'aiVideos' => app(DemoAiVideo::class)->catalog(),
             'event' => [
                 'city' => $event->city,
                 'venue' => $event->venue_name,

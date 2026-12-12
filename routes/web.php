@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Auth\SessionController;
 use App\Http\Controllers\DemoController;
+use App\Services\Ai\DemoAiVideo;
 use App\Http\Controllers\DemoAttributionController;
 use App\Http\Controllers\JackpotDemoController;
 use App\Http\Middleware\OnlyDemoMedia;
@@ -32,6 +33,7 @@ Route::get('/', fn () => $marketing('home'));
 Route::get('/studio', fn () => $marketing('studio'));
 Route::get('/jackpot', fn () => $marketing('jackpot'));
 Route::get('/tickets', fn () => $marketing('tickets'));
+Route::get('/distribution', fn () => $marketing('distribution'));
 Route::get('/hub/{token}', [HubController::class, 'page'])->where('token', '[A-Za-z0-9]{32}')->middleware('throttle:60,1,hub-page:');
 Route::get('/hub/{token}/preview', [HubController::class, 'preview'])->where('token', '[A-Za-z0-9]{32}')->middleware('throttle:120,1,hub-preview:');
 Route::get('/r/{token}', [AttributionController::class, 'visit'])->where('token', '[A-Za-z0-9]{32}')->middleware('throttle:60,1,campaign-visit:');
@@ -42,6 +44,10 @@ Route::get('/shows/{token}/access', [ShowController::class, 'access'])->where('t
 if (app()->environment(['local', 'testing'])) {
     Route::view('/album-demo', 'album-demo')->name('albums.demo');
     Route::get('/jackpot-demo', [JackpotDemoController::class, 'index'])->name('jackpot.demo');
+    Route::get('/demo/ai-videos/{slot}', fn (string $slot, DemoAiVideo $media) => $media->file($slot))
+        ->where('slot', 'A|B|body')->middleware('throttle:90,1');
+    Route::get('/demo/ai-ads/{slot}', fn (string $slot, DemoAiVideo $media) => $media->file($slot, true))
+        ->where('slot', 'A|B')->middleware('throttle:90,1');
     Route::middleware([OnlyDemoMedia::class, 'throttle:90,1'])->group(function () {
         Route::get('/r/{opaqueId}', [DemoAttributionController::class, 'redirect'])->where('opaqueId', '[A-Za-z0-9]{16}')->name('campaign.redirect');
         Route::get('/fan/{opaqueId}', [DemoAttributionController::class, 'landing'])->where('opaqueId', '[A-Za-z0-9]{16}')->name('campaign.landing');
@@ -89,7 +95,9 @@ Route::middleware('auth')->group(function () use ($authPage) {
 Route::middleware(['auth', 'verified'])->group(function () use ($authPage) {
     Route::get('/workspace/tickets', fn () => Inertia::render('TicketsWorkspace'));
     Route::get('/workspace/shows', fn () => Inertia::render('ShowsWorkspace'));
-    Route::get('/workspace/site', fn () => Inertia::render('SiteBuilder'));
+    // The public artist page is edited and published from ArtistSettings.
+    // Keep old builder bookmarks working without saving invisible website_configs.
+    Route::get('/workspace/site', fn () => redirect('/workspace/artist'));
     Route::get('/workspace', [WorkspaceController::class, 'page']);
     Route::get('/workspace/distribution', fn () => Inertia::render('DistributionWorkspace'));
     Route::get('/workspace/albums', fn (Request $request) => Inertia::render('Albums', [

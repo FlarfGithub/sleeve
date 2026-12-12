@@ -28,12 +28,14 @@ final class ArtistWebsiteTest extends TestCase
     public function test_profile_is_private_until_explicit_publication_and_revoked_urls_stay_dead(): void
     {
         $this->get('/workspace/artist')->assertRedirect('/login');
+        $this->get('/workspace/site')->assertRedirect('/login');
         $this->putJson('/api/v1/artist', self::PROFILE)->assertUnauthorized();
         $this->actingAs(User::factory()->unverified()->create())
             ->postJson('/api/v1/artist/publish', self::CONSENT)->assertForbidden();
 
         $owner = User::factory()->create();
         $this->actingAs($owner);
+        $this->get('/workspace/site')->assertRedirect('/workspace/artist');
         $this->page('/workspace/artist')->assertJsonPath('component', 'ArtistSettings')
             ->assertJsonPath('props.url', null)->assertJsonPath('props.releases', []);
         $this->postJson('/api/v1/artist/publish', self::CONSENT)->assertNotFound();

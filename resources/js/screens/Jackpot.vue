@@ -14,7 +14,6 @@ import {
   Sparkles,
   Music2,
   Check,
-  LoaderCircle,
   Plus,
   SlidersHorizontal,
 } from "@lucide/vue";
@@ -43,6 +42,10 @@ const selected = ref(0);
 const mediaFailed = ref(false);
 const hooks = ref<Record<number, string>>({});
 const variant = computed(() => props.data.variants[selected.value]);
+const aiAds = computed(() => (props.data.aiVideos ?? []).filter(
+  (item) => (item.slot === "A" || item.slot === "B") && item.adUrl,
+));
+const aiAd = computed(() => aiAds.value.find((item) => item.slot === variant.value?.label));
 function hookText(v: State["variants"][number]) {
   // Only the untouched demo examples follow the locale, never the artist’s edits.
   if (hooks.value[v.id] !== undefined) return hooks.value[v.id];
@@ -56,26 +59,34 @@ const hook = computed({
   get: () => hookText(variant.value),
   set: (text) => (hooks.value[variant.value.id] = text),
 });
-const media = ref([
+type AiClip = NonNullable<State["aiVideos"]>[number];
+type ReelMedia = { name: string; src: string; video: boolean; ai?: AiClip };
+const media = ref<ReelMedia[]>([
   { get name() { return tr('Portrait', 'Portret', 'Retrato', 'Portrait'); }, src: draft.image, video: false },
   { get name() { return tr('Waves', 'Valuri', 'Olas', 'Vagues'); }, src: coast, video: false },
 ]);
-const choice = ref(0);
-const current = computed(() => media.value[choice.value]);
+for (const clip of props.data.aiVideos ?? []) {
+  media.value.push({
+    name: `fal AI · ${clip.slot}`,
+    src: clip.adUrl ?? clip.url,
+    video: true,
+    ai: clip,
+  });
+}
+const firstAiAd = media.value.findIndex((item) => item.ai?.slot === 'A' && item.ai.adUrl);
+const choice = ref(firstAiAd >= 0 ? firstAiAd : 0);
+const current = computed(() => media.value[choice.value] ?? media.value[0]!);
+const aiPlayback = computed(() => Boolean(current.value.ai?.adUrl));
 const audio = ref<HTMLAudioElement>(),
   video = ref<HTMLVideoElement>();
 const playing = ref(false),
   muted = ref(false),
   seconds = ref(0),
   duration = ref(15);
-const phase = ref<"ready" | "generating" | "processing" | "error">("ready");
-const pending = computed(() =>
-  ["generating", "processing"].includes(phase.value),
-);
+const phase = ref<"ready" | "error">("ready");
 const exporting = ref(false),
   error = ref<() => string>(),
   generated = ref(false);
-let timer: number;
 function pause() {
   audio.value?.pause();
   video.value?.pause();
@@ -83,15 +94,14 @@ function pause() {
 }
 function seek(t: number) {
   seconds.value = t;
-  if (audio.value) audio.value.currentTime = t;
-  if (video.value?.duration) video.value.currentTime = t % video.value.duration;
+  if (!aiPlayback.value && audio.value) audio.value.currentTime = t;
+  if (video.value?.duration) video.value.currentTime = aiPlayback.value ? t : t % video.value.duration;
 }
 function reset() {
   pause();
   seek(0);
 }
 function fail(message: () => string) {
-  clearTimeout(timer);
   pause();
   error.value = message;
   phase.value = "error";
@@ -100,7 +110,8 @@ async function toggle() {
   if (playing.value) return pause();
   if (seconds.value >= duration.value) seek(0);
   try {
-    await Promise.all([audio.value?.play(), video.value?.play()]);
+    if (aiPlayback.value) await video.value?.play();
+    else await Promise.all([audio.value?.play(), video.value?.play()]);
     playing.value = true;
   } catch {
     fail(() => tr(
@@ -113,7 +124,7 @@ async function toggle() {
   }
 }
 function tick() {
-  seconds.value = audio.value?.currentTime ?? 0;
+  seconds.value = (aiPlayback.value ? video.value : audio.value)?.currentTime ?? 0;
   if (seconds.value >= duration.value) reset();
 }
 function chooseMedia(i: number) {
@@ -122,9 +133,17 @@ function chooseMedia(i: number) {
   choice.value = i;
   phase.value = mediaFailed.value ? "error" : "ready";
   generated.value = false;
+  duration.value = 15;
+}
+function selectVariant(i: number) {
+  selected.value = i;
+  const slot = props.data.variants[i]?.label;
+  const aiIndex = media.value.findIndex((item) => item.ai?.slot === slot && item.ai.adUrl);
+  if (aiIndex >= 0) chooseMedia(aiIndex);
+  else reset();
 }
 function upload(file?: File) {
-  if (!file || pending.value) return;
+  if (!file) return;
   if (!/^(image\/(jpeg|png|webp)|video\/(mp4|webm))$/.test(file.type))
     return fail(() => tr(
       'Choose a JPG, PNG or WebP image or an MP4 or WebM video.',
@@ -140,7 +159,6 @@ function upload(file?: File) {
   chooseMedia(media.value.length - 1);
 }
 function generate() {
-  if (pending.value) return;
   reset();
   if (props.data.variants.some((v) => !hookText(v).trim()))
     return fail(() => tr(
@@ -156,20 +174,14 @@ function generate() {
       'Contenido no disponible. Elige otro archivo y vuelve a intentarlo.',
       'Média indisponible. Choisissez un autre fichier et réessayez.',
     ));
-  phase.value = "generating";
-  timer = window.setTimeout(() => {
-    phase.value = "processing";
-    timer = window.setTimeout(() => {
-      generated.value = true;
-      phase.value = "ready";
-      toast.success(tr(
-        'Demo variants are ready.',
-        'Variantele demo sunt pregătite.',
-        'Las variantes de la demo están listas.',
-        'Les variantes de la démo sont prêtes.',
-      ));
-    }, 900);
-  }, 800);
+  generated.value = true;
+  phase.value = "ready";
+  toast.success(tr(
+    'Composition preview updated.',
+    'Previzualizarea compoziției a fost actualizată.',
+    'Vista previa de composición actualizada.',
+    'Aperçu de la composition actualisé.',
+  ));
 }
 function unavailable() {
   mediaFailed.value = true;
@@ -199,7 +211,10 @@ watch(
 function download() {
   const plan = {
     demo: true,
-    generated: generated.value,
+    compositionPrepared: generated.value,
+    videoProvider: current.value.ai?.provider ?? null,
+    providerRequestId: current.value.ai?.requestId ?? null,
+    generatedAdUrl: current.value.ai?.adUrl ?? null,
     track: draft.filename,
     media: current.value.name,
     variant: variant.value.label,
@@ -225,13 +240,45 @@ onDeactivated(() => {
   exporting.value = false;
 });
 onBeforeUnmount(() => {
-  clearTimeout(timer);
   pause();
-  media.value.slice(2).forEach((m) => revoke(m.src));
+  media.value.filter((m) => m.src.startsWith('blob:')).forEach((m) => revoke(m.src));
 });
 </script>
 <template>
   <div class="jackpot grid2 enter" v-if="variant">
+    <section v-if="aiAds.length" class="panel stack ai-ads">
+      <div class="between flex-wrap">
+        <h2><Sparkles />{{ tr('AI-generated video ads', 'Reclame video generate cu AI', 'Anuncios de vídeo generados con IA', 'Publicités vidéo générées par IA') }}</h2>
+        <Badge variant="secondary">fal · Kling · MP4</Badge>
+      </div>
+      <p class="hint">{{ tr(
+        'Real model-generated footage, imported from fal with a stored request ID. The A/B exports share one video body and one music track.',
+        'Material video generat de modelul fal, cu ID-ul cererii salvat. Exporturile A/B folosesc același corp video și aceeași piesă.',
+        'Vídeo generado por fal con solicitud registrada. Los anuncios A/B comparten el mismo cuerpo y la misma pista.',
+        'Vidéo générée par fal avec identifiant de requête enregistré. Les annonces A/B partagent le même corps et la même piste.',
+      ) }}</p>
+      <div class="ai-gallery">
+        <article v-for="ad in aiAds" :key="ad.requestId" class="ai-card">
+          <video :src="ad.adUrl!" controls playsinline preload="metadata" :aria-label="`AI ad ${ad.slot}`"></video>
+          <div class="between flex-wrap gap-2">
+            <div class="stack gap-1 min-w-0">
+              <strong>{{ tr('Variant', 'Varianta', 'Variante', 'Variante') }} {{ ad.slot }}</strong>
+              <small class="hint">{{ ad.model }} · {{ ad.requestId.slice(0, 8) }}</small>
+            </div>
+            <a class="ai-download" :href="ad.adUrl!" :download="`sleeve-ai-ad-${ad.slot}.mp4`"><Download :size="16" /> MP4</a>
+          </div>
+        </article>
+      </div>
+    </section>
+    <div v-else class="panel ai-empty" role="status">
+      <Sparkles :size="20" />
+      <p>{{ tr(
+        'AI video ads are awaiting real fal generation. The editor below is a concept preview, and the numbers are simulated.',
+        'Reclamele video AI așteaptă generarea reală prin fal. Editorul de mai jos este o previzualizare de concept, iar cifrele sunt simulate.',
+        'Los anuncios de IA aún necesitan generación real con fal. El editor es una vista previa y las cifras son simuladas.',
+        'Les publicités IA attendent leur génération réelle sur fal. L’éditeur est un aperçu et les chiffres sont simulés.',
+      ) }}</p>
+    </div>
     <div class="panel stack sources">
       <div class="between">
         <h2><Clapperboard />{{ tr('Media', 'Materiale', 'Archivos', 'Médias') }}</h2>
@@ -244,7 +291,6 @@ onBeforeUnmount(() => {
           class="thumb"
           :aria-pressed="i === choice"
           :aria-label="m.name"
-          :disabled="pending"
           @click="chooseMedia(i)"
         >
           <video
@@ -268,7 +314,6 @@ onBeforeUnmount(() => {
             accept="image/jpeg,image/png,image/webp,video/mp4,video/webm"
             :aria-label="tr('Add media', 'Adaugă material', 'Añadir archivo', 'Ajouter un média')"
             class="sr-only"
-            :disabled="pending"
             @change="
               upload(($event.target as HTMLInputElement).files?.[0]);
               ($event.target as HTMLInputElement).value = '';
@@ -282,17 +327,11 @@ onBeforeUnmount(() => {
             >{{ draft.title }} · {{ draft.artist }}</span
           ></span
         >
-        <Button :disabled="pending" @click="generate"
-          ><LoaderCircle class="animate-spin" v-if="pending" /><Sparkles
-            v-else
-          />{{
-            phase === "generating"
-              ? tr('Generating…', 'Se generează…', 'Generando…', 'Génération…')
-              : phase === "processing"
-                ? tr('Processing…', 'Se procesează…', 'Procesando…', 'Traitement…')
-                : generated
-                  ? tr('Regenerate demo', 'Regenerează demo', 'Regenerar demo', 'Régénérer la démo')
-                  : tr('Generate demo', 'Generează demo', 'Generar demo', 'Générer la démo')
+        <Button @click="generate"
+          ><Sparkles />{{
+            generated
+              ? tr('Refresh composition', 'Actualizează compoziția', 'Actualizar composición', 'Actualiser la composition')
+              : tr('Preview composition', 'Previzualizează compoziția', 'Vista previa de composición', 'Aperçu de la composition')
           }}</Button
         >
       </div>
@@ -309,11 +348,7 @@ onBeforeUnmount(() => {
           :key="v.id"
           class="variant"
           :aria-pressed="i === selected"
-          :disabled="pending"
-          @click="
-            selected = i;
-            reset();
-          "
+          @click="selectVariant(i)"
         >
           <span class="between"
             ><b>{{ tr('Variant', 'Varianta', 'Variante', 'Variante') }} {{ v.label }}</b
@@ -348,17 +383,21 @@ onBeforeUnmount(() => {
     <div class="preview panel stack">
       <div class="between">
         <h3>{{ tr('Preview · 9:16', 'Preview · 9:16', 'Vista previa · 9:16', 'Aperçu · 9:16') }}</h3>
-        <Badge variant="secondary">{{ tr('Simulation', 'Simulare', 'Simulación', 'Simulation') }}</Badge>
+        <Badge variant="secondary">{{ current.ai ? tr('fal AI footage', 'Filmări AI fal', 'Vídeo IA fal', 'Vidéo IA fal') : tr('Local composition', 'Compoziție locală', 'Composición local', 'Composition locale') }}</Badge>
       </div>
+      <p v-if="current.ai" class="hint ai-provenance">{{ current.ai.model }} · {{ current.ai.requestId }}</p>
       <div class="reel" :class="{ generated }">
         <video
           v-if="current.video"
           ref="video"
           :key="current.src"
           :src="current.src"
-          loop
-          muted
+          :loop="!aiPlayback"
+          :muted="muted || !aiPlayback"
           playsinline
+          @timeupdate="aiPlayback && tick()"
+          @ended="aiPlayback && reset()"
+          @loadedmetadata="aiPlayback && (duration = Math.min(15, ($event.currentTarget as HTMLVideoElement).duration))"
           @error="unavailable"
         ></video>
         <img v-else :src="current.src" alt="" @error="unavailable" />
@@ -366,8 +405,8 @@ onBeforeUnmount(() => {
           ref="audio"
           :src="draft.audio"
           :muted="muted"
-          @timeupdate="tick"
-          @ended="reset"
+          @timeupdate="!aiPlayback && tick()"
+          @ended="!aiPlayback && reset()"
           @loadedmetadata="
             duration = Math.min(
               15,
@@ -411,25 +450,15 @@ onBeforeUnmount(() => {
             >{{ tr('View artist page', 'Vezi pagina artistei', 'Ver página del artista', 'Voir la page de l’artiste') }} <ArrowUpRight
           /></Button>
         </div>
-        <div v-if="pending" role="status" class="processing">
-          <LoaderCircle class="animate-spin" />{{
-            phase === "generating" ? tr(
-              'Generating…',
-              'Se generează…',
-              'Generando…',
-              'Génération…',
-            ) : tr('Processing…', 'Se procesează…', 'Procesando…', 'Traitement…')
-          }}
-        </div>
       </div>
       <Button
         variant="outline"
-        :disabled="pending || phase === 'error' || !hook.trim()"
+        :disabled="phase === 'error' || !hook.trim()"
         @click="
           pause();
           exporting = true;
         "
-        ><Download /> {{ tr('Export demo', 'Export demo', 'Exportar demo', 'Exporter la démo') }} · {{ variant.label }}</Button
+        ><Download /> {{ aiAd ? 'MP4' : tr('Export demo plan', 'Exportă planul demo', 'Exportar plan demo', 'Exporter le plan démo') }} · {{ variant.label }}</Button
       >
     </div>
     <div class="panel stack timeline">
@@ -461,7 +490,6 @@ onBeforeUnmount(() => {
         <Input
           v-model="hook"
           maxlength="70"
-          :disabled="pending"
           @focus="reset"
           @input="generated = false"
         />
@@ -481,7 +509,12 @@ onBeforeUnmount(() => {
             'Export de démo · Variante',
           ) }} {{ variant.label }}</DialogTitle
           ><DialogDescription
-            >{{ tr(
+            >{{ aiAd ? tr(
+              'The MP4 contains real fal-generated footage. The editable timeline and audience statistics are still demo concepts.',
+              'MP4-ul conține video generat real prin fal. Timeline-ul editabil și statisticile rămân concepte demonstrative.',
+              'El MP4 contiene vídeo real generado con fal. La línea de tiempo y las estadísticas siguen siendo simuladas.',
+              'Le MP4 contient une vraie vidéo générée par fal. La chronologie et les statistiques restent des concepts.',
+            ) : tr(
               'Save the plan locally as JSON. Video rendering and publishing to platforms are simulated.',
               'Poți salva planul local în format JSON. Randarea video și publicarea pe platforme sunt simulate.',
               'Puedes guardar el plan localmente en formato JSON. La renderización del vídeo y la publicación en plataformas son simuladas.',
@@ -490,6 +523,7 @@ onBeforeUnmount(() => {
           ></DialogHeader
         >
         <p>{{ hook }} · 9:16 · {{ time(duration) }}</p>
+        <a v-if="aiAd" class="ai-download" :href="aiAd.adUrl!" :download="`sleeve-ai-ad-${variant.label}.mp4`"><Download :size="16" />{{ tr('Download actual AI video (MP4)', 'Descarcă reclama AI reală (MP4)', 'Descargar el anuncio IA real (MP4)', 'Télécharger la vraie vidéo IA (MP4)') }}</a>
         <Button @click="download"><Download /> {{ tr('Download JSON plan', 'Descarcă planul JSON', 'Descargar plan JSON', 'Télécharger le plan JSON') }}</Button>
       </DialogContent>
     </Dialog>
@@ -510,6 +544,15 @@ onBeforeUnmount(() => {
 .jackpot {
   grid-template-columns: minmax(0, 1.55fr) minmax(325px, 1fr);
 }
+.ai-ads, .ai-empty { grid-column: 1 / -1; }
+.ai-empty { display: flex; gap: 12px; align-items: flex-start; color: var(--muted-foreground); }
+.ai-empty svg { flex: 0 0 auto; color: var(--chart-1); }
+.ai-gallery { display: flex; flex-wrap: wrap; gap: 20px; }
+.ai-card { flex: 1 1 220px; max-width: 325px; display: grid; gap: 10px; }
+.ai-card video { width: 100%; max-height: 390px; aspect-ratio: 9 / 16; object-fit: contain; background: #080f1c; border-radius: 12px; }
+.ai-card small { overflow-wrap: anywhere; }
+.ai-download { display: inline-flex; gap: 8px; align-items: center; justify-content: center; padding: 9px 13px; border-radius: 9px; background: var(--chart-1); color: white; font-weight: 700; text-decoration: none; }
+.ai-download:hover { filter: brightness(.92); }
 .thumb {
   display: grid;
   place-content: center;

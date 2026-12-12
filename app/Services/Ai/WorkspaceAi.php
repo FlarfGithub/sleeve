@@ -57,11 +57,11 @@ final class WorkspaceAi
         abort_unless(in_array($mode, ['mock', 'fal'], true), 503);
         $mock = $mode === 'mock';
         $enabled = fn (string $provider, string $key) => $mock ||
-            (in_array($provider, config('sleeve-ai.workspace'), true) && filled(config($key)));
+            (in_array($provider, config('sleeve-ai.workspace_providers', []), true) && filled(config($key)));
 
         return ['mode' => $mock ? 'mock' : 'live', 'actions' => [
             'brief' => $enabled('gemini', 'services.gemini.api_key'),
-            'cover-draft' => $enabled('fal', 'sleeve-ai.key'),
+            'cover-draft' => $enabled('fal', 'sleeve-ai.fal.key'),
             'transcribe' => $enabled('groq', 'services.groq.api_key'),
         ]];
     }

@@ -1,6 +1,15 @@
 import type fixture from "../../contracts/demo.json";
 export type State = Omit<typeof fixture, "demands"> & {
   demands: Record<string, number>;
+  aiVideos?: Array<{
+    slot: string;
+    url: string;
+    adUrl: string | null;
+    provider: "fal";
+    model: string;
+    requestId: string;
+    generatedAt: string;
+  }>;
 };
 export type Action =
   | { path: "publish" }

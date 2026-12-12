@@ -32,7 +32,7 @@ return [
 
         'local' => [
             'driver' => 'local',
-            'root' => storage_path('app/private'),
+            'root' => env('FILESYSTEM_LOCAL_ROOT', storage_path('app/private')),
             'serve' => in_array(env('APP_ENV'), ['local', 'testing'], true),
             'throw' => false,
             'report' => false,
