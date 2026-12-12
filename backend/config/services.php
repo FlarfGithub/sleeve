@@ -39,6 +39,7 @@ return [
     'hcaptcha' => [
         'site_key' => env('HCAPTCHA_SITE_KEY'),
         'secret' => env('HCAPTCHA_SECRET'),
+        'local_bypass' => env('HCAPTCHA_ALLOW_LOCAL_BYPASS', false),
     ],
 
     // OAuth Providers (for future implementation)
