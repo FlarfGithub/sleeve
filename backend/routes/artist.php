@@ -12,3 +12,5 @@ Route::middleware(['auth', 'verified', 'throttle:60,1,artist-workspace:'])->cont
     Route::post('/api/v1/artist/publish', 'publish')->middleware('throttle:10,10,artist-publish:');
     Route::delete('/api/v1/artist/publish', 'unpublish');
 });
+
+require __DIR__.'/jackpot-drafts.php';

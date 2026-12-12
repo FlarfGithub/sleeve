@@ -165,6 +165,14 @@ class AlbumController
         return $this->media->send($item->audio_path);
     }
 
+    public function waveform(Request $request, int $album, int $track): JsonResponse
+    {
+        $item = $this->owned($request)->findOrFail($album)->tracks()->findOrFail($track);
+        $peaks = $this->media->peaks($item->audio_path, $item->duration_ms);
+
+        return response()->json(['peaks' => $peaks], 200, ['Cache-Control' => 'private, no-store']);
+    }
+
     public function renameTrack(Request $request, int $album, int $track): array
     {
         return $this->change($request, $album, function (Album $record) use ($request, $track) {

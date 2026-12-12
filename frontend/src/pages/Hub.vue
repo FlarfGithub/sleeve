@@ -1,9 +1,10 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
+import { theme, type Identity } from '../lib/artist';
 import { tr } from '@/lib/i18n';
 import LanguagePicker from '@/components/LanguagePicker.vue';
 type Platform='spotify'|'apple_music'|'youtube_music';
-const props = defineProps<{ title: string; artist: string; artistUrl: string | null; releaseType: string; previewUrl: string; streamingLinks: Partial<Record<Platform,string>> }>();
+const props = defineProps<{ identity?: Identity | null; title: string; artist: string; artistUrl: string | null; releaseType: string; previewUrl: string; streamingLinks: Partial<Record<Platform,string>> }>();
 const platforms:{key:Platform;label:string;initial:string}[]=[{key:'spotify',label:'Spotify',initial:'S'},{key:'apple_music',label:'Apple Music',initial:'♪'},{key:'youtube_music',label:'YouTube Music',initial:'▶'}];
 const destinations=computed(()=>platforms.filter(p=>props.streamingLinks?.[p.key]).map(p=>({...p,url:props.streamingLinks[p.key]})));
 const video = ref<HTMLVideoElement | null>(null);
@@ -19,7 +20,7 @@ function releaseLabel(type: string) {
 </script>
 
 <template>
-  <main class="hub">
+  <main class="hub" :style="theme(props.identity)" :class="{ themed: props.identity }">
     <header>
       <a class="brand" href="/">sleeve<span>.</span></a>
       <span>{{ tr('THE RELEASE ROOM', 'SALA LANSĂRILOR', 'SALA DE LANZAMIENTOS', 'ESPACE DES SORTIES') }}</span>
@@ -64,6 +65,12 @@ function releaseLabel(type: string) {
 </template>
 
 <style scoped>
+.hub.themed { --navy:var(--paper); --light-blue:var(--highlight); --ice-blue:var(--ink) }
+.themed .copy h1 { font-family:var(--display);font-style:var(--slant);font-weight:var(--weight);letter-spacing:0 }
+.themed .halo { background:color-mix(in srgb,var(--signal) 12%,transparent);inset:0 -100%;animation:none }
+.themed .destinations a {background:#171717;border-color:var(--highlight)}
+.themed .play {background:var(--signal);color:var(--on-signal)}
+
 header, footer { flex-wrap:wrap; }
 @media (max-width:520px) {
   header > span { order:1; width:100%; }

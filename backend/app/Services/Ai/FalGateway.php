@@ -7,7 +7,6 @@ use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpKernel\Exception\HttpException;
-use Symfony\Component\Process\Process;
 
 final class FalGateway
 {
@@ -226,19 +225,7 @@ final class FalGateway
             if (fwrite($file, $bytes) !== strlen($bytes) || ! fflush($file)) {
                 throw new HttpException(503, 'Unable to stage media.');
             }
-            $probe = new Process(['ffprobe', '-v', 'error', '-protocol_whitelist', 'file,pipe',
-                '-show_entries', 'format=duration', '-of', 'default=noprint_wrappers=1:nokey=1',
-                stream_get_meta_data($file)['uri']]);
-            $probe->setTimeout(8);
-            try {
-                $probe->run();
-            } catch (\RuntimeException) {
-                throw ValidationException::withMessages([$field => 'Media probe failed; provide a valid short local proxy.']);
-            }
-            $duration = trim($probe->getOutput());
-            if (! $probe->isSuccessful() || ! is_numeric($duration) || (float) $duration <= 0 || (float) $duration > $maxSeconds) {
-                throw ValidationException::withMessages([$field => 'Media must be a valid clip of at most '.$maxSeconds.' seconds.']);
-            }
+            MediaDuration::check($field, stream_get_meta_data($file)['uri'], $maxSeconds);
         } finally {
             fclose($file);
         }

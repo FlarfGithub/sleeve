@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Services\ReleaseIdentity;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -74,15 +75,26 @@ final class HubController extends Controller
             }
             $data['streaming_links'] = $links;
         }
-        DB::transaction(function () use ($releaseId, $data) {
+        $candidate = $this->completedExports()->where('p.release_id', $releaseId)
+            ->where('j.id', $data['job_id'])->value('e.export_url');
+        abort_unless($candidate && $this->available($candidate), 422, 'Choose an available completed preview from this release.');
+        $cached = DB::table('release_hubs')->where('release_id', $releaseId)
+            ->where('render_job_id', $data['job_id'])->value('visual_identity');
+        $identity = $cached ?? app(ReleaseIdentity::class)->extract($candidate);
+        DB::transaction(function () use ($releaseId, $data, $identity, $candidate) {
             DB::table('releases')->where('id', $releaseId)->lockForUpdate()->first();
             $export = $this->completedExports()->where('p.release_id', $releaseId)->where('j.id', $data['job_id'])->first(['e.export_url']);
-            abort_unless($export && $this->available($export->export_url), 422, 'Choose an available completed preview from this release.');
+            abort_unless($export && $candidate === $export->export_url && $this->available($export->export_url), 422, 'Choose an available completed preview from this release.');
             $old = DB::table('release_hubs')->where('release_id', $releaseId)->first();
             $oldLinks = $this->streamingLinks($old?->streaming_links);
             $links = $data['streaming_links'] ?? $oldLinks;
-            if ($old && (int) $old->render_job_id === (int) $data['job_id'] && $links === $oldLinks) return;
-            $values = ['render_job_id' => $data['job_id'], 'public_token' => Str::random(32), 'published_at' => now(),
+            if ($old && (int) $old->render_job_id === (int) $data['job_id'] && $links === $oldLinks) {
+                if (!$old->visual_identity && $identity) {
+                    DB::table('release_hubs')->where('id', $old->id)->update(['visual_identity' => $identity]);
+                }
+                return;
+            }
+            $values = ['visual_identity' => $identity, 'render_job_id' => $data['job_id'], 'public_token' => Str::random(32), 'published_at' => now(),
                 'streaming_links' => json_encode((object) $links, JSON_THROW_ON_ERROR), 'updated_at' => now()];
             if ($old) DB::table('release_hubs')->where('id', $old->id)->update($values);
             else DB::table('release_hubs')->insert(['release_id' => $releaseId, 'created_at' => now(), ...$values]);
@@ -105,7 +117,7 @@ final class HubController extends Controller
     {
         $hub = DB::table('release_hubs as h')->join('releases as r', 'r.id', '=', 'h.release_id')
             ->join('artists as a', 'a.id', '=', 'r.artist_id')->where('h.public_token', $token)
-            ->where('r.published', true)->first(['r.id as release_id', 'r.title', 'r.release_type', 'a.name as artist', 'a.website_token', 'h.render_job_id', 'h.streaming_links']);
+            ->where('r.published', true)->first(['r.id as release_id', 'r.title', 'r.release_type', 'a.name as artist', 'a.website_token', 'h.visual_identity', 'h.render_job_id', 'h.streaming_links']);
         abort_unless($hub, 404);
         return $hub;
     }
@@ -114,6 +126,7 @@ final class HubController extends Controller
     {
         $hub = $this->publicHub($token);
         return Inertia::render('Hub', ['title' => $hub->title, 'artist' => $hub->artist,
+            'identity' => json_decode($hub->visual_identity ?? 'null', true),
             'artistUrl' => $hub->website_token ? route('artist.page', $hub->website_token, false) : null,
             'releaseType' => $hub->release_type, 'previewUrl' => '/hub/'.$token.'/preview',
             'streamingLinks' => (object) $this->streamingLinks($hub->streaming_links)])

@@ -106,6 +106,33 @@ class AlbumEngineTest extends TestCase
         $this->postJson("$url/tracks", ['upload_id'=>'bad'] + $this->audio('Third'))->assertUnprocessable();
     }
 
+    public function test_waveform_is_private_and_measures_the_track_in_time_order(): void
+    {
+        $base = '/api/workspace/albums';
+        $this->getJson("$base/1/tracks/1/waveform")->assertUnauthorized();
+        $this->actingAs(User::factory()->create());
+        $album = ['title' => 'Sea', 'artist' => 'Mira'];
+        $id = $this->postJson($base, $album)->assertCreated()->json('id');
+        $other = $this->postJson($base, $album)->assertCreated()->json('id');
+        $header = pack('a4Va4a4VvvVVvva4V', 'RIFF', 16036, 'WAVE', 'fmt ', 16, 1, 1, 8000, 16000, 2, 16, 'data', 16000);
+        $pcm = str_repeat("\0", 8000).str_repeat(pack('v4', 0, 16384, 0, -16384), 1000);
+        $track = $this->postJson("$base/$id/tracks", [
+            'title' => 'Half', 'audio' => UploadedFile::fake()->createWithContent('half.wav', $header.$pcm),
+        ])->assertCreated()->json('tracks.0.id');
+
+        $url = "$base/$id/tracks/$track/waveform";
+        $response = $this->getJson($url)->assertOk()->assertJsonMissingPath('audio_path');
+        $this->assertTrue($response->headers->hasCacheControlDirective('private'));
+        $this->assertTrue($response->headers->hasCacheControlDirective('no-store'));
+        $peaks = $response->json('peaks');
+        $this->assertCount(240, $peaks);
+        $this->assertSame(0, max(array_slice($peaks, 0, 110)));
+        $this->assertEqualsWithDelta(0.5, $peaks[180], 0.02);
+        $this->assertLessThanOrEqual(1, max($peaks));
+        $this->getJson("$base/$other/tracks/$track/waveform")->assertNotFound();
+        $this->actingAs(User::factory()->create())->getJson($url)->assertNotFound();
+    }
+
     private function audio(string $title): array
     {
         $wav = pack('a4Va4a4VvvVVvva4V', 'RIFF', 16036, 'WAVE', 'fmt ', 16, 1, 1, 8000, 16000, 2, 16, 'data', 16000);

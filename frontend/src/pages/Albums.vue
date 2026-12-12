@@ -33,6 +33,7 @@ import {
   type Track,
 } from "../lib/album";
 import Destinations from "./Destinations.vue";
+import AlbumTimeline from "../components/AlbumTimeline.vue";
 import LanguagePicker from "@/components/LanguagePicker.vue";
 import { tr } from "@/lib/i18n";
 import { albumIssue } from "@/lib/albumCopy";
@@ -374,9 +375,17 @@ async function play(track?: Track) {
               <button class="quiet" @click="retry=undefined;error=''">{{ tr('Cancel queue','Anulează coada','Cancelar cola','Annuler la file') }}</button>
             </div>
             <div v-if="active" class="player">
-              <b>{{ active.title }}</b
-              ><audio
+              <b>{{ active.title }}</b>
+              <AlbumTimeline
+                :key="`timeline-${active.id}`"
+                :player="player"
+                :endpoint="`${url}/tracks/${active.id}/waveform`"
+                :title="active.title"
+              />
+              <audio
                 controls
+                preload="metadata"
+                :aria-label="active.title"
                 :key="active.id"
                 ref="player"
                 :src="`${url}/tracks/${active.id}/audio`"

@@ -94,6 +94,55 @@ final class ArtistWebsiteTest extends TestCase
         $this->page($site)->assertJsonPath('props.releases', []);
     }
 
+    public function test_site_builder_follows_publications_and_rejects_invalid_options(): void
+    {
+        $this->actingAs(User::factory()->create());
+        [, $other] = $this->hub('Another artist');
+        $this->actingAs(User::factory()->create());
+        $this->putJson('/api/v1/artist', self::PROFILE)->assertOk();
+        [$first, $original] = $this->hub('Red');
+        $url = $this->postJson('/api/v1/artist/publish', self::CONSENT)->json('url');
+        $this->page($url)->assertJsonPath('props.design.featured', null)
+            ->assertJsonPath('props.releases.0.url', $original);
+        $this->travel(1)->minute();
+        [, $recent] = $this->hub('Blue');
+        $this->page($url)->assertJsonPath('props.releases.0.url', $recent);
+        $design = ['featured' => $original, 'palette' => 'auto', 'font' => 'serif', 'popup' => false,
+            'layout' => 'tour', 'shop' => 'https://nighttrain.bandcamp.com/merch'];
+        foreach (['featured' => $other, 'shop' => 'https://not-a-shop.example/merch', 'font' => 'missing', 'palette' => 'invalid'] as $key => $value) {
+            $this->putJson('/api/v1/artist', self::PROFILE + ['design' => [$key => $value] + $design])
+                ->assertJsonValidationErrors('design.'.$key);
+        }
+        $this->putJson('/api/v1/artist', self::PROFILE + ['design' => $design])->assertOk();
+        foreach ([$url, '/workspace/artist'] as $page) {
+            $this->page($page)->assertJsonPath('props.design.featured', $original)
+                ->assertJsonPath('props.design.shop', $design['shop'])->assertJsonPath('props.design.popup', false);
+        }
+        $this->deleteJson('/api/v1/releases/'.$first.'/hub')->assertOk();
+        $this->page($url)->assertJsonPath('props.design.featured', null)->assertDontSee(basename($original));
+    }
+
+    public function test_public_identity_uses_published_video_and_audio_not_private_uploads(): void
+    {
+        $this->actingAs(User::factory()->create());
+        [$release, $hub] = $this->hub('Crimson');
+        $job = DB::table('release_hubs')->where('release_id', $release)->value('render_job_id');
+        $this->deleteJson("/api/v1/releases/$release/hub")->assertOk();
+        $disk = \Illuminate\Support\Facades\Storage::fake('local');
+        $disk->makeDirectory('exports');
+        $key = 'exports/test.mp4';
+        \Illuminate\Support\Facades\Process::run(['ffmpeg','-v','error','-f','lavfi','-i',
+            'color=black:s=96x160:r=5:d=15,drawbox=x=24:y=40:w=48:h=80:color=red:t=fill',
+            '-f','lavfi','-i','sine=frequency=220:duration=15','-threads','1',$disk->path($key)])->throw();
+        DB::table('media_exports')->insert(['timeline_id'=>DB::table('render_jobs')->where('id',$job)->value('timeline_id'), 'file_size_bytes'=>123, 'render_job_id'=>$job, 'export_url'=>$key, 'variant_id'=>'A', 'duration_ms'=>15000]);
+        $hub = $this->postJson("/api/v1/releases/$release/hub", self::CONSENT + ['job_id'=>$job])->assertOk()->json('hub.url');
+        $site = $this->postJson('/api/v1/artist/publish', self::CONSENT)->json('url');
+        $identity = $this->page($site)->assertDontSee('exports/test.mp4')->json('props.releases.0.identity');
+        $this->assertMatchesRegularExpression('/^#f[0-9a-f]0[0-9a-f]0[0-9a-f]$/', $identity['accent'] ?? '');
+        $this->assertGreaterThan(0, $identity['energy']);
+        $this->assertSame($identity, $this->page($hub)->json('props.identity'));
+    }
+
     private function event(string $title): array
     {
         $id = $this->postJson('/api/v1/events', ['title' => $title, 'city' => 'Cluj', 'venue' => 'Hall',

@@ -35,6 +35,39 @@ class AlbumMedia
         return $ms;
     }
 
+    /** @return list<float> */
+    public function peaks(string $path, int $durationMs): array
+    {
+        $disk = Storage::disk('local');
+        abort_unless($disk->exists($path), 404);
+
+        // Keep PCM inside FFmpeg. At 24 kHz each window spans roughly 1/240 of the track.
+        $windows = 240;
+        $samples = (int) ceil(24 * $durationMs / $windows);
+        $process = new Process([
+            'ffmpeg', '-nostdin', '-v', 'quiet', '-threads', '1', '-filter_threads', '1',
+            '-protocol_whitelist', 'file', '-format_whitelist', 'mp3,wav,flac', '-i', $disk->path($path),
+            '-map', '0:a:0', '-af', "aresample=24000,asetnsamples=n=$samples:p=0,"
+                .'astats=metadata=1:reset=1:measure_perchannel=none:measure_overall=Peak_level,'
+                .'ametadata=mode=print:key=lavfi.astats.Overall.Peak_level:file=-',
+            '-frames:a', (string) $windows, '-f', 'null', '-',
+        ]);
+        $process->setTimeout(10);
+        try {
+            $process->run();
+        } catch (ProcessTimedOutException) {
+            return [];
+        }
+        if (! $process->isSuccessful()) {
+            return [];
+        }
+
+        preg_match_all('/lavfi\.astats\.Overall\.Peak_level=(\S+)/', $process->getOutput(), $matches);
+
+        return array_map(static fn (string $db): float => is_numeric($db)
+            ? round(min(1, 10 ** ((float) $db / 20)), 4) : 0.0, array_slice($matches[1], 0, $windows));
+    }
+
     public function send(?string $path): BinaryFileResponse
     {
         $disk = Storage::disk('local');

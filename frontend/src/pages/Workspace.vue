@@ -3,6 +3,7 @@ import LanguagePicker from '@/components/LanguagePicker.vue';
 import { tr } from '@/lib/i18n';
 import { computed, nextTick, onMounted, onBeforeUnmount, ref } from 'vue';
 import { request, navigate } from '../lib/session';
+import WorkspaceAi from '@/components/WorkspaceAi.vue';
 import HubPanel from './HubPanel.vue';
 import ReleaseOverview from './ReleaseOverview.vue';
 import JackpotEditor from './JackpotEditor.vue';
@@ -567,6 +568,7 @@ onBeforeUnmount(() => {
               </div>
             </div>
           </section>
+          <WorkspaceAi :key="'ai-' + release.id" :release-id="release.id" />
           <section id="release-jackpot" class="card jackpot">
             <div class="eyebrow">03 / JACKPOT</div>
             <h2>{{ tr('Make it move.', 'Dă-i viață.', 'Dale movimiento.', 'Animez votre pochette.') }}</h2>

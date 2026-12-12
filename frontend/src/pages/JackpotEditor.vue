@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { tr } from '@/lib/i18n';
-import { computed, onBeforeUnmount, ref, watch } from 'vue';
+import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue';
 import {
   Check,
   Clapperboard,
@@ -9,6 +9,8 @@ import {
   Pause,
   Play,
   Redo2,
+  RotateCcw,
+  Save,
   SkipBack,
   Undo2,
   Volume2,
@@ -21,6 +23,7 @@ import {
   layouts,
   palettes,
   type Design,
+  type JackpotDraft,
   type Variant,
 } from '../lib/jackpotEditor';
 import { request } from '../lib/session';
@@ -31,7 +34,11 @@ const props = defineProps<{
   releaseId: number;
   disabled: boolean;
 }>();
-const emit = defineEmits<{ generate: [payload: { cue: number; design: Design }] }>();
+const emit = defineEmits<{
+  generate: [payload: { cue: number; design: Design }];
+  'update:masterId': [id: number];
+  'update:coverId': [id: number];
+}>();
 const editor = createEditor();
 const variants = ['A', 'B'] as const;
 const variant = ref<Variant>('A');
@@ -84,6 +91,58 @@ const scenes = computed(() => [
   { name: tr('Shared motion', 'Mișcare comună', 'Movimiento común', 'Mouvement commun'), start: 3, end: 12 },
   { name: tr('Outro', 'Final', 'Final', 'Fin'), start: 12, end: 15 },
 ]);
+
+const draftBusy = ref(false);
+const draftStatus = ref<'saved' | 'restored' | 'empty' | 'saveError' | 'restoreError' | null>(null);
+const draftMessages = computed(() => ({
+  saved: tr('Draft saved.', 'Schiță salvată.', 'Borrador guardado.', 'Brouillon enregistré.'),
+  restored: tr('Draft restored.', 'Schiță restaurată.', 'Borrador restaurado.', 'Brouillon restauré.'),
+  empty: tr('No saved draft.', 'Nu există o schiță salvată.', 'No hay borrador guardado.', 'Aucun brouillon enregistré.'),
+  saveError: tr('Could not save the draft.', 'Nu am putut salva schița.', 'No se pudo guardar el borrador.', 'Enregistrement du brouillon impossible.'),
+  restoreError: tr('Could not restore the draft. Check the files.', 'Nu am putut restaura schița. Verifică fișierele.', 'No se pudo restaurar el borrador. Revisa los archivos.', 'Restauration du brouillon impossible. Vérifiez les fichiers.'),
+}));
+watch([() => editor.value, variant], () => { draftStatus.value = null; }, { flush: 'sync' });
+
+let draftRequest = 0;
+async function handleDraft(action: 'save' | 'restore') {
+  if (props.disabled || draftBusy.value) return;
+  const { releaseId, masterId, coverId } = props;
+  const saving = action === 'save';
+  if (saving && (!ready.value || !masterId || !coverId)) return;
+  const url = `/api/v1/releases/${releaseId}/jackpot/draft`;
+  const token = ++draftRequest;
+  pause();
+  draftBusy.value = true;
+  draftStatus.value = null;
+  try {
+    if (saving && masterId && coverId) {
+      await request(url, 'PUT', editor.draft(variant.value, masterId, coverId));
+      if (token === draftRequest) draftStatus.value = 'saved';
+      return;
+    }
+    const { draft } = await request<{ draft: JackpotDraft | null }>(url);
+    if (token !== draftRequest || props.disabled) return;
+    if (!draft) {
+      draftStatus.value = 'empty';
+      return;
+    }
+    const { master, cover } = draft.asset_selections;
+    emit('update:masterId', master.id);
+    emit('update:coverId', cover.id);
+    // Apply the edit after the parent's selection and the asset reset watcher have settled.
+    await nextTick();
+    if (props.releaseId !== releaseId || props.masterId !== master.id || props.coverId !== cover.id) {
+      draftStatus.value = 'restoreError';
+      return;
+    }
+    switchHook(editor.restore(draft).variant);
+    draftStatus.value = 'restored';
+  } catch {
+    if (token === draftRequest) draftStatus.value = saving ? 'saveError' : 'restoreError';
+  } finally {
+    if (token === draftRequest) draftBusy.value = false;
+  }
+}
 
 function clock(t: number) {
   return `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
@@ -156,7 +215,7 @@ function switchHook(next: Variant) {
   seek(0);
 }
 function shortcut(event: KeyboardEvent) {
-  if (props.disabled || (event.target as HTMLElement).matches('input[type="number"]')) return;
+  if (draftBusy.value || props.disabled || (event.target as HTMLElement).matches('input[type="number"]')) return;
   if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'z') {
     event.preventDefault();
     if (event.shiftKey) editor.redo();
@@ -187,6 +246,9 @@ watch(
   () => {
     pause();
     seek(0);
+    draftRequest++;
+    draftBusy.value = false;
+    draftStatus.value = null;
     editor.reset();
     variant.value = 'A';
     coverFailed.value = false;
@@ -215,13 +277,16 @@ watch(
   },
   { immediate: true },
 );
-onBeforeUnmount(pause);
+onBeforeUnmount(() => {
+  draftRequest++;
+  pause();
+});
 </script>
 
 <template>
   <fieldset
     class="jackpot-editor"
-    :disabled="disabled"
+    :disabled="disabled || draftBusy"
     :aria-label="
       tr(
         'Moving sleeve editor',
@@ -505,6 +570,15 @@ onBeforeUnmount(pause);
             : ''
         }}</small
       >
+      <div class="draft-actions" :aria-busy="draftBusy">
+        <button type="button" :disabled="!ready" @click="handleDraft('save')">
+          <Save /> {{ tr('Save draft', 'Salvează schița', 'Guardar borrador', 'Enregistrer le brouillon') }}
+        </button>
+        <button type="button" @click="handleDraft('restore')">
+          <RotateCcw /> {{ tr('Restore draft', 'Restaurează schița', 'Restaurar borrador', 'Restaurer le brouillon') }}
+        </button>
+      </div>
+      <small v-if="draftStatus" role="status">{{ draftMessages[draftStatus] }}</small>
       <button type="button" class="generate" :disabled="!ready" @click="generate">
         <Clapperboard /> {{ tr('Generate A & B', 'Generează A și B', 'Generar A y B', 'Générer A et B') }}
       </button>
@@ -648,6 +722,15 @@ small {
 .label small,
 .layouts {
   text-transform: capitalize;
+}
+.draft-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.draft-actions button {
+  flex: 1 1 165px;
+  border: 1px solid var(--input);
 }
 .choices {
   display: flex;

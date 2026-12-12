@@ -5,15 +5,25 @@ import LanguagePicker from '@/components/LanguagePicker.vue';
 import { Head } from '@inertiajs/vue3';
 import { ArrowLeft, ArrowUpRight, Eye, Globe, Save, X } from '@lucide/vue';
 import Artist from './Artist.vue';
-import type { ArtistSite } from '../lib/artist';
+import { defaults, colors, mainRelease, storeLink, theme, type ArtistSite } from '../lib/artist';
 import { request } from '../lib/session';
 
 const props = defineProps<ArtistSite & { url: string | null }>();
 const saved = ref(props.profile);
+const savedDesign = ref({ ...defaults, ...props.design });
+const design = ref({ ...savedDesign.value });
+const selected = computed(() => props.releases[mainRelease(props.releases, design.value.featured)]);
+const shopError = computed(() => !!design.value.shop && !storeLink(design.value.shop));
+const automatic = computed(() => tr('Automatic', 'Automat', 'Automático', 'Automatique'));
+const swatches = computed(() => ({
+  auto: automatic.value, scarlet: tr('Scarlet','Stacojiu','Escarlata','Écarlate'),
+  coast: tr('Coast','Litoral','Costa','Côte'), mint: tr('Mint','Mentă','Menta','Menthe'),
+  ink: tr('Ink','Cerneală','Tinta','Encre'),
+}));
 const name = ref(saved.value.name);
 const bio = ref(saved.value.bio ?? '');
 const profile = computed(() => ({ name: name.value.trim(), bio: bio.value.trim() || null }));
-const dirty = computed(() => profile.value.name !== saved.value.name || profile.value.bio !== saved.value.bio);
+const dirty = computed(() => JSON.stringify(design.value) !== JSON.stringify(savedDesign.value) || profile.value.name !== saved.value.name || profile.value.bio !== saved.value.bio);
 const url = ref(props.url);
 const publicUrl = computed(() => url.value ? new URL(url.value, location.origin).href : '');
 const consent = ref(false);
@@ -60,7 +70,8 @@ async function change(action: 'save' | 'publish' | 'unpublish') {
   failure.value = actionDone.value = '';
   try {
     if (action === 'save') {
-      const result = await request<Pick<ArtistSite, 'profile'> & { url: string | null }>('/api/v1/artist', 'PUT', profile.value);
+      const result = await request<Pick<ArtistSite, 'profile'> & { url: string | null }>('/api/v1/artist', 'PUT', { ...profile.value, design: design.value });
+      savedDesign.value = { ...design.value };
       saved.value = result.profile;
       name.value = result.profile.name;
       bio.value = result.profile.bio ?? '';
@@ -101,7 +112,36 @@ async function change(action: 'save' | 'publish' | 'unpublish') {
         <label for="artist-bio">{{ tr('Bio', 'Biografie', 'Biografía', 'Biographie') }}</label>
         <textarea id="artist-bio" v-model="bio" :disabled="busy" maxlength="1200" rows="6" />
         <p class="counter">{{ bio.length }} / 1200</p>
-        <button :disabled="busy || !dirty || !profile.name"><Save :size="18" /> {{ url
+        <fieldset :disabled="busy">
+          <legend>{{ tr('Art direction','Direcție vizuală','Dirección visual','Direction artistique') }}</legend>
+          <div class="sample" :style="theme(selected?.identity,design)">
+            <b>{{ profile.name || 'Sleeve' }}</b><span>{{ selected?.title }}</span>
+          </div>
+          <label>{{ tr('Main release','Lansarea principală','Lanzamiento principal','Sortie principale') }}
+            <select v-model="design.featured">
+              <option :value="null">{{ tr('Latest published Hub','Ultimul Hub publicat','Último Hub publicado','Dernier Hub publié') }}</option>
+              <option v-for="r in releases" :key="r.url" :value="r.url">{{ r.title }}</option>
+            </select>
+          </label>
+          <div class="choices">
+            <label v-for="(label,key) in swatches" :key="key">
+              <input type="radio" name="palette" v-model="design.palette" :value="key" />
+              <i :style="{background:key==='auto' ? theme(selected?.identity)['--signal'] : colors[key]}" />{{ label }}
+            </label>
+          </div>
+          <label>{{ tr('Typography','Tipografie','Tipografía','Typographie') }}
+            <select v-model="design.font"><option value="auto">{{ automatic }}</option><option value="display">Manrope</option><option value="serif">Georgia</option><option value="mono">Mono</option></select>
+          </label>
+          <label>{{ tr('First section','Prima secțiune','Primera sección','Première rubrique') }}
+            <select v-model="design.layout"><option value="music">{{ tr('Music','Muzică','Música','Musique') }}</option><option value="tour">{{ tr('Shows','Concerte','Conciertos','Concerts') }}</option><option value="bio">{{ tr('Bio','Biografie','Biografía','Biographie') }}</option></select>
+          </label>
+          <label class="consent"><input type="checkbox" v-model="design.popup" />{{ tr('Release pop-up · once per session','Anunț lansare · o dată pe sesiune','Anuncio de lanzamiento · una vez por sesión','Annonce de sortie · une fois par session') }}</label>
+          <label>{{ tr('Merch link','Link magazin','Enlace de tienda','Lien boutique') }}
+            <input type="url" v-model.trim="design.shop" placeholder="https://artist.bandcamp.com/merch" maxlength="300" :aria-invalid="shopError" />
+          </label>
+          <p :class="{danger:shopError}">{{ tr('Direct store links only','Doar linkuri directe','Solo enlaces directos','Liens directs uniquement') }}: Bandcamp /merch · myshopify.com/products/… · bigcartel.com/product/…</p>
+        </fieldset>
+        <button :disabled="busy || !dirty || !profile.name || shopError"><Save :size="18" /> {{ url
           ? tr('Save live changes', 'Salvează modificările pe site', 'Guardar cambios en el sitio público', 'Enregistrer les modifications en ligne')
           : tr('Save profile', 'Salvează profilul', 'Guardar perfil', 'Enregistrer le profil') }}</button>
       </form>
@@ -134,12 +174,20 @@ async function change(action: 'save' | 'publish' | 'unpublish') {
           : tr('Website preview', 'Previzualizarea site-ului', 'Vista previa del sitio web', 'Aperçu du site') }}</b>
         <button autofocus class="secondary" @click="preview?.close()"><X :size="18" /> {{ tr('Close', 'Închide', 'Cerrar', 'Fermer') }}</button>
       </div>
-      <Artist v-if="showing" :profile="profile" :releases="releases" :events="events" />
+      <Artist v-if="showing" :design="design" preview :profile="profile" :releases="releases" :events="events" />
     </dialog>
   </main>
 </template>
 
 <style scoped>
+fieldset{min-width:0;margin-top:28px}legend{font-size:1.35rem;font-weight:800;margin-bottom:12px}
+select{display:block;width:100%;font-weight:600;border:1px solid #9ab0cc;border-radius:6px;background:white;padding:10px;margin-top:6px}
+.sample{display:grid;gap:18px;padding:22px;background:var(--paper);color:var(--ink);border-left:10px solid var(--signal);overflow-wrap:anywhere}
+.sample b{font:var(--slant) var(--weight) 2rem/1.1 var(--display)}.sample span{color:var(--highlight)}
+.choices{display:flex;gap:12px;flex-wrap:wrap}.choices label{position:relative;display:grid;justify-items:center;gap:6px;cursor:pointer;font-size:13px}
+.choices i{height:34px;width:34px;border-radius:50%;border:1px solid #0002}.choices input{position:absolute;opacity:0;inset:0;cursor:pointer}
+.choices input:checked+i{outline:2px solid var(--navy);outline-offset:3px}.choices input:focus-visible+i{outline:3px dashed var(--deep-blue);outline-offset:3px}
+
 .editor { width:min(1050px, 90%); margin:auto; padding:26px 0 80px; }
 header, .bar, .counts a, button, a, .consent { display:flex; align-items:center; gap:10px; }
 header, .bar { flex-wrap:wrap; }

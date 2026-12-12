@@ -42,3 +42,29 @@ test("the complete 15 seconds must fit inside the master", () => {
   assert.equal(cueLimit(19.257), 4.25);
   assert.equal(cueLimit(Infinity), 0);
 });
+
+test("a saved opening, assets and audio segment restore as an editable baseline for both renders", () => {
+  const first = createEditor();
+  const design = { layout: "fit", palette: "rose", zoom: 119 } as const;
+  first.update({ ...design, cue: 1.13 });
+  const draft = first.draft("B", 24, 42);
+  assert.deepEqual(draft, {
+    variant: "B", design, asset_selections: { master: { id: 24 }, cover: { id: 42 } },
+    music_cues: { chorus_start_ms: 1130 },
+  });
+  const reopened = createEditor();
+  reopened.update({ cue: 9 });
+  reopened.commit();
+  reopened.update({ zoom: 140 });
+  reopened.commit();
+  reopened.undo();
+  assert.deepEqual(reopened.restore(draft), { variant: "B", masterId: 24, coverId: 42 });
+  assert.equal(reopened.canUndo, false);
+  assert.equal(reopened.canRedo, false);
+  assert.deepEqual(reopened.payload(), { cue: 1.13, design });
+  reopened.update({ palette: "mint" });
+  reopened.commit();
+  assert.equal(reopened.payload().design.palette, "mint");
+  reopened.undo();
+  assert.deepEqual(reopened.payload(), { cue: 1.13, design });
+});

@@ -102,6 +102,7 @@ Route::middleware(['auth', 'verified'])->group(function () use ($authPage) {
         Route::get('/releases', [WorkspaceController::class, 'index']);
         Route::post('/releases', [WorkspaceController::class, 'create'])->middleware('throttle:10,10,release-create:');
         Route::middleware(OwnsWorkspaceResource::class)->group(function () {
+            require __DIR__.'/workspace-ai.php';
             Route::post('/releases/{releaseId}/album-track', \App\Http\Controllers\AlbumTrackImportController::class)
                 ->whereNumber('releaseId')->middleware('throttle:10,1,album-import:');
             Route::post('/releases/{releaseId}/distribution', [WorkspaceController::class, 'distribute'])->whereNumber('releaseId')->middleware('throttle:10,10,demo-distribution:');

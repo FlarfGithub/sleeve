@@ -14,8 +14,8 @@ class GroqProvider
 
     public function __construct()
     {
-        $this->apiKey = config('services.groq.api_key', env('GROQ_API_KEY', ''));
-        $this->model = config('services.groq.stt_model', env('GROQ_STT_MODEL', 'whisper-large-v3-turbo'));
+        $this->apiKey = (string) config('services.groq.api_key');
+        $this->model = config('services.groq.stt_model', config('sleeve-ai.groq_model'));
     }
 
     /**
@@ -27,25 +27,29 @@ class GroqProvider
             throw new RuntimeException('Groq API key not configured');
         }
 
-        // Prepare audio file
-        $audioContent = file_get_contents($audioPath);
-        $filename = basename($audioPath);
-
-        $response = Http::timeout(120)
-            ->withHeaders([
-                'Authorization' => 'Bearer ' . $this->apiKey,
-            ])
-            ->attach('file', $audioContent, $filename)
-            ->post("{$this->baseUrl}/audio/transcriptions", [
-                'model' => $this->model,
-                'response_format' => 'verbose_json',
-                'timestamp_granularities' => ['word', 'segment'],
-                'language' => $language,
-            ]);
+        $mime = (new \finfo(FILEINFO_MIME_TYPE))->file($audioPath);
+        $filename = match ($mime) {
+            'audio/mpeg' => 'clip.mp3',
+            'audio/wav', 'audio/x-wav' => 'clip.wav',
+            default => basename($audioPath),
+        };
+        $fields = [
+            'model' => $this->model,
+            'response_format' => 'verbose_json',
+            ['name' => 'timestamp_granularities[]', 'contents' => 'word'],
+            ['name' => 'timestamp_granularities[]', 'contents' => 'segment'],
+        ];
+        if ($language !== null) {
+            $fields['language'] = $language;
+        }
+        $response = Http::connectTimeout(10)->timeout(120)->withoutRedirecting()
+            ->withToken($this->apiKey)
+            ->attach('file', file_get_contents($audioPath), $filename)
+            ->post("{$this->baseUrl}/audio/transcriptions", $fields);
 
         if (!$response->successful()) {
             throw new RuntimeException(
-                "Groq API error: {$response->status()} - {$response->body()}"
+                "Groq API error: {$response->status()}"
             );
         }
 

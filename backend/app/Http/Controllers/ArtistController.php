@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Services\ArtistDesign;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -12,7 +13,7 @@ final class ArtistController extends Controller
     public function page(Request $request, string $token)
     {
         $artist = DB::table('artists')->whereNotNull('user_id')->where('website_token', $token)
-            ->firstOrFail(['id', 'name', 'bio']);
+            ->firstOrFail(['id', 'name', 'website_design', 'bio']);
 
         return Inertia::render('Artist', $this->content($artist))
             ->toResponse($request)->header('Cache-Control', 'private, no-store');
@@ -21,7 +22,7 @@ final class ArtistController extends Controller
     public function settings(Request $request)
     {
         $artist = DB::table('artists')->where('user_id', $request->user()->id)
-            ->first(['id', 'name', 'bio', 'website_token']);
+            ->first(['id', 'name', 'website_design', 'bio', 'website_token']);
 
         return Inertia::render('ArtistSettings', [
             ...$this->content($artist),
@@ -32,15 +33,16 @@ final class ArtistController extends Controller
     private function content(?object $artist): array
     {
         if (! $artist) {
-            return ['profile' => ['name' => '', 'bio' => null], 'releases' => [], 'events' => []];
+            return ['design' => ArtistDesign::read(null, []), 'profile' => ['name' => '', 'bio' => null], 'releases' => [], 'events' => []];
         }
 
         // Only link through the current public pages, never through workspace assets or exports.
         $releases = DB::table('releases as r')->join('release_hubs as h', 'r.id', '=', 'h.release_id')
             ->where('r.artist_id', $artist->id)->where('r.published', true)
             ->orderByDesc('h.published_at')->orderByDesc('r.id')
-            ->get(['r.title', 'r.release_type', 'h.public_token'])
-            ->map(fn ($row) => ['title' => $row->title, 'type' => $row->release_type, 'url' => '/hub/'.$row->public_token]);
+            ->get(['r.title', 'r.release_type', 'h.visual_identity', 'h.public_token'])
+            ->map(fn ($row) => ['title' => $row->title, 'type' => $row->release_type,
+                'identity' => json_decode($row->visual_identity ?? 'null', true), 'url' => '/hub/'.$row->public_token]);
 
         // Match TicketController::page, including the free tier requirement.
         $events = DB::table('events')->where('artist_id', $artist->id)
@@ -54,7 +56,8 @@ final class ArtistController extends Controller
                 'venue' => $row->venue_name, 'url' => '/events/'.$row->public_token,
             ]);
 
-        return ['profile' => ['name' => $artist->name, 'bio' => $artist->bio], 'releases' => $releases, 'events' => $events];
+        return ['design' => ArtistDesign::read($artist->website_design, $releases->pluck('url')->all()),
+            'profile' => ['name' => $artist->name, 'bio' => $artist->bio], 'releases' => $releases, 'events' => $events];
     }
 
     public function update(Request $request): array
@@ -62,11 +65,14 @@ final class ArtistController extends Controller
         $profile = $request->validate(['name' => 'required|string|max:120', 'bio' => 'present|nullable|string|max:1200']);
         $userId = $request->user()->id;
 
-        return DB::transaction(function () use ($profile, $userId) {
+        return DB::transaction(function () use ($profile, $userId, $request) {
             // Serialize first-time creation with release and ticket creation.
             DB::table('users')->where('id', $userId)->lockForUpdate()->firstOrFail();
             $artist = DB::table('artists')->where('user_id', $userId)->lockForUpdate()->first();
             $values = [...$profile, 'updated_at' => now()];
+            if ($request->has('design')) {
+                $values['website_design'] = ArtistDesign::validate($request, $artist?->id);
+            }
             if ($artist) {
                 DB::table('artists')->where('id', $artist->id)->update($values);
             } else {

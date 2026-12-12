@@ -13,24 +13,23 @@ class GeminiProvider
 
     public function __construct()
     {
-        $this->apiKey = config('services.gemini.api_key', env('GEMINI_API_KEY', ''));
-        $this->model = config('services.gemini.model', env('GEMINI_MODEL', 'gemini-3.5-flash-lite'));
+        $this->apiKey = (string) config('services.gemini.api_key');
+        $this->model = config('services.gemini.model', config('sleeve-ai.gemini_model'));
     }
 
     /**
      * Generate content with structured output
      */
-    public function generateContent(array $contents, ?array $schema = null): array
+    public function generateContent(array $contents, ?array $schema = null, ?int $maxTokens = null): array
     {
         if (empty($this->apiKey)) {
             throw new RuntimeException('Gemini API key not configured');
         }
 
         $url = sprintf(
-            '%s/models/%s:generateContent?key=%s',
+            '%s/models/%s:generateContent',
             $this->baseUrl,
-            $this->model,
-            $this->apiKey
+            rawurlencode($this->model)
         );
 
         $payload = [
@@ -45,15 +44,16 @@ class GeminiProvider
             ];
         }
 
-        $response = Http::timeout(60)
-            ->withHeaders([
-                'Content-Type' => 'application/json',
-            ])
+        if ($maxTokens !== null) {
+            $payload['generationConfig']['maxOutputTokens'] = $maxTokens;
+        }
+        $response = Http::connectTimeout(10)->timeout(60)->withoutRedirecting()
+            ->withHeaders(['x-goog-api-key' => $this->apiKey])
             ->post($url, $payload);
 
         if (!$response->successful()) {
             throw new RuntimeException(
-                "Gemini API error: {$response->status()} - {$response->body()}"
+                "Gemini API error: {$response->status()}"
             );
         }
 

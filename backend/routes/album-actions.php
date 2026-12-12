@@ -20,4 +20,5 @@ Route::controller(AlbumController::class)
         Route::patch('/{album}/tracks/{track}', 'renameTrack');
         Route::delete('/{album}/tracks/{track}', 'removeTrack');
         Route::get('/{album}/tracks/{track}/audio', 'audio');
+        Route::get('/{album}/tracks/{track}/waveform', 'waveform')->middleware('throttle:30,1,album-waveform:');
     });
