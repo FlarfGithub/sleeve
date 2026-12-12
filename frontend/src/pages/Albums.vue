@@ -311,7 +311,7 @@ async function play(track?: Track) {
           <button type="button" :disabled="locked" :aria-pressed="coverMode === 'upload'" @click="coverMode = 'upload'">{{ tr('Upload finished cover', 'Încarcă o copertă finală', 'Sube una portada terminada', 'Importer la pochette finale') }}</button>
           <button type="button" :disabled="locked" :aria-pressed="coverMode === 'studio'" @click="coverMode = 'studio'">{{ tr('Make it with Sleeve', 'Creează cu Sleeve', 'Crea con Sleeve', 'Créer avec Sleeve') }}</button>
         </div>
-        <AlbumCoverStudio v-if="album && coverMode === 'studio'" :key="album.id" :endpoint="url" :saved="album.cover_design" :title="album.title" :artist="album.artist" :disabled="locked" @save="saveCover" />
+        <AlbumCoverStudio v-if="album && coverMode === 'studio'" :key="`${album.id}:${revision}`" :endpoint="url" :saved="album.cover_design" :title="album.title" :artist="album.artist" :disabled="locked" @save="saveCover" />
         <template v-if="coverMode === 'upload'">
         <div class="art" :class="{ playing }">
           <img

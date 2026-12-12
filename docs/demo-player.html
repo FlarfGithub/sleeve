@@ -2,7 +2,7 @@
 <html lang="ro">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Sleeve • Unde scurte • Frații Stan</title>
+<title>Sleeve • Release → Jackpot → Fani • Demo HACKSTAGE</title>
 <style>
 @font-face{font-family:Manrope;src:url("../frontend/node_modules/@fontsource-variable/manrope/files/manrope-latin-ext-wght-normal.woff2");unicode-range:U+0100-024F}
 @font-face{font-family:Manrope;src:url("../frontend/node_modules/@fontsource-variable/manrope/files/manrope-latin-wght-normal.woff2");unicode-range:U+0000-00FF,U+2000-206F}
@@ -202,12 +202,86 @@ dialog p{max-width:55ch;margin:.8em 0;font-size:inherit}
 dialog button{background:#254675;border-radius:.4em}
 @keyframes help{from{opacity:0;transform:translateY(18px) scale(.98)}}
 #error{position:absolute;left:5vw;bottom:11%;max-width:70%;z-index:5;padding:.8em 1em;border-radius:.4em;background:#091029;color:#ffd4a6;font-size:max(14px,1.25vw)}
+
+/* A release is the central unit: all six interactive scenes share the same stage. */
+:is([data-mode="v"],[data-mode="s"],[data-mode="a"],[data-mode="u"],[data-mode="j"],[data-mode="x"]) #copy,
+:is([data-mode="v"],[data-mode="s"],[data-mode="a"],[data-mode="u"],[data-mode="j"],[data-mode="x"]) #visual{opacity:0;pointer-events:none}
+#modules{position:absolute;inset:0;z-index:3;display:grid;align-items:center;opacity:0;pointer-events:none;transition:opacity .35s}
+:is([data-mode="v"],[data-mode="s"],[data-mode="a"],[data-mode="u"],[data-mode="j"],[data-mode="x"]) #modules{opacity:1;pointer-events:auto}
+.module-slide{display:grid;grid-template-columns:minmax(0,.88fr) minmax(0,1.12fr);gap:4vw;align-items:center;width:100%;max-height:100%}
+.module-intro h2{font-size:clamp(34px,4.2vw,70px);margin:.23em 0;max-width:12ch;text-wrap:balance}
+.module-intro p{max-width:38ch;font-size:clamp(15px,1.42vw,21px);line-height:1.55}
+.module-intro .tag{color:#8ed2ff}
+.module-note{font-size:clamp(11px,1.03vw,15px)!important;margin-top:1.5em!important;color:#a1bbd9!important}
+.module-card{min-width:0;max-height:70svh;overflow:auto;scrollbar-color:#4b6a95 transparent;padding:clamp(16px,2vw,30px);border:1px solid #6699d052;border-radius:22px;background:linear-gradient(140deg,#142c53eb,#091c3de8);box-shadow:0 24px 80px #02081777, inset 0 1px #bde8ff18}
+.module-card h3{margin:0 0 .45em;font-size:clamp(17px,1.65vw,24px);letter-spacing:-.03em}
+.module-card p{max-width:none;font-size:clamp(12px,1.05vw,16px)}
+.module-card .tag{font-size:clamp(10px,.83vw,13px)}
+.scene-top{display:flex;justify-content:space-between;align-items:center;gap:1em;margin-bottom:1.1em}
+.pill{display:inline-flex;align-items:center;gap:.45em;padding:.35em .7em;border:1px solid #6da0d06b;border-radius:99px;color:#b1d6f7;font-size:clamp(10px,.92vw,13px)}
+.pill.good{color:#a7ffe3;border-color:#5bdcbb80}
+.stack{display:grid;gap:.85em}
+.row{display:flex;align-items:center;gap:.7em;flex-wrap:wrap}
+.row.split{justify-content:space-between}
+.module-card button,.module-card select,.module-card input{font:inherit}
+.module-card button{border:1px solid #77a6d06b;background:#173963;padding:.52em .83em;border-radius:10px;font-size:clamp(12px,1.05vw,15px);font-weight:750}
+.module-card button:hover,.module-card button:focus-visible{background:#24548e;border-color:#a4dcff}
+.module-card button[aria-pressed="true"],.module-card button.primary{border-color:#a0e9ff;color:#061a35;background:#a4dcff}
+.module-card button:disabled{opacity:.42;cursor:not-allowed}
+.module-card label{color:#b9d6f5;font-size:clamp(12px,1vw,15px)}
+.module-card select,.module-card input[type="text"]{background:#091b36;border:1px solid #6d98ca90;border-radius:8px;color:#f5fbff;padding:.48em .65em;min-width:0;max-width:100%}
+.module-card input[type="range"]{width:100%;accent-color:#91dbff;cursor:pointer}
+.module-card output{color:#a8eaff;font-variant-numeric:tabular-nums}
+.state-line{border-top:1px solid #78a7d035;padding-top:.8em;color:#a4c4e5!important;font-size:clamp(11px,.99vw,14px)!important}
+.flow{display:flex;align-items:center;gap:.35em;flex-wrap:wrap;margin:1.2em 0}
+.flow span{padding:.68em .58em;border:1px solid #6897c365;border-radius:12px;background:#102e58;font-size:clamp(11px,.94vw,14px)}
+.flow i{color:#a1defb;font-size:1.3em}
+.feature-grid{display:grid;grid-template-columns:1fr 1fr;gap:.7em}
+.feature-grid div{background:#081b38;border-radius:12px;padding:.9em}
+.feature-grid strong{display:block;color:#e5f7ff;margin-bottom:.3em;font-size:clamp(13px,1.1vw,17px)}
+.feature-grid small{font-size:clamp(11px,.88vw,14px)}
+#audio-wave{width:100%;height:100px;border-radius:12px;background:#061730}
+.audio-presets{display:flex;gap:.5em;flex-wrap:wrap}
+.specs{display:flex;flex-wrap:wrap;gap:.5em}
+.specs span{border:1px solid #476c9c;border-radius:8px;padding:.45em .65em;font-size:clamp(10px,.85vw,13px);color:#b1c8e7}
+.cover-layout{display:grid;grid-template-columns:minmax(115px,.72fr) minmax(0,1fr);gap:1.1em;align-items:center}
+#cover-preview{position:relative;overflow:hidden;aspect-ratio:1;border:1px solid #b9d7ff70;border-radius:12px;background:#0b2949;isolation:isolate}
+#cover-preview img{width:100%;height:100%;object-fit:cover;display:block}
+#cover-preview::before{content:"";position:absolute;inset:0;background:linear-gradient(0deg,#00162abc 0%,transparent 54%);pointer-events:none}
+#cover-preview.cover-flyer{filter:grayscale(.45) contrast(1.16)}
+#cover-preview.cover-flyer::after{content:"//  SLEEVE  /  001";position:absolute;top:7%;left:5%;font-size:10px;letter-spacing:.13em;background:#071527db;padding:.25em}
+#cover-preview.cover-type img{transform:scale(1.08)}
+#cover-preview.cover-type .cover-name{letter-spacing:.17em;font-weight:900}
+#cover-preview .cover-name{position:absolute;left:8%;right:8%;bottom:8%;font-size:clamp(14px,1.8vw,29px);font-weight:800;line-height:1.05;letter-spacing:-.035em;text-shadow:0 2px 12px #07111f}
+#cover-preview .cover-lock{position:absolute;right:5%;top:5%;padding:.2em .5em;background:#07172ecf;border-radius:8px;font-size:clamp(9px,.8vw,12px)}
+.cover-fields{display:grid;gap:.8em}
+.cover-fields label{display:grid;gap:.3em}
+.store-list{display:grid;gap:.6em}
+.store-row{display:flex;align-items:center;justify-content:space-between;gap:1em;padding:.85em 1em;background:#071b39;border-radius:12px;font-size:clamp(12px,1.06vw,16px)}
+.store-row strong{color:#c3eaff;font-size:clamp(11px,.92vw,14px);text-align:right}
+#jack-layout{display:grid;grid-template-columns:auto minmax(0,1fr);gap:1.2em;align-items:center}
+#jack-canvas{display:block;height:min(43svh,352px);width:auto;aspect-ratio:9/16;border-radius:12px;background:#050d1c;border:1px solid #96cfff55;box-shadow:0 10px 24px #0005}
+#jack-controls{min-width:0;display:grid;gap:.75em}
+#jack-controls label{display:grid;gap:.25em}
+#jack-controls .row button{padding:.5em .7em}
+#jack-download{color:#9ceacb;font-size:clamp(12px,1vw,15px);font-weight:800}
+.funnel{display:grid;grid-template-columns:1fr auto 1fr;gap:.7em;align-items:stretch}
+.funnel div{padding:1em;background:#092343;border-radius:12px}
+.funnel strong{display:block;font-size:clamp(22px,2.4vw,36px);color:#c3ecff;font-variant-numeric:tabular-nums}
+.funnel small{display:block}
+.funnel > span{align-self:center;color:#8abde5}
+@media(max-width:980px){
+  .module-intro h2{font-size:clamp(29px,3.5vw,47px)}
+  .module-card{padding:15px}
+  #jack-canvas{height:min(40svh,300px)}
+}
 @media(max-aspect-ratio:1/1){
   :root{--film:min(40svh,70vw);--gap:5vw;--u:1.25vw}
   main{padding:3svh 5vw;height:auto;min-height:100svh;gap:2svh}
-  section{grid-template-rows:auto calc(var(--film) * 1.2);gap:1svh}
-  #visual{position:relative;inset:auto;height:100%;width:100%;grid-row:2}
+  section{grid-template-columns:minmax(0,1fr);grid-template-rows:auto calc(var(--film) * 1.2);gap:1svh}
+  #visual{position:relative;inset:auto;height:100%;width:100%;grid-column:1;grid-row:2}
   #copy,[data-mode="1"] #copy{width:100%;min-height:20svh}
+  #copy{grid-column:1;grid-row:1}
   #kicker{margin-bottom:.5em}h1,[data-mode="1"] h1{font-size:8vw;line-height:1.06;margin:.2em 0}
   #transport{margin-top:1.5svh;display:flex;align-items:center;gap:6vw}#signal,#stops{width:42vw;height:4svh;margin:0}
   [data-mode="3"] #subtitle{min-height:0}
@@ -229,6 +303,18 @@ dialog button{background:#254675;border-radius:.4em}
   #baton{display:none}#finale h2{font-size:10vw}
   #paper{width:min(100%,var(--film)*1.6)}
   nav{width:100%;justify-content:space-between;gap:0}nav button{padding-inline:.27em}
+  #modules{position:absolute;inset:0}
+  :is([data-mode="v"],[data-mode="s"],[data-mode="a"],[data-mode="u"],[data-mode="j"],[data-mode="x"]) section{display:block}
+  :is([data-mode="v"],[data-mode="s"],[data-mode="a"],[data-mode="u"],[data-mode="j"],[data-mode="x"]) #modules{position:relative;inset:auto}
+  .module-slide{grid-template-columns:1fr;gap:2svh}
+  .module-intro h2{max-width:none;font-size:clamp(32px,8vw,54px)}
+  .module-intro p{font-size:15px}
+  .module-card{max-height:none;overflow:visible}
+  .module-card p{font-size:13px}
+  #jack-canvas{height:min(36svh,300px)}
+  #jack-layout{grid-template-columns:1fr;justify-items:center}
+  #jack-controls{width:100%}
+  .feature-grid{gap:.4em}
 }
 @media(prefers-reduced-motion:reduce){
   *,*::before,*::after{animation:none!important;transition:none!important}
@@ -257,6 +343,120 @@ dialog button{background:#254675;border-radius:.4em}
     <figure id="b"><figcaption>B</figcaption><video src="../demo-assets/stan-zoom-B.mp4" preload="auto" playsinline aria-label="Varianta B cu zoom și chenar turcoaz"></video></figure>
    </div>
    <div id="proof"><div id="paper"><img id="record" alt=""><div id="focus"></div></div></div>
+  </div>
+  <div id="modules" aria-label="Demonstrații interactive Sleeve">
+   <article class="module-slide" data-scene="v" hidden>
+    <div class="module-intro"><span class="tag">01 / Sleeve · artist → fan</span>
+     <h2>O lansare.<br>Tot ce urmează.</h2>
+     <p>Un artist independent pregătește piesa o singură dată. Sleeve leagă masterul, coperta și aprobarea de videoclipuri, campanii și propriul spațiu pentru fani.</p>
+     <p class="module-note">Mira Vale / „Unde scurte” este un caz fictiv. Vezi pașii următori în același player, offline.</p>
+    </div>
+    <div class="module-card">
+     <div class="scene-top"><span class="tag">HACKSTAGE / Tools for Artists</span><span class="pill good">Prototype + demo local</span></div>
+     <div class="flow"><span>Master</span><i>→</i><span>Copertă</span><i>→</i><span>Release aprobat</span><i>→</i><span>Jackpot</span><i>→</i><span>Fani</span></div>
+     <div class="feature-grid">
+      <div><strong>Album Engine</strong><small>Versiuni private, editare copertă, aprobare explicită.</small></div>
+      <div><strong>Distribuție</strong><small>Metadate + stare per magazin; trimitere simulată.</small></div>
+      <div><strong>Jackpot Engine</strong><small>Rețete din asset-uri reale, timeline și MP4 prin FFmpeg local.</small></div>
+      <div><strong>Growth & Tickets</strong><small>Hub artist, link atribuit și rezervări de eveniment.</small></div>
+     </div>
+     <p class="state-line">Ideea: o singură versiune aprobată alimentează toate materialele publice. Proiectul artistic rămâne sub controlul artistului.</p>
+    </div>
+   </article>
+   <article class="module-slide" data-scene="s" hidden>
+    <div class="module-intro"><span class="tag">02 / Audio · master review</span>
+     <h2>Ascultă înainte să aprobi.</h2>
+     <p>Artistul compară mixul cu două tratamente la nivel de audiție apropiat. În demo, procesarea rulează live în Web Audio pe aceeași piesă.</p>
+     <p class="module-note">Demo tehnic de EQ + compresie în browser. Nu reprezintă un master profesional certificat; RoEx Tonn este doar o posibilă integrare viitoare.</p>
+    </div>
+    <div class="module-card stack">
+     <div class="scene-top"><span class="tag">Mira Vale / Unde scurte · 24 s</span><span class="pill">Web Audio / local</span></div>
+     <div class="audio-presets" id="audio-presets" aria-label="Comparație audio">
+      <button data-preset="original" aria-pressed="true">Original</button><button data-preset="warm" aria-pressed="false">Candidat A · Warm</button><button data-preset="clear" aria-pressed="false">Candidat B · Clear</button>
+     </div>
+     <canvas id="audio-wave" aria-label="Nivelul real al semnalului audio redat"></canvas>
+     <div class="row split"><button id="audio-toggle" class="primary">▶ Ascultă</button><output id="audio-time" aria-live="off">0,0 / 24,0 s</output><span class="pill" id="audio-state">Neaprobat</span></div>
+     <div class="specs"><span id="audio-eq">EQ: bypass</span><span id="audio-dynamics">Compresie: bypass</span><span>Volum de ascultare compensat orientativ</span></div>
+     <button id="audio-approve">Aprobă alegerea audio</button>
+     <p class="state-line" id="audio-feedback" role="status">Alege un tratament, pornește audio și ascultă diferența reală.</p>
+     <audio id="master-audio" src="../frontend/src/demo.mp3" preload="auto" hidden></audio>
+    </div>
+   </article>
+   <article class="module-slide" data-scene="a" hidden>
+    <div class="module-intro"><span class="tag">03 / Album Engine · artwork</span>
+     <h2>Coperta rămâne a artistului.</h2>
+     <p>Poți aproba o copertă gata sau edita un layout. Imaginea originală rămâne protejată; titlul și presetul formează revizii înainte de aprobare.</p>
+     <p class="module-note">Editor vizual mock offline. Workspace-ul real include preseturi, export PNG și import voluntar în Jackpot.</p>
+    </div>
+    <div class="module-card stack">
+     <div class="scene-top"><span class="tag">Copertă / revizie <span id="cover-version">v1</span></span><span class="pill">Imagine sursă blocată</span></div>
+     <div class="cover-layout">
+      <div id="cover-preview"><img src="../frontend/src/assets/mira.webp" alt="Sursa vizuală aprobată pentru demo"><span class="cover-lock">🔒 sursă</span><strong class="cover-name" id="cover-name">UNDE SCURTE</strong></div>
+      <div class="cover-fields">
+       <label>Text editabil <input id="cover-title" type="text" maxlength="42" value="UNDE SCURTE"></label>
+       <label>Preset grafic <select id="cover-style"><option value="cover-default">Original</option><option value="cover-flyer">Flyer</option><option value="cover-type">Typographic</option></select></label>
+       <button id="cover-approve" class="primary">Aprobă revizia</button>
+       <span class="pill" id="cover-state" role="status">Draft neaprobat</span>
+      </div>
+     </div>
+     <p class="state-line">Schimbarea titlului sau a presetului creează un nou draft. Nicio sugestie nu înlocuiește automat imaginea originală.</p>
+    </div>
+   </article>
+   <article class="module-slide" data-scene="u" hidden>
+    <div class="module-intro"><span class="tag">04 / Release · validare și livrare</span>
+     <h2>Aprobarea este un punct de control.</h2>
+     <p>Master + copertă + metadate creează o versiune de release. Fiecare destinație primește status și eventuale corecții independente.</p>
+     <p class="module-note">Starea magazinelor din această prezentare este simulată. „Ready” din Album Engine înseamnă aprobare privată, nu publicare automată.</p>
+    </div>
+    <div class="module-card stack">
+     <div class="scene-top"><span class="tag">Release / Mira Vale — Unde scurte</span><span id="release-state" class="pill">Draft</span></div>
+     <div class="specs"><span id="release-audio">Audio: fără aprobare</span><span id="release-cover">Art: fără aprobare</span><span>Credite: completate (demo)</span></div>
+     <div class="store-list">
+      <div class="store-row">Spotify <strong id="store-spotify">În pregătire</strong></div>
+      <div class="store-row">Apple Music <strong id="store-apple">În pregătire</strong></div>
+     </div>
+     <div class="row"><button id="release-submit" class="primary">Publică release demo</button><button id="release-correct" disabled>Corectează numele și retrimite</button></div>
+     <div class="row"><button id="release-import" disabled>Importă explicit în Jackpot →</button><span id="import-state" class="pill">Neimportat</span></div>
+     <p id="release-feedback" class="state-line" role="status">Aprobă întâi variantele audio și coperta. Datele de demo se păstrează doar în această pagină.</p>
+    </div>
+   </article>
+   <article class="module-slide" data-scene="j" hidden>
+    <div class="module-intro"><span class="tag">05 / Jackpot Engine · live composer</span>
+     <h2>Asset-uri → timeline → Reel.</h2>
+     <p>Din copertă și master: un video vertical. Dacă există un clip, îl poți integra. Schimbă rețeta, textul și începutul muzical; fiecare cadru se compune live.</p>
+     <p class="module-note">Canvas + MediaRecorder exportă un WebM local cu audio. MP4-urile pregătite sunt randate separat de backend prin FFmpeg; exportul browser nu le substituie.</p>
+    </div>
+    <div class="module-card">
+     <div class="scene-top"><span class="tag">Timeline vizual · 9:16 · 5 secunde</span><span id="jack-status" class="pill">Demo browser</span></div>
+     <div id="jack-layout"><canvas id="jack-canvas" width="270" height="480" aria-label="Previzualizare video vertical compusă live"></canvas>
+      <div id="jack-controls">
+       <label>Sursa vizuală <select id="jack-source"><option value="cover">Copertă → animație</option><option value="clip">Asset video existent → compoziție</option></select></label>
+       <label>Rețeta <select id="jack-recipe"><option value="pulse">Moving sleeve</option><option value="flyer">Title reveal</option><option value="zoom">Push-in</option></select></label>
+       <label>Text Reel <input id="jack-caption" type="text" maxlength="42" value="Unde scurte · Mira Vale"></label>
+       <label>Start muzical <input id="jack-cue" type="range" min="0" max="19" step="1" value="0"><output id="jack-cue-value">0 s / max. 19 s</output></label>
+       <div class="row"><button id="jack-export" class="primary">● Exportă WebM + audio</button></div>
+       <a id="jack-download" href="#" download="Sleeve-Jackpot-Demo.webm" hidden>↓ Descarcă video</a>
+       <p id="jack-feedback" class="state-line" role="status">Schimbă parametrii pentru a recompune fiecare cadru.</p>
+      </div>
+     </div>
+     <video id="jack-footage" src="../demo-assets/stan-zoom-B.mp4" preload="auto" muted playsinline hidden></video>
+     <audio id="jack-audio" src="../frontend/src/demo.mp3" preload="auto" hidden></audio>
+    </div>
+   </article>
+   <article class="module-slide" data-scene="x" hidden>
+    <div class="module-intro"><span class="tag">06 / Link → hub → fan → tickets</span>
+     <h2>După clip, începe relația.</h2>
+     <p>Fanii ajung în hubul artistei printr-un link cu variantă. Urmărim separat vizite și rezervări; pe site apar muzica, merch-ul și concertul.</p>
+     <p class="module-note">Mai jos: simulare locală cu date fictive. În aplicație, linkurile /r/ și rezervările de evenimente gratuite au flux propriu.</p>
+    </div>
+    <div class="module-card stack">
+     <div class="scene-top"><span class="tag">Campania „Unde scurte”</span><span class="pill">Atribuire de variantă (demo)</span></div>
+     <div class="funnel"><div><small>Vizite din B</small><strong id="fan-visits">0</strong><small>GET atribuit variantei</small></div><span>→</span><div><small>Rezervări</small><strong id="fan-tickets">0</strong><small>Locuri rezervate / 3</small></div></div>
+     <div class="row"><button id="fan-visit" class="primary">Deschide link B ca fan</button><button id="fan-reserve" disabled>Rezervă loc gratuit</button><button id="fan-reset">↺ Resetează</button></div>
+     <div class="feature-grid"><div><strong>Artist hub</strong><small>Player · merch · cereri de oraș · evenimente</small></div><div><strong>Promo kit</strong><small>Texte propuse, curator pitch, rezultate cu sursă declarată</small></div></div>
+     <p id="fan-feedback" class="state-line" role="status">Deschide linkul și simulează rezervarea. O vizită nu înseamnă ascultare sau conversie.</p>
+    </div>
+   </article>
   </div>
   <div id="handoff">
    <div class="brother" id="eric">
@@ -289,32 +489,35 @@ dialog button{background:#254675;border-radius:.4em}
    </div>
    <p></p>
   </div>
-  <div id="finale"><h2><span>Cu ce <em>trei secunde</em></span><span>ați începe?</span></h2></div>
+  <div id="finale"><h2><span>De la <em>piesa aprobată</em></span><span>la primul fan.</span></h2></div>
  </section>
  <p id="error" role="alert" hidden></p>
  <footer>
   <small>Un proiect creat de frații Stan, Stan David și Stan Eric (flarf)</small>
   <nav aria-label="Comenzi">
    <span id="cursor"></span>
-   <button data-key="1" title="Copertă">1</button>
-   <button data-key="t" title="Frații Stan">T</button>
-   <button data-key="2" title="Comparație A/B">2</button>
-   <button data-key="d" title="De la Eric la David">D</button>
-   <button data-key="4" title="Capturi din test">4</button>
-   <button data-key="9" title="Cât încape în piesă?">9</button>
-   <button data-key="3" title="Primele 90 de cadre">3</button>
+   <button data-key="v" title="Viziunea și fluxul release">V</button>
+   <button data-key="s" title="Mastering audio live">S</button>
+   <button data-key="a" title="Artwork și aprobare">A</button>
+   <button data-key="u" title="Release și distribuție simulată">U</button>
+   <button data-key="j" title="Jackpot engine live">J</button>
+   <button data-key="2" title="Două clipuri MP4 reale">2</button>
+   <button data-key="9" title="Limita de 15 secunde">9</button>
+   <button data-key="3" title="90 cadre diferite">3</button>
+   <button data-key="4" title="Linkuri și capturi de test">4</button>
+   <button data-key="x" title="Fan hub, campanie și tickets">X</button>
    <button data-key="5" title="Final">5</button>
    <button data-key=" " id="action"></button>
-   <button data-key="r" id="reel" title="Rulare automată de 44 s (R)">▶ Auto</button>
+   <button data-key="r" id="reel" title="Tur vizual automat de ~90 s (R)">▶ Auto</button>
    <button data-key="h" aria-label="Ajutor">?</button>
   </nav>
  </footer>
 </main>
 <dialog>
  <strong>Comenzi pentru repetiție</strong>
- <p>R pornește sau oprește turul animat de 44 de secunde. Orice comandă de navigare vă redă controlul. Cu ← și → treceți prin momentele demonstrației.</p>
- <p>1 afișează B. T prezintă frații Stan. 2 arată A și B împreună. Spațiu redă începutul de trei secunde sau oprește redarea. P pornește toate cele 15 secunde. Sunetul vine doar din B.</p>
- <p>D marchează predarea scenei de la Eric la David. 4 arată capturile testului. 9 arată un clip de 15 s pe piesa de 24 s. 3 arată primele 90 de cadre. Folosiți → pentru următorul reper și ← pentru cel anterior. 5 deschide finalul.</p>
+ <p>Ordine pentru prejurizare: V · viziune; S · procesare audio reală cu Web Audio; A · cover editabil; U · release și statusuri simulate; J · Jackpot: canvas și export WebM cu audio; 2 · MP4-urile pregătite; 9 și 3 · validări; 4 · dovada de test; X · hub și ticket; 5 · final.</p>
+ <p>R pornește turul vizual de aproximativ 90 secunde (fără clicuri simulate). ← și → schimbă scena. În S, folosiți ▶ Ascultă și preseturi. În A, editați și aprobați. În U, publicați demo și importați în Jackpot. În J, modificați sursa/rețeta și exportați WebM. În X, simulați vizită și rezervare.</p>
+ <p>2 afișează două exporturi MP4 locale. Spațiu redă primele trei secunde; P toate cele 15 secunde. 1 este vizualul solo, 9 limita temporală, 3 dovada de 90 cadre, 4 captura din test. T și D rămân scurtături opționale de prezentare a echipei.</p>
  <p>C ascunde sau arată comenzile. M comută sunetul. F comută ecranul complet. H deschide sau închide ajutorul. Esc oprește turul. Dacă schimbați fila, turul și sunetul se opresc.</p>
  <form method="dialog"><button>Înapoi la player</button></form>
 </dialog>
@@ -324,7 +527,8 @@ const stage = $('main');
 const [a,b] = document.querySelectorAll('video');
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
 const frames = ['../demo-assets/before.png','../demo-assets/after.png'];
-const order = ['1','t','2','d','4','4+','9','9+','9++','3','3+','3++','5'];
+const order = ['v','s','a','u','j','1','2','9','9+','9++','3','3+','3++','4','4+','x','5'];
+const shortcuts = new Set([...order.map(item=>item[0]),'t','d']);
 let mode, step = 0, running = false, measuring = false, muted = false, end = 3;
 let tick = 0, epoch = 0, tour = 0, visualTime = 0;
 const format = t => t.toFixed(1).replace('.', ',') + ' s';
@@ -499,7 +703,7 @@ function status(time=b.currentTime) {
 function controls(){
   stage.classList.toggle('playing',running);
   $('#action').textContent = ['1','2'].includes(mode) ? (running?'Pauză':'▶ 3 s') :
-    mode==='5' || (['3','9'].includes(mode) && step===2) || (mode==='4' && step===1) ? '↺' : '→';
+    mode==='5' ? '↺' : '→';
   $('#reel').textContent = tour ? '■ Stop' : '▶ Auto';
   $('#reel').setAttribute('aria-pressed',String(!!tour));
   marker();
@@ -568,27 +772,35 @@ function show(next,index=0) {
   const previous = mode;
   if (next==='3' && previous==='3') return scrub(index);
   const proofStep = previous==='4' && next==='4';
+  if (previous==='s' && next!=='s') pauseMasterAudio();
+  if (previous==='j' && next!=='j') stopJackScene();
   mode = next;
   step = index;
   stage.dataset.mode = mode;
   stop(mode==='3' ? step*1.5 : 0);
   $('#error').hidden=true;
   for(const button of $('nav').querySelectorAll('[data-key]')){
-    if(order.includes(button.dataset.key)) button.setAttribute('aria-pressed',String(button.dataset.key===mode));
+    if(shortcuts.has(button.dataset.key)) button.setAttribute('aria-pressed',String(button.dataset.key===mode));
   }
+  for (const slide of document.querySelectorAll('.module-slide')) slide.hidden=slide.dataset.scene!==mode;
+  $('#modules').setAttribute('aria-hidden',String(!['v','s','a','u','j','x'].includes(mode)));
+  if(mode==='s') startAudioVisual();
+  if(mode==='u') renderRelease();
+  if(mode==='j') startJackScene();
   const speakers = mode==='d' || mode==='t', finale = mode==='5';
   // Keep the outgoing text in place while the names fade out.
   if(speakers) $('#handoff').dataset.scene=mode;
   $('#cut').setAttribute('aria-hidden',String(mode!=='9'));
   if(mode==='9') moveCut(step);
-  $('#copy').setAttribute('aria-hidden',String(speakers || finale || mode==='9'));
+  $('#copy').setAttribute('aria-hidden',String(speakers || finale || mode==='9' || ['v','s','a','u','j','x'].includes(mode)));
   $('#handoff').setAttribute('aria-hidden',String(!speakers));
   $('#finale').setAttribute('aria-hidden',String(!finale));
   $('#proof').setAttribute('aria-hidden',String(mode!=='4'));
   $('.pair').setAttribute('aria-hidden',String(!['1','2','3'].includes(mode)));
   $('#a').setAttribute('aria-hidden',String(mode==='1'));
-  $('#badge').textContent = mode==='9' ? 'Calcul pe piesa demo' : speakers ? 'Frații Stan' : finale ? 'Imagine de concert generată cu AI' :
-    mode==='4' ? 'Captură din testul local' : 'Export pregătit • Copertă generată cu AI';
+  $('#badge').textContent = ['v','s','a','u','j','x'].includes(mode) ? 'Sleeve / Interactive demo · Date fictive' :
+    mode==='9' ? 'Calcul pe piesa demo' : speakers ? 'Frații Stan' : finale ? 'Sleeve / Artist → fan' :
+    mode==='4' ? 'Captură din testul local' : 'MP4 real · master și copertă demo';
   const copy = {
     '1':['Mira Vale','Unde scurte','Artistă fictivă'],
     '2':['Mira Vale / Unde scurte','La care v‑ați opri?','Aceeași piesă, două începuturi'],
@@ -641,15 +853,13 @@ function cancelTour() {
   controls();
 }
 function startTour() {
-  // Start playback inside the user gesture, including in browsers with autoplay restrictions.
-  show('1');
-  play(3);
+  // The automatic route is a visual overview. Audio and exported files require deliberate clicks.
+  show('v');
   const events=[
-    [4200,()=>show('t')],[10300,()=>show('2')],[11400,()=>play(3)],
-    [15400,()=>show('d')],[19500,()=>show('4')],[21800,()=>show('4',1)],
-    [24400,()=>show('9')],[27000,()=>show('9',1)],[29700,()=>show('9',2)],
-    [32500,()=>show('3')],[34400,()=>show('3',1)],[36900,()=>show('3',2)],
-    [40000,()=>show('5')],[44000,cancelTour]
+    [10500,()=>show('s')],[23000,()=>show('a')],[36000,()=>show('u')],
+    [47500,()=>show('j')],[62500,()=>show('2')],
+    [70000,()=>show('4')],[73500,()=>show('4',1)],
+    [78500,()=>show('x')],[91000,()=>show('5')],[96000,cancelTour]
   ];
   const started=performance.now();
   function schedule(index) {
@@ -663,7 +873,8 @@ function startTour() {
   controls();
 }
 function navigate(direction) {
-  const target=order[order.indexOf(mode+'+'.repeat(step))+direction];
+  const at=order.indexOf(mode+'+'.repeat(step));
+  const target=order[(at<0 ? 0 : at)+direction];
   if(target) show(target[0],target.length-1);
 }
 function command(key) {
@@ -686,7 +897,7 @@ function command(key) {
     cancelTour();
     if (key==='r' || key==='escape') return stop(measuring?step*1.5:undefined);
   }
-  if (order.includes(key) && key.length===1) return show(key);
+  if (shortcuts.has(key) && key.length===1) return show(key);
   if (key==='r') return startTour();
   if (key==='h') {stop(measuring?step*1.5:undefined);return $('dialog').showModal();}
   if (key==='arrowright' || key==='pagedown') return navigate(1);
@@ -695,14 +906,15 @@ function command(key) {
     if(key===' ' || key==='p') play(key==='p'?15:3);
   } else if (key===' ') {
     if(mode==='d' || mode==='t') navigate(1);
-    else if(mode==='5') show('1');
+    else if(mode==='5') show('v');
     else if(['3','4','9'].includes(mode)) show(mode,(step+1)%(mode==='4'?2:3));
   }
 }
 document.addEventListener('keydown',e=>{
   if(e.ctrlKey||e.metaKey||e.altKey||e.repeat) return;
+  if(e.target.closest('input,select,textarea,#modules button,#modules a')) return;
   const key=e.key.toLowerCase();
-  if(!order.includes(key) && !['r',' ','p','m','c','f','h','arrowright','arrowleft','pagedown','pageup','escape'].includes(key))return;
+  if(!shortcuts.has(key) && !['r',' ','p','m','c','f','h','arrowright','arrowleft','pagedown','pageup','escape'].includes(key))return;
   if($('dialog').open && key!=='h')return;
   if(key==='escape' && !tour)return;
   if(key===' ' && e.target.matches('button:focus-visible'))return;
@@ -713,6 +925,308 @@ $('nav').onclick=e=>{
   const button=e.target.closest('button');
   if(button){button.blur();command(button.dataset.key);}
 };
+
+// Live browser audio processing: the candidates use the same local master.
+const masterAudio=$('#master-audio');
+const treatments={
+  original:{bass:0,high:0,threshold:0,ratio:1,volume:1,eq:'EQ: bypass',dynamics:'Compresie: bypass'},
+  warm:{bass:3,high:1,threshold:-20,ratio:2,volume:.83,eq:'Low shelf: +3 dB',dynamics:'Compresie: 2:1'},
+  clear:{bass:-1.5,high:3.5,threshold:-19,ratio:2.4,volume:.78,eq:'Presence: +3,5 dB',dynamics:'Compresie: 2,4:1'}
+};
+let audioChoice='original', audioApproved='',audioContext,lowShelf,highShelf,compressor,audioGain,audioAnalyser,audioFrame=0;
+function initMasterAudio(){
+  if(audioContext) return true;
+  const Context=window.AudioContext||window.webkitAudioContext;
+  if(!Context){$('#audio-feedback').textContent='Acest browser nu suportă Web Audio.';return false}
+  try{
+    audioContext=new Context();
+    const source=audioContext.createMediaElementSource(masterAudio);
+    lowShelf=audioContext.createBiquadFilter();lowShelf.type='lowshelf';lowShelf.frequency.value=180;
+    highShelf=audioContext.createBiquadFilter();highShelf.type='highshelf';highShelf.frequency.value=3500;
+    compressor=audioContext.createDynamicsCompressor();
+    audioGain=audioContext.createGain();
+    audioAnalyser=audioContext.createAnalyser();audioAnalyser.fftSize=2048;
+    source.connect(lowShelf).connect(highShelf).connect(compressor).connect(audioGain).connect(audioAnalyser).connect(audioContext.destination);
+    applyAudioChoice();
+    return true;
+  }catch(error){$('#audio-feedback').textContent='Audio indisponibil: '+error.message;return false}
+}
+function applyAudioChoice(){
+  const preset=treatments[audioChoice];
+  $('#audio-eq').textContent=preset.eq;
+  $('#audio-dynamics').textContent=preset.dynamics;
+  $('#audio-presets').querySelectorAll('button').forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.preset===audioChoice)));
+  if(!audioContext)return;
+  const now=audioContext.currentTime;
+  lowShelf.gain.setTargetAtTime(preset.bass,now,.045);
+  highShelf.gain.setTargetAtTime(preset.high,now,.045);
+  compressor.threshold.setTargetAtTime(preset.threshold,now,.045);
+  compressor.ratio.setTargetAtTime(preset.ratio,now,.045);
+  audioGain.gain.setTargetAtTime(preset.volume,now,.045);
+}
+function updateAudioTime(){
+  const duration=Number.isFinite(masterAudio.duration)?masterAudio.duration:24;
+  $('#audio-time').textContent=format(masterAudio.currentTime)+' / '+format(duration);
+  $('#audio-toggle').textContent=masterAudio.paused?'▶ Ascultă':'❚❚ Pauză';
+}
+function pauseMasterAudio(){masterAudio.pause();cancelAnimationFrame(audioFrame);updateAudioTime()}
+function startAudioVisual(){
+  cancelAnimationFrame(audioFrame);
+  const canvas=$('#audio-wave'),context=canvas.getContext('2d');
+  const draw=()=>{
+    if(mode!=='s'||document.hidden)return;
+    const dpr=Math.min(devicePixelRatio||1,2),width=Math.max(1,Math.round(canvas.clientWidth*dpr)),height=Math.max(1,Math.round(canvas.clientHeight*dpr));
+    if(canvas.width!==width||canvas.height!==height){canvas.width=width;canvas.height=height}
+    context.clearRect(0,0,width,height);
+    context.strokeStyle='#88dbff';context.lineWidth=Math.max(1,2*dpr);context.beginPath();
+    const samples=new Uint8Array(audioAnalyser?.fftSize||1024);
+    if(audioAnalyser&&!masterAudio.paused)audioAnalyser.getByteTimeDomainData(samples);else samples.fill(128);
+    for(let i=0;i<samples.length;i++){
+      const x=i/(samples.length-1)*width,y=(samples[i]/255)*height;
+      if(i===0)context.moveTo(x,y);else context.lineTo(x,y);
+    }
+    context.stroke();updateAudioTime();audioFrame=requestAnimationFrame(draw);
+  };
+  draw();
+}
+$('#audio-presets').addEventListener('click',event=>{
+  const button=event.target.closest('button[data-preset]');if(!button)return;
+  audioChoice=button.dataset.preset;audioApproved='';applyAudioChoice();renderRelease();
+  $('#audio-state').textContent='Neaprobat';$('#audio-state').classList.remove('good');
+  $('#audio-feedback').textContent='Tratamentul '+button.textContent+' este aplicat live. Compensația de nivel este aproximativă, nu o măsurare LUFS.';
+});
+$('#audio-toggle').addEventListener('click',async()=>{
+  if(!initMasterAudio())return;
+  try{
+    await audioContext.resume();
+    if(masterAudio.paused){if(masterAudio.ended)masterAudio.currentTime=0;await masterAudio.play()}
+    else masterAudio.pause();
+    updateAudioTime();
+  }catch(error){$('#audio-feedback').textContent='Nu se poate reda MP3-ul local: '+error.message}
+});
+$('#audio-approve').addEventListener('click',()=>{
+  audioApproved=audioChoice;
+  $('#audio-state').textContent='✓ '+(audioChoice==='original'?'Original':'Candidat '+(audioChoice==='warm'?'A':'B'))+' aprobat';
+  $('#audio-state').classList.add('good');
+  $('#audio-feedback').textContent='Aprobare simulată pentru tratamentul ales; originalul MP3 rămâne intact.';
+  renderRelease();
+});
+masterAudio.addEventListener('ended',updateAudioTime);
+masterAudio.addEventListener('error',()=>{$('#audio-feedback').textContent='Lipsește MP3-ul demo. Reconstruiește varianta portabilă.'});
+
+// Cover revisions protect the original portrait and require an explicit approval.
+let coverRevision=1,coverApproved=0,approvedArtwork=null;
+function markCoverDirty(){
+  coverRevision++;coverApproved=0;
+  $('#cover-version').textContent='v'+coverRevision;
+  $('#cover-state').textContent='Draft v'+coverRevision;
+  $('#cover-state').classList.remove('good');
+  renderRelease();
+}
+$('#cover-title').addEventListener('input',()=>{
+  $('#cover-name').textContent=$('#cover-title').value.trim()||'UNDE SCURTE';markCoverDirty();
+});
+$('#cover-style').addEventListener('change',()=>{
+  $('#cover-preview').className=$('#cover-style').value;markCoverDirty();
+});
+$('#cover-approve').addEventListener('click',()=>{
+  coverApproved=coverRevision;
+  approvedArtwork={revision:coverRevision,title:$('#cover-title').value.trim()||'UNDE SCURTE',style:$('#cover-style').value};
+  $('#cover-state').textContent='✓ v'+coverRevision+' aprobată';
+  $('#cover-state').classList.add('good');renderRelease();
+});
+
+// Distribution states below are an in-memory simulation; no external delivery occurs.
+let receiptVersion=0,receiptSignature='',appleCorrected=false,releaseImported=false,importedArtwork=null;
+function approvedSignature(){return audioApproved&&coverApproved?audioApproved+'|'+coverApproved:''}
+function renderRelease(){
+  const signature=approvedSignature(), current=!!signature&&signature===receiptSignature;
+  $('#release-audio').textContent='Audio: '+(audioApproved?audioApproved+' ✓':'fără aprobare');
+  $('#release-cover').textContent='Art: '+(coverApproved?'v'+coverApproved+' ✓':'fără aprobare');
+  $('#release-state').textContent=current?'Release v'+receiptVersion+' (demo)':receiptVersion?'Draft nou / v'+receiptVersion+' salvat':'Draft';
+  $('#store-spotify').textContent=receiptVersion?'Scheduled (demo)':'În pregătire';
+  $('#store-apple').textContent=!receiptVersion?'În pregătire':appleCorrected?'Review după corecție (demo)':'Needs correction (demo)';
+  $('#release-correct').disabled=!receiptVersion||appleCorrected;
+  $('#release-import').disabled=!current;
+  $('#import-state').textContent=releaseImported?(current?'✓ Release importat':'Import anterior · revizie învechită'):'Neimportat';
+  $('#import-state').classList.toggle('good',releaseImported&&current);
+  $('#jack-status').textContent=releaseImported&&current?'Release importat · demo':'Asset-uri locale · demo';
+}
+$('#release-submit').addEventListener('click',()=>{
+  const signature=approvedSignature();
+  if(!signature){$('#release-feedback').textContent='Lipsesc aprobările pentru audio sau copertă. Reveniți la S și A.';return}
+  if(signature===receiptSignature){$('#release-feedback').textContent='Cerere repetată: același snapshot v'+receiptVersion+', fără duplicare de receipt.';return}
+  receiptVersion++;receiptSignature=signature;appleCorrected=false;releaseImported=false;importedArtwork=null;
+  $('#release-feedback').textContent='Snapshot v'+receiptVersion+' salvat. Spotify: Scheduled (demo); Apple Music: Needs correction (demo), nume de artist. Niciun magazin contactat.';
+  renderRelease();
+});
+$('#release-correct').addEventListener('click',()=>{
+  appleCorrected=true;
+  $('#release-feedback').textContent='Corecție de metadata: receipt nou doar pentru Apple Music (demo). Spotify păstrează starea anterioară.';
+  renderRelease();
+});
+$('#release-import').addEventListener('click',()=>{
+  if(receiptSignature!==approvedSignature())return;
+  releaseImported=true;
+  importedArtwork={...approvedArtwork};
+  $('#jack-caption').value=importedArtwork.title+' · Mira Vale';
+  $('#release-feedback').textContent='Snapshot v'+receiptVersion+' importat explicit în Jackpot. Preview-urile rămân private până la o publicare separată.';
+  renderRelease();
+});
+
+// Jackpot uses genuine image/video sources. Canvas frames and the optional audio track
+// are recorded by MediaRecorder: no fake rendered progress and no paid AI calls.
+const jackCanvas=$('#jack-canvas'),jc=jackCanvas.getContext('2d'),jackVideo=$('#jack-footage'),jackAudio=$('#jack-audio');
+const jackCover=new Image();jackCover.src='../frontend/src/assets/mira.webp';
+let jackFrame=0,jackStarted=performance.now(),jackRecorder=null,jackRecording=false,jackTimer=0,jackAudioCtx,jackAudioSource,jackAudioDestination,jackFileUrl='';
+function drawJack(t){
+  const w=jackCanvas.width,h=jackCanvas.height;
+  const p=(t%5)/5,recipe=$('#jack-recipe').value,visual=$('#jack-source').value;
+  jc.fillStyle='#06132c';jc.fillRect(0,0,w,h);
+  const hasVideo=visual==='clip'&&jackVideo.readyState>=2;
+  const image=hasVideo?jackVideo:jackCover;
+  if(image.readyState>=2||image.complete&&image.naturalWidth){
+    const sw=image.videoWidth||image.naturalWidth,sh=image.videoHeight||image.naturalHeight;
+    const size=recipe==='zoom'?1+.13*p:recipe==='pulse'?1+.035*Math.sin(t*5):1;
+    if(hasVideo){
+      const scale=Math.max(w/sw,h/sh)*size,dw=sw*scale,dh=sh*scale;
+      jc.drawImage(image,(w-dw)/2,(h-dh)/2,dw,dh);
+    }else{
+      const coverSize=235*size;
+      jc.globalAlpha=.35;jc.drawImage(image,-90,-10,w+180,h+20);jc.globalAlpha=1;
+      jc.fillStyle='#06182b99';jc.fillRect(0,0,w,h);
+      const coverX=(w-coverSize)/2,coverY=95+(recipe==='flyer'?-12*p:0);
+      if(importedArtwork?.style==='cover-flyer')jc.filter='grayscale(.45) contrast(1.16)';
+      jc.drawImage(image,coverX,coverY,coverSize,coverSize);
+      jc.filter='none';
+      if(importedArtwork){
+        jc.fillStyle='#06132cdb';jc.fillRect(coverX,coverY+coverSize-43,coverSize,43);
+        jc.font=(importedArtwork.style==='cover-type'?'900':'800')+' 17px Manrope,Arial,sans-serif';
+        jc.fillStyle='#f9fbff';jc.fillText(importedArtwork.title,coverX+12,coverY+coverSize-15,coverSize-24);
+      }
+      jc.strokeStyle='#a1e5ff78';jc.strokeRect(coverX,coverY,coverSize,coverSize);
+    }
+  }
+  const wash=jc.createLinearGradient(0,295,0,h);wash.addColorStop(0,'#06112400');wash.addColorStop(1,'#051124f5');
+  jc.fillStyle=wash;jc.fillRect(0,295,w,h);
+  jc.fillStyle='#9cdbff';jc.font='700 11px Manrope,Arial,sans-serif';jc.fillText('SLEEVE  /  MIRA VALE',20,32);
+  jc.fillStyle='#f9fbff';jc.font='800 24px Manrope,Arial,sans-serif';
+  const title=$('#jack-caption').value.trim()||'Unde scurte';
+  jc.fillText(title,20,390,230);
+  jc.font='600 12px Manrope,Arial,sans-serif';jc.fillStyle='#b8d7f0';
+  jc.fillText('MUSIC   ·   ARTIST APPROVED ASSETS',20,414);
+  jc.fillStyle='#29486c';jc.fillRect(20,448,230,3);
+  jc.fillStyle='#9ee9ff';jc.fillRect(20,448,230*p,3);
+  jc.fillStyle='#e7f7ff';jc.font='600 10px Manrope,Arial,sans-serif';jc.fillText('00:0'+Math.floor(t%5)+' / 00:05',20,467);
+}
+function jackLoop(now){
+  if(mode!=='j'||document.hidden)return;
+  const seconds=jackRecording?Math.max(0,jackAudio.currentTime-Number($('#jack-cue').value)):(now-jackStarted)/1000;
+  drawJack(seconds);
+  jackFrame=requestAnimationFrame(jackLoop);
+}
+function startJackScene(){
+  jackStarted=performance.now();
+  cancelAnimationFrame(jackFrame);
+  jackFrame=requestAnimationFrame(jackLoop);
+  if($('#jack-source').value==='clip')jackVideo.play().catch(()=>{});
+}
+function stopJackScene(){
+  cancelAnimationFrame(jackFrame);jackVideo.pause();
+  if(jackRecorder?.state==='recording')jackRecorder.stop();
+}
+$('#jack-source').addEventListener('change',()=>{
+  if($('#jack-source').value==='clip')jackVideo.play().catch(()=>{$('#jack-feedback').textContent='Clipul nu se poate reda; folosește coperta.'});
+  else jackVideo.pause();
+  $('#jack-feedback').textContent=$('#jack-source').value==='clip'?'Sursă: MP4 existent; compoziție vizuală live.':'Sursă: doar coperta și piesa; fără filmări inventate.';
+});
+$('#jack-cue').addEventListener('input',()=>{
+  $('#jack-cue-value').textContent=$('#jack-cue').value+' s / max. 19 s';
+  $('#jack-feedback').textContent='Segmentul de 5 s rămâne în interiorul masterului de 24 s.';
+});
+for(const name of ['#jack-recipe','#jack-caption'])$(name).addEventListener('input',()=>{
+  $('#jack-feedback').textContent='Timeline actualizat. Previzualizarea folosește valorile editate.';
+});
+function initJackAudio(){
+  if(jackAudioCtx)return true;
+  const Context=window.AudioContext||window.webkitAudioContext;
+  if(!Context)return false;
+  jackAudioCtx=new Context();
+  jackAudioSource=jackAudioCtx.createMediaElementSource(jackAudio);
+  jackAudioSource.connect(jackAudioCtx.destination);
+  return true;
+}
+$('#jack-export').addEventListener('click',async()=>{
+  if(jackRecording)return;
+  const button=$('#jack-export');
+  if(!window.MediaRecorder||typeof jackCanvas.captureStream!=='function'||!initJackAudio()){
+    $('#jack-feedback').textContent='Exportul MediaRecorder nu este disponibil în acest browser. Folosește MP4-urile pregătite din scena 2.';return;
+  }
+  if($('#jack-source').value==='clip'&&jackVideo.readyState<2){
+    $('#jack-feedback').textContent='Asset-ul video încă nu este încărcat. Așteaptă sau alege coperta.';return;
+  }
+  let stream,destination;
+  try{
+    await jackAudioCtx.resume();
+    const mime=['video/webm;codecs=vp8,opus','video/webm','video/mp4'].find(type=>MediaRecorder.isTypeSupported(type));
+    stream=jackCanvas.captureStream(30);
+    destination=jackAudioCtx.createMediaStreamDestination();
+    jackAudioSource.connect(destination);
+    for(const track of destination.stream.getAudioTracks())stream.addTrack(track);
+    const recorder=new MediaRecorder(stream,mime?{mimeType:mime}:{});
+    jackRecorder=recorder;jackAudioDestination=destination;
+    const chunks=[];
+    recorder.ondataavailable=event=>{if(event.data.size)chunks.push(event.data)};
+    recorder.onerror=()=>{$('#jack-feedback').textContent='Eroare de înregistrare în browser.'};
+    recorder.onstop=()=>{
+      clearTimeout(jackTimer);jackAudio.pause();jackRecording=false;
+      for(const track of stream.getTracks())track.stop();
+      jackAudioSource.disconnect(destination);
+      button.disabled=false;button.textContent='● Exportă WebM + audio';
+      if(!chunks.length){$('#jack-feedback').textContent='Browserul nu a produs date video.';return}
+      if(jackFileUrl)URL.revokeObjectURL(jackFileUrl);
+      const type=recorder.mimeType||'video/webm',extension=type.includes('mp4')?'mp4':'webm';
+      jackFileUrl=URL.createObjectURL(new Blob(chunks,{type}));
+      const link=$('#jack-download');link.href=jackFileUrl;link.download='Sleeve-Jackpot-Demo.'+extension;link.hidden=false;
+      $('#jack-feedback').textContent='Video local cu '+chunks.length+' fragmente, compus din asset și muzică. Descarcă pentru verificare.';
+    };
+    const cue=Number($('#jack-cue').value);
+    jackAudio.currentTime=cue;
+    recorder.start(250);jackRecording=true;
+    jackStarted=performance.now();button.disabled=true;button.textContent='● Înregistrare 5 s…';
+    $('#jack-download').hidden=true;
+    $('#jack-feedback').textContent='Înregistrăm cadrele și pista audio local, la 30 fps (țintă).';
+    await jackAudio.play();
+    jackTimer=setTimeout(()=>{if(recorder.state==='recording')recorder.stop()},5000);
+  }catch(error){
+    if(jackRecorder?.state==='recording')jackRecorder.stop();
+    else if(destination&&jackAudioSource)jackAudioSource.disconnect(destination);
+    if(stream)for(const track of stream.getTracks())track.stop();
+    jackRecording=false;button.disabled=false;button.textContent='● Exportă WebM + audio';
+    $('#jack-feedback').textContent='Export indisponibil: '+error.message;
+  }
+});
+jackCover.addEventListener('load',()=>{if(mode==='j')drawJack(0)});
+jackAudio.addEventListener('error',()=>{$('#jack-feedback').textContent='MP3 demo indisponibil pentru export.'});
+
+// Fan-side attribution mock: visits and reservations are distinct events.
+let fanVisits=0,fanTickets=0,pendingFan=false;
+function renderFans(){
+  $('#fan-visits').textContent=fanVisits;$('#fan-tickets').textContent=fanTickets;
+  $('#fan-reserve').disabled=!pendingFan||fanTickets>=3;
+  $('#fan-visit').disabled=fanTickets>=3;
+}
+$('#fan-visit').addEventListener('click',()=>{
+  fanVisits++;pendingFan=true;renderFans();
+  $('#fan-feedback').textContent='Vizită nouă atribuită linkului B. Simulăm deschiderea paginii artistei; nu presupunem ascultare.';
+});
+$('#fan-reserve').addEventListener('click',()=>{
+  if(!pendingFan||fanTickets>=3)return;
+  fanTickets++;pendingFan=false;renderFans();
+  $('#fan-feedback').textContent='Rezervare fictivă înregistrată o singură dată. Capacitate rămasă: '+(3-fanTickets)+' / 3. Fără plată.';
+});
+$('#fan-reset').addEventListener('click',()=>{fanVisits=fanTickets=0;pendingFan=false;renderFans();$('#fan-feedback').textContent='Demo resetat. Vizitele și rezervările sunt separate.'});
+renderFans();renderRelease();
 for (const el of [a,b,$('#record')]) el.onerror=()=>{
   if (el===$('#record') ? mode==='4' : ['1','2','3'].includes(mode) && (mode!=='1'||el===b)) unavailable();
 };
@@ -723,6 +1237,6 @@ document.addEventListener('visibilitychange',()=>{
   }
   refreshOcean();
 });
-show('1');
+show('v');
 </script>
 </html>

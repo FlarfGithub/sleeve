@@ -88,6 +88,53 @@ class AuthenticationTest extends TestCase
         $this->getJson('/api/workspace/albums')->assertOk();
     }
 
+    public function test_web_remember_me_is_opt_in_and_logout_revokes_it(): void
+    {
+        $user = $this->artist();
+        $recaller = Auth::guard('web')->getRecallerName();
+        $initialToken = $user->getRememberToken();
+        $ordinaryLogin = $this->postJson('/api/auth/login', self::LOGIN)->assertOk();
+        $this->assertSame($initialToken, $user->refresh()->getRememberToken());
+        $this->assertNotContains($recaller, array_map(fn ($cookie) => $cookie->getName(), $ordinaryLogin->headers->getCookies()));
+        $this->postJson('/api/auth/logout')->assertOk();
+
+        $response = $this->postJson('/api/auth/login', self::LOGIN + ['remember' => true])->assertOk();
+        $this->assertNotNull($user->refresh()->getRememberToken());
+        $this->assertContains($recaller, array_map(fn ($cookie) => $cookie->getName(), $response->headers->getCookies()));
+        $previousToken = $user->getRememberToken();
+        $this->postJson('/api/auth/logout')->assertOk();
+        $this->assertNotSame($previousToken, $user->refresh()->getRememberToken());
+        Auth::forgetGuards();
+        $this->getJson('/api/workspace/albums')->assertUnauthorized();
+    }
+
+    public function test_web_remember_me_starts_only_after_second_factor(): void
+    {
+        $user = $this->artist();
+        $this->actingAs($user);
+        $secret = $this->postJson('/api/auth/mfa/begin', ['current_password' => self::LOGIN['password']])->assertOk()->json('secret');
+        $codes = $this->postJson('/api/auth/mfa/enable', [
+            'current_password' => self::LOGIN['password'],
+            'code' => app(Google2FA::class)->getCurrentOtp($secret),
+        ])->assertOk()->json('recovery_codes');
+        $this->postJson('/api/auth/logout')->assertOk();
+        $beforeChallenge = $user->refresh()->getRememberToken();
+
+        $pending = $this->postJson('/api/auth/login', self::LOGIN + ['remember' => true])
+            ->assertOk()->assertJsonPath('redirect', '/two-factor');
+        $recaller = Auth::guard('web')->getRecallerName();
+        $this->assertNotContains($recaller, array_map(fn ($cookie) => $cookie->getName(), $pending->headers->getCookies()));
+        $this->assertSame($beforeChallenge, $user->refresh()->getRememberToken());
+        Auth::forgetGuards();
+        $this->getJson('/api/workspace/albums')->assertUnauthorized();
+
+        $challenge = $this->postJson('/api/auth/challenge', ['code' => $codes[0]])
+            ->assertOk()->assertJsonPath('redirect', '/workspace');
+        $this->assertContains($recaller, array_map(fn ($cookie) => $cookie->getName(), $challenge->headers->getCookies()));
+        $this->assertNotNull($user->refresh()->getRememberToken());
+        $this->getJson('/api/workspace/albums')->assertOk();
+    }
+
     public function test_web_password_change_returns_the_rotated_csrf_token(): void
     {
         $this->actingAs($user = $this->artist())->withSession(['_token' => 'previous-token']);

@@ -45,9 +45,9 @@ final class SessionController extends Controller
         if (!$ok) throw ValidationException::withMessages(['captcha_token' => 'Verificarea CAPTCHA a eșuat. Încearcă din nou.']);
     }
 
-    private function loginResponse(Request $request, User $user)
+    private function loginResponse(Request $request, User $user, bool $remember = false)
     {
-        Auth::login($user);
+        Auth::login($user, $remember);
         $request->session()->regenerate();
         $user->forceFill(['last_login_at' => now(), 'last_login_ip' => $request->ip()])->save();
         RateLimiter::clear('login:'.hash('sha256', $user->email.'|'.$request->ip()));
@@ -89,7 +89,9 @@ final class SessionController extends Controller
     public function login(Request $request)
     {
         $email = $this->email($request);
-        $password = $request->validate(['password' => 'required|string|max:128'])['password'];
+        $data = $request->validate(['password' => 'required|string|max:128', 'remember' => 'sometimes|boolean']);
+        $password = $data['password'];
+        $remember = (bool) ($data['remember'] ?? false);
         $this->captcha($request);
         $key = 'login:'.hash('sha256', $email.'|'.$request->ip());
         abort_if(RateLimiter::tooManyAttempts($key, 5), 429, 'Prea multe încercări.');
@@ -102,10 +104,10 @@ final class SessionController extends Controller
         if (Hash::needsRehash($user->password)) $user->forceFill(['password' => $password])->save();
         if ($user->two_factor_enabled) {
             $request->session()->regenerate();
-            $request->session()->put('mfa.pending', ['id' => $user->id, 'until' => now()->addMinutes(5)->timestamp, 'password' => hash('sha256', $user->password)]);
+            $request->session()->put('mfa.pending', ['id' => $user->id, 'until' => now()->addMinutes(5)->timestamp, 'password' => hash('sha256', $user->password), 'remember' => $remember]);
             return response()->json(['redirect' => '/two-factor']);
         }
-        return $this->loginResponse($request, $user);
+        return $this->loginResponse($request, $user, $remember);
     }
 
     public function challenge(Request $request)
@@ -121,7 +123,7 @@ final class SessionController extends Controller
         if (!$this->consumeCode($user, $code)) throw ValidationException::withMessages(['code' => 'Cod invalid sau deja utilizat.']);
         RateLimiter::clear($key);
         $request->session()->forget('mfa.pending');
-        return $this->loginResponse($request, $user);
+        return $this->loginResponse($request, $user, (bool) ($pending['remember'] ?? false));
     }
 
     private function consumeCode(User $user, string $code): bool

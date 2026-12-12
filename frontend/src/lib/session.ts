@@ -20,7 +20,7 @@ export async function request<T = Record<string, unknown>>(path: string, method 
 }
 export function canNavigate(path: string) {
   return ["/", "/workspace", "/verify-email", "/two-factor", "/login", "/account"].includes(path)
-    || /^\/events\/[A-Za-z0-9]{32}$/.test(path)
+    || /^\/events\/[A-Za-z0-9]{32}(?:\?via=[A-Za-z0-9]{32})?$/.test(path)
     || /^\/verify-email\/[1-9]\d*\/[a-f0-9]{40}\?expires=\d+&signature=[a-f0-9]{64}$/.test(path);
 }
 export function navigate(path: string) {
