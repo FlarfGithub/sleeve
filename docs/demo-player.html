@@ -455,6 +455,26 @@ nav button:focus-visible,.product-tabs button:focus-visible,#ui-enlarge:focus-vi
 @media(max-aspect-ratio:1/1){footer small{flex:0 1 auto}nav{justify-content:flex-start;column-gap:.22em}#ui-screen{max-height:none}.context-photo{height:110px}.showcase-bottom{grid-template-columns:1fr}.showcase-bottom button{justify-self:start}}
 @media(max-height:650px) and (min-aspect-ratio:1/1){.context-photo{height:72px}#ui-screen{max-height:36svh}}
 
+/* Landscape projector: fit the denser scenes without clipping or shrinking the films. */
+@media(min-width:1000px) and (min-aspect-ratio:4/3){
+  main:has(.module-slide:not([hidden])){padding-block:3.1svh 2.2svh}
+  .module-slide:is([data-scene="i"],[data-scene="b"],[data-scene="n"],[data-scene="o"],[data-scene="q"]){font-size:clamp(13px,1vw,16px)}
+  :is([data-scene="i"],[data-scene="b"],[data-scene="n"],[data-scene="o"],[data-scene="q"]) .module-card{padding:clamp(15px,1.35vw,22px);gap:.6em}
+  :is([data-scene="i"],[data-scene="b"],[data-scene="n"],[data-scene="o"],[data-scene="q"]) .scene-top{margin-bottom:.5em}
+  :is([data-scene="i"],[data-scene="b"],[data-scene="n"],[data-scene="o"],[data-scene="q"]) .module-note{margin-top:.8em!important}
+  .ai-slide{grid-template-columns:minmax(0,1.05fr) minmax(0,1.25fr) minmax(190px,.84fr);gap:clamp(12px,1.6vw,24px)}
+  .ai-slide .module-intro,.ai-films,.ai-controls{grid-column:auto;grid-row:auto}
+  .ai-films figure{max-width:min(100%,calc(53svh * 9 / 16))}
+  .ai-films video{max-height:53svh}
+  .ai-slide .evidence-steps{margin-top:.65em}
+  .roadmap-list{gap:.35em}
+  .roadmap-list>div{padding:.52em .7em;line-height:1.35}
+  .stakeholders>div,.plan-card,.economics>div{padding:.7em}
+  .stakeholders p,.plan-card p{margin:.25em 0}
+  [data-scene="b"] .flow{margin:.45em 0;gap:.35em}
+  [data-scene="o"] .module-card .module-note{margin-top:.2em!important}
+}
+
 </style>
 <main data-mode="1">
  <div id="light"></div><canvas id="sea" aria-hidden="true"></canvas>
@@ -587,9 +607,9 @@ nav button:focus-visible,.product-tabs button:focus-visible,#ui-enlarge:focus-vi
    <article class="module-slide ai-slide" data-scene="i" hidden>
     <div class="module-intro"><span class="tag">06 / Jackpot × fal · AI video real</span>
      <h2>Un set de asset-uri.<br>Două campanii diferite.</h2>
-     <p>Din trei imagini de referință, Kling v3 a generat două hook-uri de 3 secunde și un corp de 12 secunde. Jackpot le-a randat ca MP4-uri A/B cu audio. Mai jos, două <em>editări editoriale pentru prezentare</em> pornesc de la aceste exporturi: A promovează single-ul, B explorează interesul pentru un concert, cu fotografie, mesaje și CTA diferite.</p>
+     <p>Kling v3 a generat două hook-uri de 3 secunde și un corp de 12 secunde din trei imagini. Jackpot le-a randat în MP4-uri A/B cu audio. Două editări editoriale arată cum promovăm single-ul și un concert cu mesaje și CTA diferite.</p>
      <div class="evidence-steps"><div><strong>AI verificabil</strong><small>3 secvențe fal / Kling v3 · import privat cu hash</small></div><div><strong>Două direcții</strong><small>A: lansare muzicală · B: concert / Fan Hub</small></div><div><strong>15 s / 9:16</strong><small>MP4 H.264 + AAC · 720 × 1280 · 30 fps</small></div></div>
-     <p class="module-note">Secvențele video AI și exporturile originale Jackpot există în backend. Suprapunerile de text, fotografiile și apelurile la acțiune din aceste două exemple sunt montate local cu FFmpeg pentru prezentare; nu reprezintă încă o rețetă backend Jackpot. Redarea nu face apeluri plătite.</p>
+     <p class="module-note">Video AI și exporturi Jackpot originale în backend. Textele, fotografiile și CTA-urile sunt editate local cu FFmpeg; automatizarea lor în Jackpot rămâne planificată. Redare offline.</p>
     </div>
     <div class="ad-preview ai-films" aria-label="Două concepte video AI, variantele A și B">
       <figure><video id="ai-example-a" src="../demo-assets/jackpot-creative-A.mp4" preload="metadata" playsinline aria-label="Reclamă A: teaser pentru single, cadre Kling, copertă și titluri animate"></video><figcaption>A · Single teaser<small>Film AI + tipografie + copertă · «Descoperă single-ul»</small></figcaption></figure>
