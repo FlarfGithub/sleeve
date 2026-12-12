@@ -49,8 +49,14 @@ if (process.argv.includes('--verify')) {
     assert.equal(video.r_frame_rate,'30/1', 'AI render frame rate: '+variant);
     assert.equal(Number(video.duration),15, 'AI render duration: '+variant);
     assert.equal(Number(audio.duration),15, 'AI audio duration: '+variant);
+    const creative = probe(local('../demo-assets/jackpot-creative-' + variant + '.mp4'));
+    const creativeVideo = creative.streams.find(s => s.codec_type === 'video');
+    const creativeAudio = creative.streams.find(s => s.codec_type === 'audio');
+    assert.equal(creativeVideo.r_frame_rate,'30/1', 'Editorial creative frame rate: '+variant);
+    assert.ok(Math.abs(Number(creativeVideo.duration)-15)<.1, 'Editorial creative duration: '+variant);
+    assert.ok(Math.abs(Number(creativeAudio.duration)-15)<.1, 'Editorial creative audio: '+variant);
   }
-  console.log(`Verified 3 mastered audio previews, 24 s source, two 15 s local exports, ${differentHooks}/90 different hook frames, 360 identical body frames and matching audio; both real AI/Jackpot ads contain 15 s video and audio at 30 fps.`);
+  console.log(`Verified 3 mastered audio previews, 24 s source, two 15 s local exports, ${differentHooks}/90 different hook frames, 360 identical body frames and matching audio; two real AI/Jackpot ads and two diverse editorial creatives contain 15 s video and audio at 30 fps.`);
 }
 
 const read = path => readFileSync(new URL(path, import.meta.url));

@@ -496,20 +496,20 @@ dialog button{background:#254675;border-radius:.4em}
    </article>
    <article class="module-slide" data-scene="i" hidden>
     <div class="module-intro"><span class="tag">07 / Jackpot × fal · AI video real</span>
-     <h2>AI produce cadrele.<br>Jackpot face montajul.</h2>
-     <p>Din trei imagini de referință, Kling v3 a generat două intro-uri de câte 3 secunde și un cadru video comun de 12 secunde. Jackpot a montat două reclame verticale cu intro A/B diferit, corp comun și aceeași piesă.</p>
-     <div class="evidence-steps"><div><strong>3 surse AI</strong><small>fal / Kling v3 image-to-video · request-uri confirmate</small></div><div><strong>2 × 15 s</strong><small>A/B 1080 × 1920 · 30 fps · H.264 + AAC</small></div><div><strong>Montaj real</strong><small>3 s hook alternativ + 12 s corp comun + audio</small></div></div>
-     <p class="module-note">Filmarea AI este deja generată și importată în backend, cu request ID și SHA-256. Aceste fișiere sunt exporturile reale; butoanele redau local, fără un nou apel plătit către API. Costul și generarea la cerere depind de provider.</p>
+     <h2>Un set de asset-uri.<br>Două campanii diferite.</h2>
+     <p>Din trei imagini de referință, Kling v3 a generat două hook-uri de 3 secunde și un corp de 12 secunde. Jackpot le-a randat ca MP4-uri A/B cu audio. Mai jos, două <em>editări editoriale pentru prezentare</em> pornesc de la aceste exporturi: A promovează single-ul, B explorează interesul pentru un concert, cu fotografie, mesaje și CTA diferite.</p>
+     <div class="evidence-steps"><div><strong>AI verificabil</strong><small>3 secvențe fal / Kling v3 · import privat cu hash</small></div><div><strong>Două direcții</strong><small>A: lansare muzicală · B: concert / Fan Hub</small></div><div><strong>15 s / 9:16</strong><small>MP4 H.264 + AAC · 720 × 1280 · 30 fps</small></div></div>
+     <p class="module-note">Secvențele video AI și exporturile originale Jackpot există în backend. Suprapunerile de text, fotografiile și apelurile la acțiune din aceste două exemple sunt montate local cu FFmpeg pentru prezentare; nu reprezintă încă o rețetă backend Jackpot. Redarea nu face apeluri plătite.</p>
     </div>
     <div class="module-card stack">
-     <div class="scene-top"><span class="tag">Mira Vale · Unde scurte / AI creative A/B</span><span class="pill good">fal READY → Jackpot MP4</span></div>
+     <div class="scene-top"><span class="tag">Mira Vale · două concepte social din video AI real</span><span class="pill good">Kling + Jackpot + edit local</span></div>
      <div class="ad-preview">
-      <figure><video id="ai-example-a" src="../demo-assets/jackpot-ai-A.mp4" preload="metadata" playsinline aria-label="Reclamă A: intro generat Kling, corp AI comun, montaj Jackpot"></video><figcaption>A · Portret cinematic<small>Intro AI A → corp video AI comun</small></figcaption></figure>
-      <figure><video id="ai-example-b" src="../demo-assets/jackpot-ai-B.mp4" preload="metadata" playsinline aria-label="Reclamă B: intro generat Kling, corp AI comun, montaj Jackpot"></video><figcaption>B · Alt unghi, același release<small>Intro AI B → corp video AI comun</small></figcaption></figure>
+      <figure><video id="ai-example-a" src="../demo-assets/jackpot-creative-A.mp4" preload="metadata" playsinline aria-label="Reclamă A: teaser pentru single, cadre Kling, copertă și titluri animate"></video><figcaption>A · Single teaser<small>Film AI + tipografie + copertă · «Descoperă single-ul»</small></figcaption></figure>
+      <figure><video id="ai-example-b" src="../demo-assets/jackpot-creative-B.mp4" preload="metadata" playsinline aria-label="Reclamă B: promovare concert, cadre Kling, concert și apel la acțiune"></video><figcaption>B · Concert / community<small>Film AI + fotografie live + Fan Hub · «În ce oraș?»</small></figcaption></figure>
      </div>
      <div class="row"><button id="ai-play-a" class="primary">▶ Redă AI A</button><button id="ai-play-b" class="primary">▶ Redă AI B</button><button id="ai-stop">■ Oprește</button></div>
-     <p id="ai-state" class="state-line" role="status">Alege A sau B și compară două exporturi Jackpot cu secvențe video generate de AI. Muzica de fundal se oprește aici.</p>
-     <div class="code-flow">Imagine de referință → fal Kling v3 (A / B / body) → import privat cu hash → Jackpot FFmpeg → MP4 A/B → Hub + campanie</div>
+     <p id="ai-state" class="state-line" role="status">Alege A pentru lansarea single-ului sau B pentru un concept de concert. Ambele includ video AI și audio reale; muzica de fundal se oprește aici.</p>
+     <div class="code-flow">Imagine → fal Kling v3 → import cu hash → Jackpot MP4 original → edit editorial local + CTA → concepte social → Hub / campanie</div>
      <button id="ai-campaign">Continuă către artist site și campanii →</button>
     </div>
    </article>
@@ -586,8 +586,8 @@ dialog button{background:#254675;border-radius:.4em}
      <div class="roadmap-list">
       <div><span><strong>Identitate + Studio + Album Engine</strong><small>Autentificare, fișiere private, editare copertă, aprobare, versiuni</small></span><span class="pill good">Implementat</span></div>
       <div><span><strong>Release + distribuție</strong><small>Pachete versionate, 40 destinații demo, validări și corecții per magazin; livrare DSP simulată</small></span><span class="pill">Mixt</span></div>
-      <div><span><strong>Mastering + Jackpot Engine + AI video</strong><small>3 profiluri FFmpeg și aprobare WAV; MP4 A/B; 3 secvențe Kling v3 importate și montate prin Jackpot în două reclame reale</small></span><span class="pill good">Demo real</span></div>
-      <div><span><strong>Site + campanie</strong><small>Hub public, linkuri atribuite, player și evenimente gratuite; social autopost viitor</small></span><span class="pill">Mixt</span></div>
+      <div><span><strong>Mastering + Jackpot Engine + AI video</strong><small>3 profiluri FFmpeg și aprobare privată WAV 24-bit; MP4 A/B; 3 secvențe Kling v3 importate și montate. Conceptele cu text/fotografii de aici sunt editări locale.</small></span><span class="pill good">Implementat + concept</span></div>
+      <div><span><strong>Artist site + Hub + campanie</strong><small>Pagină publică de artist distinctă de Hub-ul unui release; linkuri atribuite, player, evenimente gratuite și rezervări verificate; social autopost viitor</small></span><span class="pill">Mixt</span></div>
       <div><span><strong>Merch + promo + Tickets extins</strong><small>Print fulfillment, curator matching, paid tiers, finanțare, plăți</small></span><span class="pill">Planificat</span></div>
       <div><span><strong>Servicii AI și parteneri</strong><small>fal: cover-draft, fill, transcribe, plan, video analysis și demo-video; integrarea video fal a produs deja asset-uri reale. Alte fluxuri necesită provider, acord și cost.</small></span><span class="pill">Mixt</span></div>
      </div>
@@ -656,7 +656,7 @@ dialog button{background:#254675;border-radius:.4em}
  <strong>Ghidul demo-ului</strong>
  <p>Parcurgere: V · viziune; S · mastering FFmpeg real și spectru live; A · copertă; U · release; J · compozitor Jackpot; E · reclame locale MP4 A/B; AI · reclame cu filmări generate Kling; W · site/merch; G · promovare; X · campanii și rezervări; K · bilete și finanțare simulată; Q · implementări și roadmap; 5 · final.</p>
  <p>R pornește turul vizual automat. ← și → schimbă scena. În S, apasă ▶ Ascultă pentru spectrul real. În A și U, aprobă și importă explicit. În J, compune și exportă WebM. În W, G și K, schimbă parametrii pentru simulări interactive.</p>
- <p>E prezintă două exporturi FFmpeg locale, iar AI prezintă două reclame generate pornind de la filmări reale fal/Kling și montate de Jackpot. În ambele scene poți reda A/B. Compozitorul din J exportă WebM. T și D sunt scurtături opționale pentru echipă.</p>
+ <p>E prezintă cele două exporturi FFmpeg locale A/B. AI prezintă două concepte social diferite, editate local din filmările reale fal/Kling și exporturile Jackpot, cu fotografii și titluri adăugate pentru prezentare. Compozitorul din J exportă WebM. T și D sunt scurtături opționale pentru echipă.</p>
  <p>Coloana sonoră pornește după primul clic sau prima tastă de navigare, doar pe scenele fără audiție dedicată. M și butonul ♫ comută muzica și efectele. C ascunde comenzile, F comută ecranul complet, H deschide ajutorul. Esc oprește turul. La schimbarea filei, muzica se suspendă.</p>
  <form method="dialog"><button>Înapoi la player</button></form>
 </dialog>
@@ -1520,14 +1520,14 @@ function stopAiExamples(){
     video.pause();
     try{video.currentTime=0}catch{}
   }
-  $('#ai-state').textContent='Exporturi AI + Jackpot existente. Selectează o variantă pentru a o reda.';
+  $('#ai-state').textContent='Două concepte editate din video AI + Jackpot existente. Selectează unul.';
 }
 async function playAiExample(variant){
   stopAiExamples();
   if(mode!=='i')return;
   const active=aiExamples[variant];
   active.muted=muted;
-  $('#ai-state').textContent='Redare AI '+variant+' · intro Kling 3 s + corp comun Kling 12 s · audio montat de Jackpot.';
+  $('#ai-state').textContent='Redare '+variant+' · '+(variant==='A'?'single teaser':'concept concert / Fan Hub')+' · video Kling + Jackpot, montaj editorial FFmpeg.';
   try{await active.play()}
   catch(error){$('#ai-state').textContent='Nu se poate reda fișierul AI MP4: '+error.message}
 }
@@ -1536,8 +1536,8 @@ $('#ai-play-b').addEventListener('click',()=>playAiExample('B'));
 $('#ai-stop').addEventListener('click',stopAiExamples);
 $('#ai-campaign').addEventListener('click',()=>show('w'));
 for(const [variant,video] of Object.entries(aiExamples)){
-  video.addEventListener('ended',()=>{$('#ai-state').textContent='AI '+variant+' s-a încheiat. Compară celălalt hook.'});
-  video.addEventListener('error',()=>{$('#ai-state').textContent='Fișierul jackpot-ai-'+variant+'.mp4 lipsește. Deschide pachetul HTML regenerat.'});
+  video.addEventListener('ended',()=>{$('#ai-state').textContent='Conceptul '+variant+' s-a încheiat. Compară cealaltă campanie.'});
+  video.addEventListener('error',()=>{$('#ai-state').textContent='Fișierul jackpot-creative-'+variant+'.mp4 lipsește. Deschide pachetul HTML regenerat.'});
 }
 
 const tierPrice={early:40,general:65,vip:120};
