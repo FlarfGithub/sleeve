@@ -38,7 +38,7 @@ main{
 [data-mode="2"] #light,[data-mode="3"] #light{transform:translateX(-4vw)}
 :is([data-mode="d"],[data-mode="t"]) #light{transform:translate(-5vw,-10vh) scale(1.4)}
 #concert{
-  background:linear-gradient(90deg,#030b1dde 3%,#041532a8 55%,#04153211),linear-gradient(0deg,#060d20d9,transparent 50%,transparent 80%,#060d2066),url("../frontend/src/assets/concert.webp") center center/cover;
+  background:linear-gradient(90deg,#030b1dde 3%,#041532a8 55%,#04153211),linear-gradient(0deg,#060d20d9,transparent 50%,transparent 80%,#060d2066),url("../resources/js/assets/concert.webp") center center/cover;
   opacity:0;transform:scale(1.14);transition:opacity .8s,transform 1.2s var(--ease);
 }
 [data-mode="5"] #concert{opacity:1;transform:none;transition:opacity 1s,transform 12s cubic-bezier(.1,.6,.27,1)}
@@ -206,10 +206,10 @@ dialog button{background:#254675;border-radius:.4em}
 #error{position:absolute;left:5vw;bottom:11%;max-width:70%;z-index:5;padding:.8em 1em;border-radius:.4em;background:#091029;color:#ffd4a6;font-size:max(14px,1.25vw)}
 
 /* A release is the central unit: the interactive scenes share one stage. */
-:is([data-mode="v"],[data-mode="s"],[data-mode="a"],[data-mode="u"],[data-mode="j"],[data-mode="x"],[data-mode="w"],[data-mode="g"],[data-mode="k"],[data-mode="q"]) #copy,
-:is([data-mode="v"],[data-mode="s"],[data-mode="a"],[data-mode="u"],[data-mode="j"],[data-mode="x"],[data-mode="w"],[data-mode="g"],[data-mode="k"],[data-mode="q"]) #visual{opacity:0;pointer-events:none}
+:is([data-mode="v"],[data-mode="s"],[data-mode="a"],[data-mode="u"],[data-mode="j"],[data-mode="e"],[data-mode="x"],[data-mode="w"],[data-mode="g"],[data-mode="k"],[data-mode="q"]) #copy,
+:is([data-mode="v"],[data-mode="s"],[data-mode="a"],[data-mode="u"],[data-mode="j"],[data-mode="e"],[data-mode="x"],[data-mode="w"],[data-mode="g"],[data-mode="k"],[data-mode="q"]) #visual{opacity:0;pointer-events:none}
 #modules{position:absolute;inset:0;z-index:3;display:grid;align-items:center;opacity:0;pointer-events:none;transition:opacity .35s}
-:is([data-mode="v"],[data-mode="s"],[data-mode="a"],[data-mode="u"],[data-mode="j"],[data-mode="x"],[data-mode="w"],[data-mode="g"],[data-mode="k"],[data-mode="q"]) #modules{opacity:1;pointer-events:auto}
+:is([data-mode="v"],[data-mode="s"],[data-mode="a"],[data-mode="u"],[data-mode="j"],[data-mode="e"],[data-mode="x"],[data-mode="w"],[data-mode="g"],[data-mode="k"],[data-mode="q"]) #modules{opacity:1;pointer-events:auto}
 .module-slide{display:grid;grid-template-columns:minmax(0,.88fr) minmax(0,1.12fr);gap:4vw;align-items:center;width:100%;max-height:100%}
 .module-intro h2{font-size:clamp(34px,4.2vw,70px);margin:.23em 0;max-width:12ch;text-wrap:balance}
 .module-intro p{max-width:38ch;font-size:clamp(15px,1.42vw,21px);line-height:1.55}
@@ -331,9 +331,9 @@ dialog button{background:#254675;border-radius:.4em}
   #paper{width:min(100%,var(--film)*1.6)}
   nav{width:100%;justify-content:space-between;gap:0}nav button{padding-inline:.27em}
   #modules{position:absolute;inset:0}
-  :is([data-mode="v"],[data-mode="s"],[data-mode="a"],[data-mode="u"],[data-mode="j"],[data-mode="x"],[data-mode="w"],[data-mode="g"],[data-mode="k"],[data-mode="q"]) section{display:block}
-  :is([data-mode="v"],[data-mode="s"],[data-mode="a"],[data-mode="u"],[data-mode="j"],[data-mode="x"],[data-mode="w"],[data-mode="g"],[data-mode="k"],[data-mode="q"]) :is(#copy,#visual){display:none}
-  :is([data-mode="v"],[data-mode="s"],[data-mode="a"],[data-mode="u"],[data-mode="j"],[data-mode="x"],[data-mode="w"],[data-mode="g"],[data-mode="k"],[data-mode="q"]) #modules{position:relative;inset:auto}
+  :is([data-mode="v"],[data-mode="s"],[data-mode="a"],[data-mode="u"],[data-mode="j"],[data-mode="e"],[data-mode="x"],[data-mode="w"],[data-mode="g"],[data-mode="k"],[data-mode="q"]) section{display:block}
+  :is([data-mode="v"],[data-mode="s"],[data-mode="a"],[data-mode="u"],[data-mode="j"],[data-mode="e"],[data-mode="x"],[data-mode="w"],[data-mode="g"],[data-mode="k"],[data-mode="q"]) :is(#copy,#visual){display:none}
+  :is([data-mode="v"],[data-mode="s"],[data-mode="a"],[data-mode="u"],[data-mode="j"],[data-mode="e"],[data-mode="x"],[data-mode="w"],[data-mode="g"],[data-mode="k"],[data-mode="q"]) #modules{position:relative;inset:auto}
   .module-slide{grid-template-columns:1fr;gap:2svh}
   .module-intro h2{max-width:none;font-size:clamp(32px,8vw,54px)}
   .module-intro p{font-size:15px}
@@ -383,14 +383,14 @@ dialog button{background:#254675;border-radius:.4em}
     </div>
     <div class="module-card">
      <div class="scene-top"><span class="tag">SLEEVE / Tools for Artists</span><span class="pill good">Prototype + demo local</span></div>
-     <div class="flow"><span>Master</span><i>→</i><span>Copertă</span><i>→</i><span>Release aprobat</span><i>→</i><span>Jackpot</span><i>→</i><span>Fani</span></div>
+     <div class="flow"><span>Master + copertă</span><i>→</i><span>Aprobare privată</span><i>→</i><span>Jackpot A/B</span><i>→</i><span>Link de campanie</span><i>→</i><span>Hub + tickets</span></div>
      <div class="feature-grid">
       <div><strong>Album Engine</strong><small>Versiuni private, editare copertă, aprobare explicită.</small></div>
       <div><strong>Distribuție</strong><small>Metadate + stare per magazin; trimitere simulată.</small></div>
       <div><strong>Jackpot Engine</strong><small>Rețete din asset-uri reale, timeline și MP4 prin FFmpeg local.</small></div>
       <div><strong>Growth & Tickets</strong><small>Hub artist, link atribuit și rezervări de eveniment.</small></div>
      </div>
-     <p class="state-line">Ideea: o singură versiune aprobată alimentează toate materialele publice. Proiectul artistic rămâne sub controlul artistului.</p>
+     <p class="state-line">Fluxul există în module distincte: artistul aprobă materialele, le importă explicit în Jackpot, creează variante de reclamă și poate conecta fiecare variantă la o pagină de fan. Publicarea automată la DSP și social media rămâne planificată.</p>
     </div>
    </article>
    <article class="module-slide" data-scene="s" hidden>
@@ -410,7 +410,7 @@ dialog button{background:#254675;border-radius:.4em}
      <div class="specs"><span id="audio-eq">EQ: bypass</span><span id="audio-dynamics">Compresie: bypass</span><span>Volum de ascultare compensat orientativ</span></div>
      <button id="audio-approve">Aprobă alegerea audio</button>
      <p class="state-line" id="audio-feedback" role="status">Alege un tratament, pornește audio și ascultă diferența reală.</p>
-     <audio id="master-audio" src="../frontend/src/demo.mp3" preload="auto" hidden></audio>
+     <audio id="master-audio" src="../resources/js/demo.mp3" preload="auto" hidden></audio>
     </div>
    </article>
    <article class="module-slide" data-scene="a" hidden>
@@ -422,7 +422,7 @@ dialog button{background:#254675;border-radius:.4em}
     <div class="module-card stack">
      <div class="scene-top"><span class="tag">Copertă / revizie <span id="cover-version">v1</span></span><span class="pill">Imagine sursă blocată</span></div>
      <div class="cover-layout">
-      <div id="cover-preview"><img src="../frontend/src/assets/mira.webp" alt="Sursa vizuală aprobată pentru demo"><span class="cover-lock">🔒 sursă</span><strong class="cover-name" id="cover-name">UNDE SCURTE</strong></div>
+      <div id="cover-preview"><img src="../resources/js/assets/mira.webp" alt="Sursa vizuală aprobată pentru demo"><span class="cover-lock">🔒 sursă</span><strong class="cover-name" id="cover-name">UNDE SCURTE</strong></div>
       <div class="cover-fields">
        <label>Text editabil <input id="cover-title" type="text" maxlength="42" value="UNDE SCURTE"></label>
        <label>Preset grafic <select id="cover-style"><option value="cover-default">Original</option><option value="cover-flyer">Flyer</option><option value="cover-type">Typographic</option></select></label>
@@ -453,8 +453,8 @@ dialog button{background:#254675;border-radius:.4em}
    </article>
    <article class="module-slide" data-scene="j" hidden>
     <div class="module-intro"><span class="tag">05 / Jackpot Engine · live composer</span>
-     <h2>Asset-uri → timeline → Reel.</h2>
-     <p>Din copertă și master: un video vertical. Dacă există un clip, îl poți integra. Schimbă rețeta, textul și începutul muzical; fiecare cadru se compune live.</p>
+     <h2>Jackpot compune reclamele.</h2>
+     <p>Masterul, coperta și eventual videoclipul intră într-o rețetă. Timeline-ul combină imaginea, mișcarea și secvența muzicală. Modifică parametrii pentru a vedea compoziția live.</p>
      <p class="module-note">Canvas + MediaRecorder exportă un WebM local cu audio. MP4-urile pregătite sunt randate separat de backend prin FFmpeg; exportul browser nu le substituie.</p>
     </div>
     <div class="module-card">
@@ -468,21 +468,41 @@ dialog button{background:#254675;border-radius:.4em}
        <div class="row"><button id="jack-export" class="primary">● Exportă WebM + audio</button></div>
        <a id="jack-download" href="#" download="Sleeve-Jackpot-Demo.webm" hidden>↓ Descarcă video</a>
        <p id="jack-feedback" class="state-line" role="status">Schimbă parametrii pentru a recompune fiecare cadru.</p>
+       <button id="jack-examples">Vezi reclamele MP4 A/B reale →</button>
       </div>
      </div>
      <video id="jack-footage" src="../demo-assets/stan-zoom-B.mp4" preload="auto" muted playsinline hidden></video>
-     <audio id="jack-audio" src="../frontend/src/demo.mp3" preload="auto" hidden></audio>
+     <audio id="jack-audio" src="../resources/js/demo.mp3" preload="auto" hidden></audio>
+    </div>
+   </article>
+   <article class="module-slide" data-scene="e" hidden>
+    <div class="module-intro"><span class="tag">06 / Jackpot · exporturi social media</span>
+     <h2>Două reclame.<br>Același release.</h2>
+     <p>Acestea sunt fișiere MP4 reale, pregătite din masterul și asset-urile demo. A păstrează coperta fixă; B folosește un zoom și un chenar în introducere. Apasă pe fiecare pentru a compara.</p>
+     <div class="evidence-steps"><div><strong>0–3 s</strong><small>Hook vizual A/B diferit · 90 cadre la 30 fps</small></div><div><strong>3–15 s</strong><small>Conținut identic și același audio</small></div><div><strong>9:16 MP4</strong><small>H.264 + AAC · 1080 × 1920 · FFmpeg</small></div></div>
+     <p class="module-note">Export local real. Redarea este live în acest player; încărcarea pe TikTok, Reels sau Shorts nu este automatizată.</p>
+    </div>
+    <div class="module-card stack">
+     <div class="scene-top"><span class="tag">Output / music_video_ab</span><span class="pill good">Două MP4 randate</span></div>
+     <div class="ad-preview">
+      <figure><video id="ad-example-a" src="../demo-assets/stan-zoom-A.mp4" preload="metadata" playsinline aria-label="Reclamă social media varianta A"></video><figcaption>A · copertă fixă<small>Intro control</small></figcaption></figure>
+      <figure><video id="ad-example-b" src="../demo-assets/stan-zoom-B.mp4" preload="metadata" playsinline aria-label="Reclamă social media varianta B"></video><figcaption>B · zoom + chenar<small>Intro alternativ</small></figcaption></figure>
+     </div>
+     <div class="row"><button id="ad-play-a" class="primary">▶ Redă A</button><button id="ad-play-b" class="primary">▶ Redă B</button><button id="ad-stop">■ Oprește</button></div>
+     <p id="ad-state" class="state-line" role="status">Alege A sau B. Audio-ul aparține clipului selectat; muzica de fundal rămâne oprită.</p>
+     <div class="code-flow">POST /api/demo/v1/releases/{id}/assets → POST /api/demo/v1/releases/{id}/jackpot → 202 + jobId → GET /api/demo/v1/jobs/{jobId} → MP4 A/B</div>
+     <button id="ad-campaign">Următorul pas: linkul de campanie →</button>
     </div>
    </article>
    <article class="module-slide" data-scene="w" hidden>
-    <div class="module-intro"><span class="tag">06 / Site-ul artistului + merch</span>
+    <div class="module-intro"><span class="tag">07 / Site-ul artistului + merch</span>
      <h2>Un spațiu care aparține artistului.</h2>
      <p>Un hub public construit din release, copertă și identitatea artistului. Schimbă acțiunea principală și produsul fără să reconstruiești pagina.</p>
      <p class="module-note">Publicarea hubului și legăturile către streaming există în aplicație. Previzualizarea de produs, personalizarea avansată și tipărirea sunt direcții de produs.</p>
     </div>
     <div class="module-card stack">
      <div class="scene-top"><span class="tag">Mira Vale · microsite de fan</span><span class="pill good">Hub publicabil · existent</span></div>
-     <div class="site-preview"><img src="../frontend/src/assets/mira.webp" alt="Coperta demo a artistei"><div><small>SLEEVE / ARTIST SITE</small><h3>Mira Vale</h3><p>Unde scurte · single nou</p><strong id="site-main-action">▶ Ascultă piesa</strong></div></div>
+     <div class="site-preview"><img src="../resources/js/assets/mira.webp" alt="Coperta demo a artistei"><div><small>SLEEVE / ARTIST SITE</small><h3>Mira Vale</h3><p>Unde scurte · single nou</p><strong id="site-main-action">▶ Ascultă piesa</strong></div></div>
      <label>Acțiunea principală a vizitatorului <select id="site-cta"><option value="▶ Ascultă piesa">Ascultă piesa</option><option value="▷ Urmărește clipul">Urmărește clipul</option><option value="↗ Rezervă un loc">Rezervă bilet</option><option value="◇ Vezi merch">Vezi merch</option></select></label>
      <div class="row split"><span class="tag">Merch · concept interactiv</span><div class="demo-switches"><button id="merch-shirt" aria-pressed="true">Tricou</button><button id="merch-poster" aria-pressed="false">Poster</button></div></div>
      <div class="preview-product"><div class="product-art" id="merch-art">MV</div><div><strong id="merch-name">Tricou / emblemă Sleeve</strong><small id="merch-detail">Print frontal din motivul release-ului · fără comandă reală</small></div></div>
@@ -490,7 +510,7 @@ dialog button{background:#254675;border-radius:.4em}
     </div>
    </article>
    <article class="module-slide" data-scene="g" hidden>
-    <div class="module-intro"><span class="tag">07 / Growth · campanii și promo kit</span>
+    <div class="module-intro"><span class="tag">08 / Growth · campanii și promo kit</span>
      <h2>Ce postezi după release?</h2>
      <p>Din același material, Sleeve propune povești diferite: o notă vocală, un demo timpuriu sau un clip oficial. Fiecare variantă poate trimite către același hub printr-un link măsurabil.</p>
      <p class="module-note">Rețetele de mai jos sunt drafturi locale; procesarea generică de voice notes, curator matching și publicarea automată în platforme sunt pe roadmap.</p>
@@ -507,7 +527,7 @@ dialog button{background:#254675;border-radius:.4em}
     </div>
    </article>
    <article class="module-slide" data-scene="x" hidden>
-    <div class="module-intro"><span class="tag">06 / Link → hub → fan → tickets</span>
+    <div class="module-intro"><span class="tag">09 / Link → hub → fan → tickets</span>
      <h2>După clip, începe relația.</h2>
      <p>Fanii ajung în hubul artistei printr-un link cu variantă. Urmărim separat vizite și rezervări; pe site apar muzica, merch-ul și concertul.</p>
      <p class="module-note">Mai jos: simulare locală cu date fictive. În aplicație, linkurile /r/ și rezervările de evenimente gratuite au flux propriu.</p>
@@ -599,27 +619,24 @@ dialog button{background:#254675;border-radius:.4em}
    <button data-key="a" title="Artwork și aprobare">A</button>
    <button data-key="u" title="Release și distribuție simulată">U</button>
    <button data-key="j" title="Jackpot engine live">J</button>
+   <button data-key="e" title="Reclame MP4 A/B reale">E</button>
    <button data-key="w" title="Site artist și merch">W</button>
    <button data-key="g" title="Growth și promo">G</button>
-   <button data-key="2" title="Două clipuri MP4 reale">2</button>
-   <button data-key="9" title="Limita de 15 secunde">9</button>
-   <button data-key="3" title="90 cadre diferite">3</button>
-   <button data-key="4" title="Linkuri și capturi de test">4</button>
    <button data-key="x" title="Fan hub, campanie și tickets">X</button>
    <button data-key="k" title="Tickets și prag de finanțare">K</button>
    <button data-key="q" title="Funcții implementate și roadmap">Q</button>
    <button data-key="5" title="Final">5</button>
    <button data-key=" " id="action"></button>
-   <button data-key="r" id="reel" title="Tur vizual automat de ~90 s (R)">▶ Auto</button>
+   <button data-key="r" id="reel" title="Tur vizual automat (R)">▶ Auto</button>
    <button data-key="h" aria-label="Ajutor">?</button>
   </nav>
  </footer>
 </main>
 <dialog>
  <strong>Ghidul demo-ului</strong>
- <p>Parcurgere: V · viziune; S · audio live; A · artwork; U · release; J · Jackpot; W · site/merch; G · promovare; 2, 9, 3 și 4 · MP4 și dovezi; X · fan/rezervare; K · bilete și finanțare simulată; Q · implementări și roadmap; 5 · final.</p>
+ <p>Parcurgere: V · viziune; S · audiție și mastering în browser; A · copertă; U · release; J · compozitor Jackpot; E · reclame MP4 A/B reale; W · site/merch; G · promovare; X · campanii și rezervări; K · bilete și finanțare simulată; Q · implementări și roadmap; 5 · final.</p>
  <p>R pornește turul vizual automat. ← și → schimbă scena. În S, apasă ▶ Ascultă pentru spectrul real. În A și U, aprobă și importă explicit. În J, compune și exportă WebM. În W, G și K, schimbă parametrii pentru simulări interactive.</p>
- <p>2 afișează două exporturi MP4 locale. Spațiu redă primele trei secunde; P toate cele 15 secunde. 1 este vizualul solo, 9 limita temporală, 3 dovada de 90 cadre, 4 captura din test. T și D rămân scurtături opționale de prezentare a echipei.</p>
+ <p>E prezintă cele două exporturi MP4 A/B locale și butoanele lor de redare. Sunt randate în prealabil prin FFmpeg; demo-ul compoziției live din J exportă WebM. Pentru variantele MP4 sunt disponibile și 450 de cadre la 30 fps. T și D sunt scurtături opționale pentru prezentarea echipei.</p>
  <p>Coloana sonoră pornește după primul clic sau prima tastă de navigare, doar pe scenele fără audiție dedicată. M și butonul ♫ comută muzica și efectele. C ascunde comenzile, F comută ecranul complet, H deschide ajutorul. Esc oprește turul. La schimbarea filei, muzica se suspendă.</p>
  <form method="dialog"><button>Înapoi la player</button></form>
 </dialog>
@@ -629,8 +646,8 @@ const stage = $('main');
 const [a,b] = document.querySelectorAll('video');
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
 const frames = ['../demo-assets/before.png','../demo-assets/after.png'];
-const order = ['v','s','a','u','j','w','g','1','2','9','9+','9++','3','3+','3++','4','4+','x','k','q','5'];
-const interactiveModes = new Set(['v','s','a','u','j','w','g','x','k','q']);
+const order = ['v','s','a','u','j','e','w','g','x','k','q','5'];
+const interactiveModes = new Set(['v','s','a','u','j','e','w','g','x','k','q']);
 const shortcuts = new Set([...order.map(item=>item[0]),'t','d']);
 let mode, step = 0, running = false, measuring = false, muted = false, end = 3;
 let tick = 0, epoch = 0, tour = 0, visualTime = 0;
@@ -877,6 +894,7 @@ function show(next,index=0) {
   const proofStep = previous==='4' && next==='4';
   if (previous==='s' && next!=='s') pauseMasterAudio();
   if (previous==='j' && next!=='j') stopJackScene();
+  if (previous==='e' && next!=='e') stopAdExamples();
   mode = next;
   step = index;
   syncPresentationSound(previous,next);
@@ -909,7 +927,7 @@ function show(next,index=0) {
     '1':['Mira Vale','Unde scurte','Artistă fictivă'],
     '2':['Mira Vale / Unde scurte','La care v‑ați opri?','Aceeași piesă, două începuturi'],
     '3':['Cadre la 30 fps',(45*step)+' / 90',''],
-    '4':['Accesări de test',step?'După clic':'Înainte de clic',step?'Linkul B a înregistrat o accesare.':'Ambele contoare pornesc de la zero.']
+    '4':['Atribuire în simulare',step?'Vizită B înregistrată':'Nicio vizită',step?'Linkul B a înregistrat o accesare.':'Contoarele demo pornesc de la zero.']
   }[mode];
   if(copy) {
     $('#kicker').textContent=copy[0];
@@ -961,10 +979,9 @@ function startTour() {
   show('v');
   const events=[
     [10500,()=>show('s')],[23000,()=>show('a')],[36000,()=>show('u')],
-    [47500,()=>show('j')],[60000,()=>show('w')],[70000,()=>show('g')],
-    [80000,()=>show('2')],[88000,()=>show('4',1)],
-    [95000,()=>show('x')],[105000,()=>show('k')],
-    [115000,()=>show('q')],[125000,()=>show('5')],[130000,cancelTour]
+    [47500,()=>show('j')],[61000,()=>show('e')],[78000,()=>show('w')],
+    [88000,()=>show('g')],[98000,()=>show('x')],[108000,()=>show('k')],
+    [118000,()=>show('q')],[129000,()=>show('5')],[134000,cancelTour]
   ];
   const started=performance.now();
   function schedule(index) {
@@ -1089,13 +1106,14 @@ function unlockPresentationSound(){
 function togglePresentationSound(){
   muted=!muted;
   b.muted=muted||measuring;
+  for(const video of document.querySelectorAll('.ad-preview video'))video.muted=muted;
   if(!muted)unlockPresentationSound();
   updateSoundButton();syncPresentationSound(null,mode);status(visualTime);
 }
 $('#sound-toggle').addEventListener('click',()=>togglePresentationSound());
 // Small feedback for the visual interactions, avoiding the critical audio/video demos.
 $('#modules').addEventListener('click',event=>{
-  if(['s','j'].includes(mode)||!event.target.closest('button'))return;
+  if(['s','j','e'].includes(mode)||!event.target.closest('button'))return;
   transitionSound();
 });
 const treatments={
@@ -1271,7 +1289,7 @@ $('#release-import').addEventListener('click',()=>{
 // Jackpot uses genuine image/video sources. Canvas frames and the optional audio track
 // are recorded by MediaRecorder: no fake rendered progress and no paid AI calls.
 const jackCanvas=$('#jack-canvas'),jc=jackCanvas.getContext('2d'),jackVideo=$('#jack-footage'),jackAudio=$('#jack-audio');
-const jackCover=new Image();jackCover.src='../frontend/src/assets/mira.webp';
+const jackCover=new Image();jackCover.src='../resources/js/assets/mira.webp';
 let jackFrame=0,jackStarted=performance.now(),jackRecorder=null,jackRecording=false,jackTimer=0,jackAudioCtx,jackAudioSource,jackAudioDestination,jackFileUrl='';
 function drawJack(t){
   const w=jackCanvas.width,h=jackCanvas.height;
@@ -1446,6 +1464,34 @@ function renderPromoResults(){
 $('#promo-add-a').addEventListener('click',()=>{promoA++;renderPromoResults()});
 $('#promo-add-b').addEventListener('click',()=>{promoB++;renderPromoResults()});
 
+// The two files are actual FFmpeg exports. Play only one soundtrack at a time.
+const adExamples={A:$('#ad-example-a'),B:$('#ad-example-b')};
+function stopAdExamples(){
+  for(const video of Object.values(adExamples)){
+    video.pause();
+    try{video.currentTime=0}catch{}
+  }
+  $('#ad-state').textContent='Exporturi MP4 locale. Selectează o variantă pentru a o reda de la început.';
+}
+async function playAdExample(variant){
+  const active=adExamples[variant];
+  stopAdExamples();
+  if(mode!=='e')return;
+  active.muted=muted;
+  $('#ad-state').textContent='Redare varianta '+variant+' · 15 secunde · '+(muted?'fără sunet (M pentru activare)':'audio original din master')+'.';
+  try{await active.play()}
+  catch(error){$('#ad-state').textContent='Redarea a eșuat: '+error.message+'. Verifică fișierele MP4.'}
+}
+$('#ad-play-a').addEventListener('click',()=>playAdExample('A'));
+$('#ad-play-b').addEventListener('click',()=>playAdExample('B'));
+$('#ad-stop').addEventListener('click',stopAdExamples);
+$('#jack-examples').addEventListener('click',()=>show('e'));
+$('#ad-campaign').addEventListener('click',()=>show('x'));
+for(const [variant,video] of Object.entries(adExamples)){
+  video.addEventListener('ended',()=>{$('#ad-state').textContent='Varianta '+variant+' încheiată. Compară acum și cealaltă introducere.'});
+  video.addEventListener('error',()=>{$('#ad-state').textContent='Nu s-a putut încărca MP4 '+variant+'. Verifică sursa exportului.'});
+}
+
 const tierPrice={early:40,general:65,vip:120};
 function renderTickets(){
   const quantity=Number($('#ticket-quantity').value);
@@ -1482,6 +1528,7 @@ for (const el of [a,b,$('#record')]) el.onerror=()=>{
 };
 document.addEventListener('visibilitychange',()=>{
   if(document.hidden) {
+    stopAdExamples();
     cancelTour();
     if(running||measuring) stop(measuring?step*1.5:undefined);
     cancelAnimationFrame(ambientFade);

@@ -68,6 +68,7 @@ const state = ref<Status | null>(null),
   busy = ref(false),
   error = ref(''),
   notice = ref<keyof typeof notices.value>();
+let pendingPreviewRefresh = false;
 const base = `/api/v1/releases/${props.releaseId}`;
 function apply(s: Status, resetLinks = true) {
   if (!state.value) resetLinks = true;
@@ -88,6 +89,10 @@ async function run(fn: () => Promise<void>) {
     error.value = e instanceof Error ? e.message : 'Request failed.';
   } finally {
     busy.value = false;
+    if (pendingPreviewRefresh) {
+      pendingPreviewRefresh = false;
+      void run(() => refresh(false));
+    }
   }
 }
 async function refresh(resetLinks = true) {
@@ -137,7 +142,8 @@ onMounted(() => run(refresh));
 watch(
   () => props.previewRevision,
   () => {
-    if (!busy.value) void run(() => refresh(false));
+    if (busy.value) pendingPreviewRefresh = true;
+    else void run(() => refresh(false));
   },
 );
 </script>

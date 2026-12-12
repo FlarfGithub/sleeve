@@ -1,4 +1,3 @@
-use App'sControllers'MerchController;
 <?php
 
 use App\Http\Controllers\Auth\SessionController;
@@ -7,6 +6,8 @@ use App\Http\Controllers\DemoAttributionController;
 use App\Http\Controllers\JackpotDemoController;
 use App\Http\Middleware\OnlyDemoMedia;
 use App\Http\Controllers\WorkspaceController;
+use App\Http\Controllers\DistributionController;
+use App\Http\Controllers\MasteringController;
 use App\Http\Controllers\AssetController;
 use App\Http\Controllers\JackpotController;
 use App\Http\Controllers\JobController;
@@ -89,6 +90,7 @@ Route::middleware(['auth', 'verified'])->group(function () use ($authPage) {
     Route::get('/workspace/shows', fn () => Inertia::render('ShowsWorkspace'));
     Route::get('/workspace/site', fn () => Inertia::render('SiteBuilder'));
     Route::get('/workspace', [WorkspaceController::class, 'page']);
+    Route::get('/workspace/distribution', fn () => Inertia::render('DistributionWorkspace'));
     Route::get('/workspace/albums', fn (Request $request) => Inertia::render('Albums', [
         'name' => $request->user()->name,
     ]));
@@ -135,7 +137,14 @@ Route::middleware(['auth', 'verified'])->group(function () use ($authPage) {
             require __DIR__.'/workspace-ai.php';
             Route::post('/releases/{releaseId}/album-track', \App\Http\Controllers\AlbumTrackImportController::class)
                 ->whereNumber('releaseId')->middleware('throttle:10,1,album-import:');
-            Route::post('/releases/{releaseId}/distribution', [WorkspaceController::class, 'distribute'])->whereNumber('releaseId')->middleware('throttle:10,10,demo-distribution:');
+            Route::get('/releases/{releaseId}/distribution', [DistributionController::class, 'show'])->whereNumber('releaseId');
+            Route::post('/releases/{releaseId}/distribution', [DistributionController::class, 'submit'])->whereNumber('releaseId')->middleware('throttle:10,10,demo-distribution:');
+            Route::post('/releases/{releaseId}/distribution/{platform}/advance', [DistributionController::class, 'advance'])->whereNumber('releaseId')->where('platform', '[a-z0-9_]+');
+            Route::post('/releases/{releaseId}/distribution/{platform}/correction', [DistributionController::class, 'correction'])->whereNumber('releaseId')->where('platform', '[a-z0-9_]+');
+            Route::post('/releases/{releaseId}/distribution/{platform}/resubmit', [DistributionController::class, 'resubmit'])->whereNumber('releaseId')->where('platform', '[a-z0-9_]+');
+            Route::get('/releases/{releaseId}/mastering', [MasteringController::class, 'show'])->whereNumber('releaseId');
+            Route::post('/releases/{releaseId}/mastering', [MasteringController::class, 'start'])->whereNumber('releaseId')->middleware('throttle:5,10,mastering-start:');
+            Route::post('/releases/{releaseId}/mastering/approve', [MasteringController::class, 'approve'])->whereNumber('releaseId');
             Route::get('/releases/{releaseId}/hub', [HubController::class, 'status'])->whereNumber('releaseId');
             Route::post('/releases/{releaseId}/hub', [HubController::class, 'publish'])->whereNumber('releaseId')->middleware('throttle:10,10,hub-publish:');
             Route::delete('/releases/{releaseId}/hub', [HubController::class, 'unpublish'])->whereNumber('releaseId');

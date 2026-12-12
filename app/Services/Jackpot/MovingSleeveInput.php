@@ -32,7 +32,8 @@ final class MovingSleeveInput
         foreach (['master' => 'audio/', 'cover' => 'image/', 'phone_clip' => 'video/'] as $role => $mime) {
             if ($role === 'phone_clip' && !isset($data['asset_selections'][$role])) continue;
             $asset = DB::table('media_assets')->where('id', $data['asset_selections'][$role]['id'])
-                ->where('release_id', $releaseId)->where('artist_id', $artistId)->where('role', $role)
+                ->where('release_id', $releaseId)->where('artist_id', $artistId)
+                ->whereIn('role', $role === 'master' ? ['master', 'mastered'] : [$role])
                 ->where('rights_consent', true)->first();
             if (!$asset || !str_starts_with($asset->mime_type, $mime)) {
                 throw ValidationException::withMessages(['asset_selections' => 'Choose media belonging to this release.']);

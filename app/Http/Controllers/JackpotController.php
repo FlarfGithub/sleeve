@@ -23,6 +23,7 @@ class JackpotController extends Controller
             ->first(['m.role', 'm.mime_type', 'm.object_key']);
         $types = [
             'master' => ['audio/mpeg', 'audio/wav', 'audio/x-wav', 'audio/wave'],
+            'mastered' => ['audio/wav'],
             'cover' => ['image/png', 'image/jpeg', 'image/jpg'],
             'phone_clip' => ['video/mp4', 'video/quicktime'],
         ];
@@ -58,6 +59,9 @@ class JackpotController extends Controller
                     $asset = $assets->first(fn ($a) => $a->role === $role && ($a->duration_ms ?? 0) >= $minimum);
                     if ($asset) $data['asset_selections'][$role] = ['id' => $asset->id];
                 }
+                $approved = DB::table('mastering_approvals')->where('release_id', $releaseId)
+                    ->orderByDesc('approved_at')->first();
+                if ($approved) $data['asset_selections']['master'] = ['id' => $approved->asset_id];
                 if (!isset($data['asset_selections']['master'], $data['asset_selections']['cover'])) {
                     throw \Illuminate\Validation\ValidationException::withMessages(['asset_selections' => 'Add a master of at least 15 seconds and artwork.']);
                 }

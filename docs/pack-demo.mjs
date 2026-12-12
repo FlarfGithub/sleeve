@@ -11,7 +11,7 @@ if (process.argv.includes('--verify')) {
   const probe = path => JSON.parse(execFileSync('ffprobe', [
     '-v', 'error', '-show_entries', 'stream=codec_type,r_frame_rate,duration:format=duration', '-of', 'json', path,
   ], { encoding: 'utf8' }));
-  const master = probe(local('../frontend/src/demo.mp3'));
+  const master = probe(local('../resources/js/demo.mp3'));
   assert.equal(Number(master.format.duration), 24, 'Expected the 24-second demo master');
   const [a,b] = ['A','B'].map(id => {
     const file = local('../demo-assets/stan-zoom-' + id + '.mp4');
