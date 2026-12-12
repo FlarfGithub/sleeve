@@ -14,9 +14,9 @@ Pentru lansarea fictivă „Unde scurte” a Mirei Vale, Sleeve pornește de la 
 |---|---|---|---|
 | I · 0:00–1:50 · 110 s | Stan Eric, **The Marketer** | David | De la decizia artistei la pagina pe care Eric o deschide prin linkul B |
 | II · 1:50–3:40 · 110 s | Stan David, **The Technician** | Eric | Diferența în contor, apoi aceeași pereche de clipuri explicată cadru cu cadru |
-| 3:40–4:00 · 20 s | Rezervă comună | Eric | Pagina Mirei, deja încărcată |
+| 3:40–4:00 · 20 s | Rezervă comună | Eric | Întrebarea finală peste imaginea de concert |
 
-**O singură predare la 1:50.** Eric lasă o întrebare deschisă. „Și acum, să explicăm mai în detaliu partea tehnică. Îi dau cuvântul fratelui meu, David, olimpicul familiei. David, ce a înregistrat Sleeve?” David începe cu „Mai țineți minte numărul? Hai să verificăm.” Primul său gest rezolvă întrebarea lui Eric. David rostește și invitația finală. Rolurile în engleză se folosesc la repetiții. Pe scenă vorbiți firesc în română.
+**O singură predare la 1:50.** Eric lasă o întrebare deschisă. „Și acum, să explicăm mai în detaliu partea tehnică. Îi dau cuvântul fratelui meu, David, olimpicul familiei. David, ce a înregistrat Sleeve?” David începe cu „Mai țineți minte numărul? Hai să verificăm.” Primul său gest rezolvă întrebarea lui Eric. David rostește și invitația finală. Rolurile în engleză apar în tranziția dintre voi. Pe scenă vorbiți firesc în română.
 
 ## 2. Ce preluăm din cercetare
 
@@ -52,12 +52,12 @@ Impactul și funcționalitatea însumează 55% și decid primele departajări. P
 | 0:35–0:55 | „În Jackpot generez” | Fila 2, pornește generarea o dată. Urmăriți numărul proiectului nou. |
 | 0:55–1:17 | „Priviți” | Fila 1, tasta 2 și Spațiu. Două MP4-uri pregătite, un singur sunet. |
 | 1:17–1:36 | „Țineți minte numărul” | Fila 3, rândul B. Fila 4, un singur clic pe linkul de campanie. |
-| 1:36–1:50 | „David, ce a înregistrat Sleeve?” | Păstrați Hub pe ecran. David preia microfonul, Eric laptopul. |
+| 1:36–1:50 | „David, ce a înregistrat Sleeve?” | David revine la fila 1 și apasă D când aude „Îi dau cuvântul”. Lumina trece spre David, care preia microfonul. Eric preia laptopul. |
 | 1:50–2:10 | David spune „Hai să verificăm” | Eric revine la fila 3, apasă Refresh în Hub și arată rândurile aceluiași proiect. |
 | 2:10–2:36 | „Deci a câștigat B?” | Lasă rezultatul vizibil. Fără un al doilea clic pe link. |
 | 2:36–3:03 | „La jumătate”, apoi „La trei secunde” | Fila 1, tasta 3. Apasă → la fiecare reper. |
 | 3:03–3:23 | „Aici le putem descărca” | Fila 2, proiectul nou. Dacă lipsește vreun export, David numește starea reală. |
-| 3:23–3:40 | „Cu ce trei secunde ați începe?” | Fila 4 deja deschisă. Frații stau unul lângă celălalt. |
+| 3:23–3:40 | „Cu ce trei secunde ați începe?” | Fila 1, tasta 5 la ultima întrebare. Frații stau unul lângă celălalt. |
 
 **Ritm de repetiție.** Fiecare are 175 de cuvinte în replicile de bază. La 120 de cuvinte pe minut, textul ocupă aproximativ 88 de secunde de persoană. Rămân circa 22 de secunde fiecăruia pentru muzică, pauze și operare. Este o estimare de lucru. Cronometrați de la prima silabă, inclusiv schimbul de microfon. Păstrați la vedere doar reperele 0:55, 1:50, 2:36 și 3:23.
 
@@ -65,9 +65,12 @@ Impactul și funcționalitatea însumează 55% și decid primele departajări. P
 
 ### Fișiere și comenzi
 
-- **Pe laptopul de repetiție**, deschideți direct în browser fișierul local `demo-assets/Sleeve-Stan.html`. Are incluse clipurile, fonturile și două capturi din test. Pentru al doilea laptop ajunge această copie. Aplicația live rulează separat.
+- **Pe laptopul de repetiție**, deschideți direct în browser fișierul local `demo-assets/Sleeve-Stan.html`. Are incluse clipurile, imaginea de concert, fonturile și două capturi din test. După schimbări în player, rulați `node docs/pack-demo.mjs` din rădăcina proiectului ca să refaceți copia portabilă. Pentru al doilea laptop ajunge această copie. Aplicația live rulează separat.
 - [Versiunea cu surse separate](demo-player.html) citește din `demo-assets/` fișierele `stan-A.mp4`, `stan-B.mp4`, `before.png` și `after.png`. Directorul e ignorat de Git. Pe un laptop nou, aceste fișiere trebuie copiate separat. Cu alte materiale, exportați A și B din același proiect și actualizați capturile și textele corespunzătoare înainte de a folosi modul 4.
-- **1** arată B, **2** arată A și B. **Spațiu** redă începutul de trei secunde sau oprește redarea, **P** redă toate cele 15 secunde. **3** deschide explicația lui David, **4** capturile. În aceste două moduri **← / →** schimbă reperul. **M** comută sunetul, **H** deschide ajutorul. **F** mărește doar playerul. La treceri între file, folosiți modul de ecran complet al browserului, de exemplu F11 pe laptopul Linux.
+- **R** sau butonul **Auto** pornește turul de 30 s pentru repetiție. R din nou sau Esc îl oprește. Dacă schimbați fila, playerul oprește turul și sunetul. Pe scenă păstrați controlul manual.
+- **1** arată B, **2** arată A și B. **Spațiu** redă primele trei secunde sau oprește redarea, iar **P** pornește toate cele 15 secunde. Așteptați o secundă după 2 pentru ca cele două clipuri să ajungă în poziție.
+- **D** declanșează predarea scenei de la Eric la David. **4** deschide capturile de rezervă. **3** deschide explicația lui David. **5** aduce întrebarea de încheiere peste imaginea de concert.
+- **← / →** sau **Page Up / Page Down** parcurg turul manual, inclusiv reperele intermediare. În modul 3, așteptați ca numărul să se oprească la 60, apoi la 0, înainte de replica următoare. **C** ascunde sau afișează comenzile. **M** comută sunetul, **H** deschide ajutorul. **F** mărește doar playerul. La treceri între file, folosiți modul de ecran complet al browserului, de exemplu F11 pe laptopul Linux.
 - Testați sunetul prin HDMI. Ambele clipuri pornesc la cerere, numai B emite sunet. Opriți notificările, folosiți date fictive și testați din ultima bancă. Păstrați tokenurile și parolele conturilor în afara materialelor publice. Capturile incluse provin dintr-o instanță locală temporară.
 
 ### Proiectul pregătit și generarea de pe scenă
@@ -109,7 +112,7 @@ Impactul și funcționalitatea însumează 55% și decid primele departajări. P
 - **Traseu local în browser.** Într-o copie izolată cu SQLite, cont de test verificat, Laravel, Inertia, worker și FFmpeg, am creat „Unde scurte”, am încărcat MP3-ul de 24 s și coperta PNG, am generat A și B și am descărcat ambele exporturi. La prima rulare interfața le-a afișat împreună după aproximativ 31 s. Într-o probă cu mai multe file, noul proiect a afișat ambele exporturi după aproximativ 46 s. Pagina verifică periodic stările, la 15 s cât timp există sarcini active. Rezultatul unei rulări servește la organizarea repetiției, fără a garanta o anumită latență.
 - **Fișiere.** ffprobe a raportat H.264 și AAC, 1080 × 1920, 15 s, 450 de cadre la 30 fps pentru fiecare fișier. Verificarea SHA-256 a sunetului decodat a dat același rezultat. Imaginile de început diferă. După 3 s poziția devine comună, dar cadrele comprimate pot diferi la nivel de pixel. Valorile din player reprezintă deplasarea teoretică din rețetă.
 - **Linkuri.** După publicarea locală a variantei B, o fereastră separată a deschis linkul B, a ajuns la Hub și a redat fragmentul. La Refresh, A a rămas la 0 și B a trecut de la 0 la 1. La următoarele trei probe, B a urcat pe rând la 2, 3 și 4. A a rămas la 0. Am verificat că ultima valoare se păstrează după reîncărcare. Capturile din modul 4 păstrează prima probă. Aceste cifre reprezintă acțiuni de test.
-- **Proiecție.** Am verificat cele patru moduri ale playerului în Chromium, offline, la 1280 × 720, și comparația la 1920 × 1080. Proiectorul, sunetul din sală și ritmul vorbitorilor rămân de verificat la fața locului. Dacă eticheta butonului Play preview apare tăiată în Hub, folosiți comenzile video native. Scenariul principal cere doar deschiderea paginii.
+- **Proiecție.** Am verificat cele șase scene ale playerului în Chromium, offline, la 1280 × 720, și comparația la 1920 × 1080. Proiectorul, sunetul din sală și ritmul vorbitorilor rămân de verificat la fața locului. Dacă eticheta butonului Play preview apare tăiată în Hub, folosiți comenzile video native. Scenariul principal cere doar deschiderea paginii.
 - **Limite.** Nicio postare socială, măsurare de retenție a publicului sau plată reală. Tickets gestionează separat rezervări gratuite. Scenariul VIP din datele demonstrative simulează atingerea unui prag financiar. Atribuirea unei rezervări unui clip din Workspace rămâne de implementat.
 
 ## 6. Întrebările juriului și pilotul

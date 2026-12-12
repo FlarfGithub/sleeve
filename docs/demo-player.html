@@ -19,8 +19,9 @@ main{
   padding:4.7svh 5.2vw 3.5svh;display:grid;grid-template-rows:auto 1fr auto;
   background:linear-gradient(112deg,#060e20 12%,#0b1835 54%,#081530);
 }
-#light,#sea,#grid,#concert,#wash{position:absolute;inset:0;pointer-events:none;z-index:-1}
+#light,#sea,#grid,#concert{position:absolute;inset:0;pointer-events:none;z-index:-1}
 #light{
+  inset:-12%;
   background:radial-gradient(ellipse 42% 60% at 70% 50%,#245799 0%,transparent 93%),
     radial-gradient(ellipse 38% 36% at 93% 30%,#653fc347,transparent);
   transition:transform 1.1s var(--move),opacity 1s;animation:breathe 7s infinite alternate ease-in-out;
@@ -37,7 +38,7 @@ main{
 [data-mode="2"] #light,[data-mode="3"] #light{transform:translateX(-4vw)}
 [data-mode="d"] #light{transform:translate(-5vw,-10vh) scale(1.4)}
 #concert{
-  background:linear-gradient(90deg,#030b1dde 3%,#04153288 50%,#04153211),linear-gradient(0deg,#060d20d9,transparent 50%),url("../frontend/src/assets/concert.webp") center center/cover;
+  background:linear-gradient(90deg,#030b1dde 3%,#041532a8 55%,#04153211),linear-gradient(0deg,#060d20d9,transparent 50%,transparent 80%,#060d2066),url("../frontend/src/assets/concert.webp") center center/cover;
   opacity:0;transform:scale(1.14);transition:opacity .8s,transform 1.2s var(--ease);
 }
 [data-mode="5"] #concert{opacity:1;transform:none;transition:opacity 1s,transform 12s cubic-bezier(.1,.6,.27,1)}
@@ -82,7 +83,7 @@ section{min-height:0;position:relative;display:grid;align-items:center}
 
 /* The same B element travels between the solo frame and the right-hand comparison. */
 #visual{position:absolute;inset:0 0 0 39%;perspective:1500px}
-.pair{position:absolute;inset:0;transition:opacity .45s,transform .79s var(--move);transform-style:preserve-3d}
+.pair{position:absolute;inset:0;transition:opacity .45s,transform .79s var(--move)}
 figure{
   margin:0;position:absolute;left:50%;top:52%;height:var(--film);aspect-ratio:9/16;
   --side:1;transform:translate(-50%,-50%) translateX(calc(var(--side) * (50% + var(--gap)/2)));
@@ -162,7 +163,8 @@ video{display:block;height:100%;width:100%;background:#101f3e;box-shadow:0 18px 
 footer small{max-width:51%}
 button{color:inherit;cursor:pointer;background:transparent;border:none;font:inherit;padding:.45em .54em}
 button:hover,button:focus-visible{background:#203c65;border-radius:.3em}
-nav{position:relative;gap:.22em;font-size:max(13px,calc(1.14 * var(--u)));color:var(--muted)}
+nav{position:relative;gap:.22em;font-size:max(13px,calc(1.14 * var(--u)));color:var(--muted);transition:opacity .4s}
+.clean nav:not(:focus-within){opacity:0;pointer-events:none}
 nav button{transition:color .3s,background .25s,transform .25s var(--ease)}
 nav button:hover{transform:translateY(-2px)}
 nav button[aria-pressed=true]{color:white}
@@ -225,7 +227,7 @@ dialog button{background:#254675;border-radius:.4em}
    <div id="proof"><div id="paper"><img id="record" alt=""><div id="focus"></div></div></div>
   </div>
   <div id="handoff">
-   <div class="brother" id="eric"><span class="tag">The Marketer</span><h2>Eric Stan</h2><p>flarf</p></div>
+   <div class="brother" id="eric"><span class="tag">The Marketer</span><h2>Eric Stan</h2><p>Sociologie și marketing</p></div>
    <div class="brother" id="david"><span class="tag">The Technician</span><h2>David Stan</h2><p>Matematică și algoritmică</p></div>
    <div id="baton"></div>
   </div>
@@ -253,7 +255,7 @@ dialog button{background:#254675;border-radius:.4em}
  <p>R pornește sau oprește turul animat de 30 de secunde. Orice comandă de navigare vă redă controlul. Cu ← și → treceți prin momentele demonstrației.</p>
  <p>1 afișează B. 2 arată A și B împreună. Spațiu redă începutul de trei secunde sau oprește redarea. P pornește toate cele 15 secunde. Sunetul vine doar din B.</p>
  <p>D marchează predarea scenei de la Eric la David. 4 arată capturile testului. 3 deschide explicația tehnică. Folosiți → pentru următorul reper și ← pentru cel anterior. 5 deschide finalul.</p>
- <p>M comută sunetul. F comută ecranul complet. H deschide sau închide ajutorul. Esc oprește turul. Dacă schimbați fila, turul și sunetul se opresc.</p>
+ <p>C ascunde sau arată comenzile. M comută sunetul. F comută ecranul complet. H deschide sau închide ajutorul. Esc oprește turul. Dacă schimbați fila, turul și sunetul se opresc.</p>
  <form method="dialog"><button>Înapoi la player</button></form>
 </dialog>
 <script>
@@ -263,7 +265,7 @@ const [a,b] = document.querySelectorAll('video');
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
 const frames = ['../demo-assets/before.png','../demo-assets/after.png'];
 const order = ['1','2','d','4','4+','3','3+','3++','5'];
-let mode, step = 0, running = false, measuring = false, end = 3;
+let mode, step = 0, running = false, measuring = false, muted = false, end = 3;
 let tick = 0, epoch = 0, tour = 0, visualTime = 0;
 const format = t => t.toFixed(1).replace('.', ',') + ' s';
 const ease = 'cubic-bezier(.17,.8,.18,1)';
@@ -403,7 +405,7 @@ function measure(time) {
 }
 function status(time=b.currentTime) {
   visualTime = time;
-  $('#clock').textContent = format(time)+' / '+(mode==='3'?'3':'15')+' s'+(b.muted?'   •   Fără sunet':'');
+  $('#clock').textContent = format(time)+' / '+(mode==='3'?'3':'15')+' s'+(muted?'   •   Fără sunet':'');
   if (mode==='3') measure(time);
   else waveform(time);
 }
@@ -418,11 +420,14 @@ function controls(){
 function stop(time) {
   epoch++;
   cancelAnimationFrame(tick);
+  if(measuring && mode==='3' && time===step*1.5) explain(step);
   running = measuring = false;
   for (const video of [a,b]) {
     video.pause();
     if (time !== undefined && video.currentTime!==time) video.currentTime=time;
   }
+  b.playbackRate=1;
+  b.muted=muted;
   status(time);
   controls();
 }
@@ -443,19 +448,30 @@ function scrub(index) {
     return;
   }
   measuring=true;
-  const start = performance.now();
+  const token=epoch, start=performance.now();
+  const distance=Math.abs(to-from);
+  const duration=Math.min(1000,Math.max(280,distance*1000/1.5));
+  let forward=to>from;
+  // Decode consecutive frames when advancing. Only reverse motion needs individual seeks.
+  if (forward) {
+    b.muted=true;
+    b.playbackRate=Math.max(.5,distance*1000/duration);
+    b.play().catch(()=>{if(epoch===token) forward=false;});
+  }
   function move(now) {
-    const t = Math.min(1,Math.max(0,(now-start)/930));
-    if (t===1) {
+    if (epoch!==token) return;
+    const elapsed=now-start;
+    if (forward ? b.currentTime>=to || elapsed>duration+700 : elapsed>=duration) {
       stop(to);
       explain(step);
-      lift($('#subtitle'),0,'8px');
+      if(step===2) lift($('#subtitle'),0,'8px');
       return;
     }
-    const time=from+(to-from)*t*t*(3-2*t);
-    // A is a static frame. Seek B through the real export and lock both at the stop.
-    if (!b.seeking) b.currentTime=time;
-    status(time);
+    if (!forward && !b.seeking) {
+      const t=Math.max(0,elapsed/duration);
+      b.currentTime=from+(to-from)*t*t*(3-2*t);
+    }
+    status(b.currentTime);
     tick=requestAnimationFrame(move);
   }
   explain(0);
@@ -568,7 +584,12 @@ function command(key) {
     request?.catch(()=>{ $('#error').hidden=false; $('#error').textContent='Folosește modul ecran complet al browserului.' });
     return;
   }
-  if (key==='m') {b.muted=!b.muted;status(visualTime);return;}
+  if (key==='m') {muted=!muted;b.muted=muted||measuring;status(visualTime);return;}
+  if (key==='c') {
+    const clean=stage.classList.toggle('clean');
+    $('nav').inert=clean;
+    return;
+  }
   if (tour) {
     cancelTour();
     if (key==='r' || key==='escape') return stop(measuring?step*1.5:undefined);
@@ -589,7 +610,7 @@ function command(key) {
 document.addEventListener('keydown',e=>{
   if(e.ctrlKey||e.metaKey||e.altKey||e.repeat) return;
   const key=e.key.toLowerCase();
-  if(!['1','2','3','4','5','d','r',' ','p','m','f','h','arrowright','arrowleft','pagedown','pageup','escape'].includes(key))return;
+  if(!['1','2','3','4','5','d','r',' ','p','m','c','f','h','arrowright','arrowleft','pagedown','pageup','escape'].includes(key))return;
   if($('dialog').open && key!=='h')return;
   if(key==='escape' && !tour)return;
   if(key===' ' && e.target.matches('button:focus-visible'))return;
