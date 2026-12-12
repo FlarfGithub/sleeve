@@ -5,6 +5,11 @@ dist/
 !.env.example
 demo-assets/*
 !demo-assets/.gitkeep
+!demo-assets/stan-social-[AB].mp4
+!demo-assets/jackpot-creative-[AB].mp4
+!demo-assets/mastering-reference.mp3
+!demo-assets/mastering-warm.mp3
+!demo-assets/mastering-clear.mp3
 *.log
 .DS_Store
 .env

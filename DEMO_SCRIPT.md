@@ -13,7 +13,7 @@
 | **1:38–2:18** | **J** · schimbați rețeta sau textul; **● Exportă WebM + audio**; când apare linkul, descărcați | „Din copertă și master compunem cadre verticale live. Dacă am și un clip, îl selectez ca sursă. Playerul exportă acum un WebM cu muzică; în aplicație, workerul FFmpeg produce MP4.” |
 | **2:18–2:38** | **2** · Spațiu, primele 3 s A/B | „Aceste două MP4-uri sunt exporturi FFmpeg reale. Au trei secunde cu începuturi diferite, apoi același corp și același audio. Editorul verifică durata: 15 s din masterul de 24 s.” |
 | **2:38–2:52** | **X** · Deschide link B ca fan → Rezervă loc gratuit | „Clipul poartă varianta în link. Vizita și rezervarea sunt evenimente separate; artistul își aduce fanii în propriul hub și la concert. Aici contorul este o simulare offline.” |
-| **2:52–3:00** | **5** | „Sleeve: din piesa aprobată la primul fan. Vrem să testăm acest flux cu artiști independenți.” |
+| **2:52–3:00** | **5** · arătați site-ul, demo-ul și profilurile GitHub | „Puteți încerca Sleeve fără cont. Pentru acces la cod, trimiteți-ne numele vostru de utilizator GitHub și vă invităm ca colaboratori.” |
 
 **Important pentru operator:** Folosiți aceleași butoane în ordinea de mai sus. La prima rulare a MP3, faceți un clic în player ca browserul să permită sunetul. Exportul WebM înregistrează 5 secunde; după încheiere apare linkul de descărcare. Dacă browserul nu suportă MediaRecorder, săriți direct la **2** și demonstrați fișierele MP4 deja verificate. Scenele **9** (ultimul start valid), **3** (90 cadre), **4** (capturi de test), **1** (coperta animată), **T/D** (echipa) sunt detalii opționale pentru întrebări. **M** comută sunetul MP4, **F** fullscreen, **H** ajutor, **C** ascunde comenzile.
 

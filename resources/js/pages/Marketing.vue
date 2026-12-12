@@ -2,7 +2,7 @@
 import { locale, tr } from '@/lib/i18n';
 import LanguagePicker from '@/components/LanguagePicker.vue';
 import { computed, ref } from "vue";
-import { ArrowUpRight, ArrowRight } from "@lucide/vue";
+import { ArrowUpRight, ArrowRight, CirclePlay } from "@lucide/vue";
 import AccountMenu from "../components/auth/AccountMenu.vue";
 const tokenEmailLink = /^#(verify-email|reset-password)\?/.test(
   window.location.hash,
@@ -150,11 +150,18 @@ function move(e: PointerEvent) {
           </h1>
           <p>{{ page.description }}</p>
           <div class="cta">
-            <a class="button" :href="workspaceUrl ?? '/register'"
-              >{{ workspaceUrl ? workspaceLabel : tr('Create your workspace', 'Creează-ți spațiul de lucru', 'Crea tu espacio de trabajo', 'Crée ton espace de travail') }}
-              <ArrowUpRight :size="18" aria-hidden="true" /></a
-            ><a v-if="demoAvailable" class="secondary" href="/demo"
-              >{{ tr('Explore the demo', 'Explorează demo-ul', 'Explorar la demo', 'Découvrir la démo') }}
+            <div class="actions">
+              <a class="button" :href="workspaceUrl ?? '/register'">
+                {{ workspaceUrl ? workspaceLabel : tr('Create your workspace', 'Creează-ți spațiul de lucru', 'Crea tu espacio de trabajo', 'Crée ton espace de travail') }}
+                <ArrowUpRight :size="18" aria-hidden="true" />
+              </a>
+              <a v-if="page.id === 'home' && !workspaceUrl" class="button presentation" href="/prezentare" hreflang="ro">
+                <CirclePlay :size="19" aria-hidden="true" />
+                {{ tr('Interactive demo (RO)', 'Demo interactiv', 'Demo interactiva (RO)', 'Démo interactive (RO)') }}
+              </a>
+            </div>
+            <a v-if="demoAvailable" class="secondary" href="/demo"
+              >{{ tr('Local API demo', 'Demo cu API local', 'Demo con API local', 'Démo avec API locale') }}
               <ArrowRight :size="16" aria-hidden="true"
             /></a>
           </div>
@@ -411,6 +418,19 @@ nav a[aria-current="page"] {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.presentation {
+  color: #e4f2ff;
+  background: #10254e80;
+  box-shadow: inset 0 0 0 1px #8dcaff80;
+}
+.presentation:is(:hover, :focus-visible) {
+  background: #234372;
 }
 .scene {
   position: relative;

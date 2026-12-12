@@ -4,8 +4,8 @@
     "type": "module",
     "scripts": {
         "dev": "vite",
-        "build": "vue-tsc --noEmit && vite build --mode inertia",
-        "build:inertia": "vue-tsc --noEmit && vite build --mode inertia",
+        "build": "vue-tsc --noEmit && vite build --mode inertia && node docs/pack-demo.mjs --web",
+        "build:inertia": "pnpm run build",
         "preview": "vite preview",
         "test": "node --test tests/js/*.test.ts",
         "dev:api": "vite --mode api",

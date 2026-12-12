@@ -4,8 +4,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Sleeve • Release → Jackpot → Fani • Demo interactiv</title>
 <style>
-@font-face{font-family:Manrope;src:url("../frontend/node_modules/@fontsource-variable/manrope/files/manrope-latin-ext-wght-normal.woff2");unicode-range:U+0100-024F}
-@font-face{font-family:Manrope;src:url("../frontend/node_modules/@fontsource-variable/manrope/files/manrope-latin-wght-normal.woff2");unicode-range:U+0000-00FF,U+2000-206F}
+@view-transition{navigation:auto}
+@font-face{font-family:Manrope;src:url("../node_modules/@fontsource-variable/manrope/files/manrope-latin-ext-wght-normal.woff2");unicode-range:U+0100-024F}
+@font-face{font-family:Manrope;src:url("../node_modules/@fontsource-variable/manrope/files/manrope-latin-wght-normal.woff2");unicode-range:U+0000-00FF,U+2000-206F}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
 :root{
@@ -179,9 +180,32 @@ video{display:block;height:100%;width:100%;background:#101f3e;box-shadow:0 18px 
 #baton{position:absolute;width:1em;height:1em;border-radius:50%;left:50%;top:72%;opacity:0;background:white;box-shadow:0 0 1em .2em #a1e9ff,0 0 4em 1em #2881ff}
 [data-mode="d"] #baton{animation:cross 1.4s .8s var(--move)}
 @keyframes cross{0%{opacity:0;transform:translateX(-25vw) scale(.3)}15%,84%{opacity:1}50%{transform:translateX(0) scale(1.2)}100%{opacity:0;transform:translateX(25vw) scale(.3)}}
-#finale h2{font-size:calc(7 * var(--u));margin:0;line-height:1.02}
-#finale span{display:block}
+main[data-mode="5"]{height:auto;min-height:100svh}
+[data-mode="5"] section{display:block;align-self:center}
+[data-mode="5"] :is(#copy,#visual){display:none}
+[data-mode="5"] #finale{position:relative;pointer-events:auto}
+#finale{gap:clamp(20px,4svh,48px);padding-block:3svh;max-width:1120px}
+#finale h2{font-size:clamp(36px,calc(5.8 * var(--u)),86px);margin:0;line-height:1.04;text-wrap:balance}
+#finale h2 span{display:block}
 #finale em{font-style:normal;color:#9fd7ff}
+.destinations{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1em}
+.destinations a{display:grid;grid-template-rows:auto 1fr auto;gap:.45em;padding:1em 1.2em;border-radius:16px;border:1px solid #8dcaff66;background:#081730e6;text-decoration:none;color:white}
+.destinations a:is(:hover,:focus-visible){background:#17355a;border-color:var(--blue)}
+.destinations strong{font-size:clamp(20px,1.9vw,29px);letter-spacing:-.04em}
+.destinations i{float:right}
+.destinations small,.source-code p{font-size:clamp(15px,1.15vw,19px);max-width:80ch;line-height:1.55}
+.destinations .address{color:#a6dcff;overflow-wrap:anywhere;font-weight:750}
+.source-code{display:grid;gap:.55em}
+.source-code p{color:#ebf4ff;text-shadow:0 1px 5px #071127}
+.source-code div{display:flex;flex-wrap:wrap;gap:.4em 1.6em}
+.source-code a,.module-note .demo-link{color:#ade0ff;text-underline-offset:.25em;font-weight:800}
+.source-code a{font-size:clamp(15px,1.25vw,20px);padding-block:.35em}
+.source-code a:hover,.demo-link:hover{color:white}
+@media(max-width:760px){
+  .destinations{grid-template-columns:1fr;gap:.75em}
+  #finale h2{font-size:clamp(32px,8vw,48px)}
+  #finale em{display:block}
+}
 
 footer small{max-width:51%}
 button{color:inherit;cursor:pointer;background:transparent;border:none;font:inherit;padding:.45em .54em}
@@ -385,7 +409,7 @@ main:has(.module-slide:not([hidden])) .module-card{max-height:none;overflow:visi
   #master span{flex-basis:.65%}
   #action{min-width:3.5em}
   #reel{margin-left:0}
-  #baton{display:none}#finale h2{font-size:10vw}
+  #baton{display:none}
   #paper{width:min(100%,var(--film)*1.6)}
   nav{width:100%;justify-content:space-between;gap:0}nav button{padding-inline:.27em}
   #modules{position:absolute;inset:0}
@@ -419,6 +443,7 @@ main:has(.module-slide:not([hidden])) .module-card{max-height:none;overflow:visi
   .ai-controls .row button:last-child{grid-column:auto}
 }
 @media(prefers-reduced-motion:reduce){
+  ::view-transition-group(*),::view-transition-new(*),::view-transition-old(*){animation:none!important}
   *,*::before,*::after{animation:none!important;transition:none!important}
   [data-mode="d"] #eric{opacity:.65}
 }
@@ -504,7 +529,7 @@ nav button:focus-visible,.product-tabs button:focus-visible,#ui-enlarge:focus-vi
     <div class="module-intro"><span class="tag">01 / Sleeve · artist → fan</span>
      <h2>O lansare.<br>Tot ce urmează.</h2>
      <p>Sleeve este studioul de lansare al artistului independent: de la master și identitate vizuală până la distribuție, conținut social, comunitate și concerte. Fiecare pas pornește din același release, cu controlul la artist.</p>
-     <p class="module-note">Mira Vale / „Unde scurte” este un caz fictiv. Explorează interfețele actuale, apoi încearcă demonstrațiile live din player, offline.</p>
+     <p class="module-note">Mira Vale și piesa „Unde scurte” sunt fictive. Parcurge prezentarea cu săgețile sau <a class="demo-link" href="/demo-interactiv" target="_blank" rel="noopener noreferrer">încearcă direct interfața Sleeve ↗</a>.</p>
     </div>
     <div class="module-card">
      <div class="scene-top"><span class="tag">SLEEVE / Tools for Artists</span><span class="pill good">Prototype + demo local</span></div>
@@ -796,7 +821,28 @@ nav button:focus-visible,.product-tabs button:focus-visible,#ui-enlarge:focus-vi
    </div>
    <p></p>
   </div>
-  <div id="finale"><h2><span>Un release.<em> Mai multă valoare.</em></span><span>Pentru artist și fani.</span></h2></div>
+  <div id="finale" inert>
+   <h2><span>Un release.<em> Mai multă valoare.</em></span><span>Pentru artist și fani.</span></h2>
+   <div class="destinations">
+    <a id="live-site" href="https://sleeve-production-fwm9xb.laravel.cloud" target="_blank" rel="noopener noreferrer">
+     <strong>Site-ul Sleeve <i aria-hidden="true">↗</i></strong>
+     <small>În această versiune simplificată de producție puteți testa funcțiile implementate, inclusiv editorul de albume.</small>
+     <small class="address">sleeve-production-fwm9xb.laravel.cloud</small>
+    </a>
+    <a class="demo-link" href="/demo-interactiv" target="_blank" rel="noopener noreferrer">
+     <strong>Demo interactiv complet <i aria-hidden="true">↗</i></strong>
+     <small>Încercați interfața fără cont. Pregătiți o lansare în Studio, comparați variantele Jackpot și simulați o rezervare.</small>
+     <small class="address">Date fictive · Modificările se resetează la reîncărcare</small>
+    </a>
+   </div>
+   <div class="source-code">
+    <p>Pentru acces la codul sursă, trimiteți-ne numele vostru de utilizator GitHub. Vă vom invita ca colaboratori în repository-ul privat Sleeve.</p>
+    <div>
+     <a href="https://github.com/FlarfGithub" target="_blank" rel="noopener noreferrer">Eric Stan · @FlarfGithub ↗</a>
+     <a href="https://github.com/Flofy-Dev" target="_blank" rel="noopener noreferrer">David Stan · @Flofy-Dev ↗</a>
+    </div>
+   </div>
+  </div>
  </section>
  <p id="error" role="alert" hidden></p>
  <footer>
@@ -817,7 +863,7 @@ nav button:focus-visible,.product-tabs button:focus-visible,#ui-enlarge:focus-vi
    <button data-key="n" title="Abonamente și venituri recurente">N</button>
    <button data-key="o" title="Calculator economic interactiv">O</button>
    <button data-key="q" title="Funcții implementate și roadmap">Q</button>
-   <button data-key="5" title="Final">5</button>
+   <button data-key="5" title="Site, demo interactiv și GitHub">5</button>
    <button data-key=" " id="action"></button>
    <button data-key="r" id="reel" title="Tur vizual automat (R)">▶ Auto</button>
    <button data-key="h" aria-label="Ajutor">?</button>
@@ -836,6 +882,11 @@ nav button:focus-visible,.product-tabs button:focus-visible,#ui-enlarge:focus-vi
 <script>
 const $ = selector => document.querySelector(selector);
 const stage = $('main');
+if (location.protocol === 'file:') {
+  for (const link of document.querySelectorAll('.demo-link')) {
+    link.href = new URL(link.getAttribute('href'), $('#live-site').href).href;
+  }
+}
 const [a,b] = document.querySelectorAll('video');
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
 const frames = ['../demo-assets/before.png','../demo-assets/after.png'];
@@ -861,7 +912,11 @@ function sizeCanvas(canvas, maxWidth) {
 }
 function marker() {
   const button = $('nav button[data-key="'+mode+'"]');
-  if (button) $('#cursor').style.transform = 'translateX(' + (button.offsetLeft + (button.offsetWidth - $('#cursor').offsetWidth)/2) + 'px)';
+  if (!button) return;
+  const cursor = $('#cursor');
+  const x = button.offsetLeft + (button.offsetWidth - cursor.offsetWidth)/2;
+  const y = button.offsetTop + button.offsetHeight - $('nav').offsetHeight;
+  cursor.style.transform = 'translate(' + x + 'px,' + y + 'px)';
 }
 function waveform(time) {
   if (!['1','2'].includes(mode)) return;
@@ -1017,6 +1072,7 @@ function controls(){
   stage.classList.toggle('playing',running);
   $('#action').textContent = ['1','2'].includes(mode) ? (running?'Pauză':'▶ 3 s') :
     mode==='5' ? '↺' : '→';
+  $('#action').setAttribute('aria-label',mode==='5' ? 'Reia prezentarea' : 'Următorul slide');
   $('#reel').textContent = tour ? '■ Stop' : '▶ Auto';
   $('#reel').setAttribute('aria-pressed',String(!!tour));
   marker();
@@ -1103,7 +1159,7 @@ function show(next,index=0) {
   if(mode==='u') renderRelease();
   if(mode==='j') startJackScene();
   const speakers = mode==='d' || mode==='t', finale = mode==='5';
-  if(interactiveModes.has(mode)) window.scrollTo(0,0);
+  if(interactiveModes.has(mode) || finale) window.scrollTo(0,0);
   // Keep the outgoing text in place while the names fade out.
   if(speakers) $('#handoff').dataset.scene=mode;
   $('#cut').setAttribute('aria-hidden',String(mode!=='9'));
@@ -1111,6 +1167,7 @@ function show(next,index=0) {
   $('#copy').setAttribute('aria-hidden',String(speakers || finale || mode==='9' || interactiveModes.has(mode)));
   $('#handoff').setAttribute('aria-hidden',String(!speakers));
   $('#finale').setAttribute('aria-hidden',String(!finale));
+  $('#finale').inert=!finale;
   $('#proof').setAttribute('aria-hidden',String(mode!=='4'));
   $('.pair').setAttribute('aria-hidden',String(!['1','2','3'].includes(mode)));
   $('#a').setAttribute('aria-hidden',String(mode==='1'));
@@ -1223,7 +1280,7 @@ function command(key) {
   if (mode==='1' || mode==='2') {
     if(key===' ' || key==='p') play(key==='p'?15:3);
   } else if (key===' ') {
-    if(mode==='d' || mode==='t') navigate(1);
+    if(interactiveModes.has(mode) || mode==='d' || mode==='t') navigate(1);
     else if(mode==='5') show('v');
     else if(['3','4','9'].includes(mode)) show(mode,(step+1)%(mode==='4'?2:3));
   }
