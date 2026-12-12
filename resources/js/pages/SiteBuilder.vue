@@ -57,7 +57,7 @@ onMounted(async () => {
           <div class="eyebrow">{{ tr('SITE BUILDER', 'CONSTRUCTOR DE SITE', 'CONSTRUCTOR DE SITIO', 'CONSTRUCTEUR DE SITE') }}</div>
           <LanguagePicker />
         </div>
-        <h1>{{ tr('Build your', 'Construiește-ți', 'Construye tu', 'Construisez votre') }} <em>{{ tr('artist page.', 'pagină de artist.', 'página de artista.', 'page d'artiste.') }}</em></h1>
+        <h1>{{ tr('Build your', 'Construiește-ți', 'Construye tu', 'Construisez votre') }} <em>{{ tr('artist page.', 'pagină de artist.', 'página de artista.', "page d'artiste.") }}</em></h1>
       </header>
       <div v-if="saved" role="status" class="notice">{{ tr('Site saved.', 'Site salvat.', 'Sitio guardado.', 'Site enregistré.') }}</div>
       <section class="card">

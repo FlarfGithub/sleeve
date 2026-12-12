@@ -44,20 +44,22 @@ final class DistributionWorkflow
         $sources = DB::table('media_assets')->where('release_id', $releaseId)
             ->where('role', 'master')->where('rights_consent', true)->pluck('id');
         $cover = DB::table('media_assets')->where('release_id', $releaseId)
-            ->where('role', 'cover')->where('rights_consent', true)->orderByDesc('id')->first();
+            ->where('role', 'cover')->where('rights_consent', true)
+            ->when(isset($metadata['cover_asset_id']), fn ($query) => $query->where('id', $metadata['cover_asset_id']))
+            ->orderByDesc('id')->first();
         $issues = [];
         if ($sources->isEmpty()) $issues[] = 'Adaugă fișierul audio al lansării.';
         if ($sources->diff($approved->pluck('source_asset_id'))->isNotEmpty()) {
             $issues[] = 'Aprobă o variantă de mastering pentru fiecare fișier audio.';
         }
-        if (!$cover) $issues[] = 'Adaugă coperta lansării.';
+        if (!$cover) $issues[] = 'Selectează o copertă validă a lansării.';
         if ($issues) throw ValidationException::withMessages(['release' => $issues]);
 
         return [
             'title' => $metadata['title'] ?? $release->title,
             'release_type' => $release->release_type,
             'release_date' => $metadata['release_date'] ?? $release->release_date,
-            'cover' => ['asset_id' => $cover->id, 'sha256' => $cover->sha256],
+            'cover' => ['asset_id' => $cover->id, 'sha256' => $cover->sha256, 'artist_approved' => true],
             'tracks' => $approved->map(fn ($item) => [
                 'source_asset_id' => $item->source_asset_id, 'candidate_id' => $item->candidate_id,
                 'master_asset_id' => $item->asset_id, 'sha256' => $item->sha256,
@@ -88,7 +90,9 @@ final class DistributionWorkflow
                 ]);
                 self::event($releaseId, $revisionId, $platform, null, $status, $note);
             }
-            DB::table('releases')->where('id', $releaseId)->update(['updated_at' => now()]);
+            DB::table('releases')->where('id', $releaseId)->update([
+                'title' => $package['title'], 'release_date' => $package['release_date'], 'updated_at' => now(),
+            ]);
         });
     }
 
@@ -124,11 +128,15 @@ final class DistributionWorkflow
                 $package = self::package($releaseId, $release, [
                     'title' => $data['title'] ?? $base['title'],
                     'release_date' => $data['release_date'] ?? $base['release_date'],
+                    'cover_asset_id' => $data['cover_asset_id'] ?? $base['cover']['asset_id'],
                 ]);
                 $package['correction_for'] = $platform;
                 $revisionId = DB::table('distribution_revisions')->insertGetId([
                     'release_id' => $releaseId, 'revision' => $latest->revision + 1,
                     'package' => json_encode($package, JSON_THROW_ON_ERROR), 'created_at' => now(),
+                ]);
+                DB::table('releases')->where('id', $releaseId)->update([
+                    'title' => $package['title'], 'release_date' => $package['release_date'], 'updated_at' => now(),
                 ]);
                 $to = 'queued';
                 $note = 'Corecție retransmisă în demo (revizia '.($latest->revision + 1).').';

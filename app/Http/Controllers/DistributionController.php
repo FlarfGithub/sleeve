@@ -33,6 +33,8 @@ final class DistributionController extends Controller
         $data = $request->validate([
             'title' => 'sometimes|required|string|max:180',
             'release_date' => 'nullable|date|after_or_equal:today',
+            'cover_asset_id' => 'required|integer|min:1',
+            'artwork_approved' => 'required|accepted',
             'platforms' => 'required|array|min:1|max:40',
             'platforms.*' => ['required', 'string', 'distinct', Rule::in($catalog)],
         ]);
@@ -57,7 +59,9 @@ final class DistributionController extends Controller
     {
         $data = $request->validate([
             'title' => 'required|string|max:180',
-            'release_date' => 'nullable|date|after_or_equal:today',
+            'release_date' => 'nullable|date',
+            'cover_asset_id' => 'sometimes|required|integer|min:1',
+            'artwork_approved' => 'required_with:cover_asset_id|accepted',
         ]);
         DistributionWorkflow::change($releaseId, $platform, 'resubmit', $data);
         return $this->show($releaseId);

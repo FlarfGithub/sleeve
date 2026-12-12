@@ -5,12 +5,17 @@ import LanguagePicker from '@/components/LanguagePicker.vue';
 import { request } from '../lib/session';
 
 const props = defineProps<{
-  show: { title: string; city: string; venue: string; date: string; kind: string; artist: string; url?: string };
+  show: { title: string; city: string; venue: string; date: string; kind: string; url?: string; tiers: Array<{ id: number; name: string; price: number; available: number; max_per_order: number }> };
+  artist: string | null;
   token: string; via: string | null; verified: boolean; signedIn: boolean;
   passes: Array<{ tier: string; quantity: number; status: string; reference: string; qr: string }>;
 }>();
 
 const selectedTier = ref<number | null>(null), quantity = ref(1), busy = ref(false), completed = ref(false), failure = ref('');
+const passes = ref(props.passes);
+const tier = computed(() => props.show.tiers.find(t => t.id === selectedTier.value));
+const maxQuantity = computed(() => tier.value ? Math.min(tier.value.max_per_order, tier.value.available) : 0);
+const total = computed(() => (tier.value?.price ?? 0) * quantity.value);
 
 const error = computed(() => {
   switch (failure.value) {
@@ -23,12 +28,13 @@ const error = computed(() => {
 });
 
 async function reserve() {
-  if (busy.value || !selectedTier.value) return;
+  if (busy.value || selectedTier.value === null || !tier.value || quantity.value < 1 || quantity.value > maxQuantity.value) return;
   busy.value = true;
   failure.value = '';
   completed.value = false;
   try {
-    await request(`/api/v1/show-reservations/${props.token}`, 'POST', { tier: selectedTier.value, quantity: quantity.value, via: props.via });
+    const result = await request<{ passes: typeof props.passes }>(`/api/v1/show-reservations/${props.token}`, 'POST', { tier: selectedTier.value, quantity: quantity.value, via: props.via });
+    passes.value = result.passes;
     completed.value = true;
     selectedTier.value = null;
     quantity.value = 1;
@@ -56,7 +62,7 @@ const date = computed(() => new Date(props.show.date + 'T12:00:00Z').toLocaleDat
       <div class="intro">
         <div class="eyebrow">{{ tr('TIERED', 'CU NIVELE', 'ESCALONADO', 'PAR PALIERS') }} / {{ show.city }}</div>
         <h1>{{ show.title }}<span>.</span></h1>
-        <p>{{ tr('With', 'Cu', 'Con', 'Avec') }} {{ show.artist }}</p>
+        <p>{{ tr('With', 'Cu', 'Con', 'Avec') }} {{ artist }}</p>
         <div class="details"><strong>{{ date }}</strong><span>{{ show.venue }} · {{ show.city }}</span></div>
       </div>
       <article class="ticket">
@@ -75,8 +81,8 @@ const date = computed(() => new Date(props.show.date + 'T12:00:00Z').toLocaleDat
         </template>
         <template v-else>
           <div class="tiers">
-            <label v-for="(t, i) in show.tiers" :key="i" class="tier">
-              <input type="radio" :value="i" v-model.number="selectedTier">
+            <label v-for="t in show.tiers" :key="t.id" class="tier">
+              <input type="radio" :value="t.id" v-model.number="selectedTier" :disabled="t.available < 1">
               <div>
                 <strong>{{ t.name }}</strong>
                 <span>{{ t.price }}€ · {{ t.available }} {{ tr('places', 'locuri', 'plazas', 'places') }}</span>
@@ -84,13 +90,14 @@ const date = computed(() => new Date(props.show.date + 'T12:00:00Z').toLocaleDat
             </label>
           </div>
           <label v-if="selectedTier !== null">{{ tr('Quantity', 'Cantitate', 'Cantidad', 'Quantité') }}
-            <input type="number" v-model.number="quantity" min="1" :max="show.tiers[selectedTier].max_per_order" required>
+            <input type="number" v-model.number="quantity" min="1" :max="maxQuantity" required>
           </label>
+          <p v-if="tier && quantity >= 1 && quantity <= maxQuantity">{{ tr('Total, fees included', 'Total, comisioane incluse', 'Total, comisiones incluidas', 'Total, frais inclus') }}: {{ total }} €</p>
           <template v-if="verified && signedIn">
-            <button :disabled="busy || !selectedTier" @click="reserve">{{ tr('Reserve now', 'Rezervă acum', 'Reservar ahora', 'Réserver maintenant') }} ↗</button>
+            <button :disabled="busy || selectedTier === null || quantity < 1 || quantity > maxQuantity" @click="reserve">{{ tr('Reserve now', 'Rezervă acum', 'Reservar ahora', 'Réserver maintenant') }} ↗</button>
           </template>
           <template v-else>
-            <a class="button" :href="`/events/${token}/access${via ? '?via=' + via : ''}`">
+            <a class="button" :href="`/shows/${token}/access${via ? '?via=' + via : ''}`">
               {{ signedIn ? tr('Verify email to reserve', 'Verifică adresa de e-mail pentru a rezerva', 'Verifica tu correo para reservar', 'Vérifiez votre adresse e-mail pour réserver')
                 : tr('Sign in or create an account', 'Autentifică-te sau creează un cont', 'Inicia sesión o crea una cuenta', 'Connectez-vous ou créez un compte') }} ↗
             </a>

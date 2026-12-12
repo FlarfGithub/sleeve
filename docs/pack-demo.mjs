@@ -13,6 +13,14 @@ if (process.argv.includes('--verify')) {
   ], { encoding: 'utf8' }));
   const master = probe(local('../resources/js/demo.mp3'));
   assert.equal(Number(master.format.duration), 24, 'Expected the 24-second demo master');
+  const measurements = JSON.parse(readFileSync(local('../demo-assets/mastering-preview-measurements.json'), 'utf8'));
+  for (const profile of ['reference', 'warm', 'clear']) {
+    const candidate = probe(local('../demo-assets/mastering-' + profile + '.mp3'));
+    assert.ok(Math.abs(Number(candidate.format.duration) - 24) < .2, 'Mastering candidate duration: ' + profile);
+    const values = measurements[profile];
+    assert.ok(Number.isFinite(values.output_lufs) && values.output_lufs < -10 && values.output_lufs > -20, 'LUFS missing: ' + profile);
+    assert.ok(Number.isFinite(values.output_true_peak_db) && Number.isFinite(values.loudness_range_lu), 'Master measurements missing: ' + profile);
+  }
   const [a,b] = ['A','B'].map(id => {
     const file = local('../demo-assets/stan-social-' + id + '.mp4');
     const {streams} = probe(file);
@@ -33,7 +41,7 @@ if (process.argv.includes('--verify')) {
   a.frames.slice(90).forEach((frame,i) => {
     assert.equal(frame,b.frames[i+90], 'A/B bodies differ at frame ' + (i+90));
   });
-  console.log(`Verified 24 s master, two 15 s exports, ${differentHooks}/90 different hook frames, 360 identical body frames and matching audio.`);
+  console.log(`Verified 3 mastered audio previews, 24 s source, two 15 s exports, ${differentHooks}/90 different hook frames, 360 identical body frames and matching audio.`);
 }
 
 const read = path => readFileSync(new URL(path, import.meta.url));

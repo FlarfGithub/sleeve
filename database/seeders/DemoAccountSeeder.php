@@ -34,17 +34,17 @@ final class DemoAccountSeeder extends Seeder
         if (! is_string($password) || strlen(trim($password)) < 15 || strlen($password) > 72) {
             throw new RuntimeException('Supply a demo password of 15–72 bytes.');
         }
-        $sample = json_decode(file_get_contents(base_path('../contracts/demo.json')), true, flags: JSON_THROW_ON_ERROR);
+        $sample = json_decode(file_get_contents(base_path('contracts/demo.json')), true, flags: JSON_THROW_ON_ERROR);
         $disk = Storage::disk('local');
         $folder = 'albums/'.Str::uuid();
         $files = [];
         try {
             // The album owns independent copies, so later album edits cannot break Jackpot.
-            if (! $disk->put("$folder/master.mp3", file_get_contents(base_path('../frontend/src/demo.mp3')))) {
+            if (! $disk->put("$folder/master.mp3", file_get_contents(base_path('resources/js/demo.mp3')))) {
                 throw new RuntimeException('Could not store the demo track.');
             }
             Process::timeout(30)->run([
-                'ffmpeg', '-v', 'error', '-i', base_path('../frontend/src/assets/mira.webp'),
+                'ffmpeg', '-v', 'error', '-i', base_path('resources/js/assets/mira.webp'),
                 '-frames:v', '1', '-threads', '1', $disk->path("$folder/cover.png"),
             ])->throw();
             Process::timeout(30)->run([

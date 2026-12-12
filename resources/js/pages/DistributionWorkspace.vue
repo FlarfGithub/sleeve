@@ -18,10 +18,16 @@ type Snapshot = {
 };
 type Event = { platform: string; previous_status: string | null; status: string; note: string | null; created_at: string };
 type Detail = { distribution: Distribution; revisions: Snapshot[]; events: Event[] };
+type Asset = { id: number; role: string; width: number | null; height: number | null };
+type MasteringState = { approvals: { source_asset_id: number; asset_id: number }[] };
 
 const releases = ref<Release[]>([]);
 const selectedReleaseId = ref<number | null>(null);
 const detail = ref<Detail | null>(null);
+const assets = ref<Asset[]>([]);
+const mastering = ref<MasteringState>({ approvals: [] });
+const coverAssetId = ref<number | null>(null);
+const coverApproved = ref(false);
 const title = ref('');
 const releaseDate = ref('');
 const platforms = ref<string[]>(['spotify', 'apple_music', 'youtube_music', 'deezer']);
@@ -30,12 +36,17 @@ const showingCorrection = ref<string | null>(null);
 const busy = ref(false);
 const loading = ref(true);
 const error = ref('');
+const jackpotLaunch = ref<'queued' | 'unavailable' | null>(null);
 let generation = 0;
 
 const activeRelease = computed(() => releases.value.find(r => r.id === selectedReleaseId.value));
 const status = computed(() => detail.value?.distribution.status ?? 'draft');
 const selectedDestinations = computed(() => detail.value?.distribution.platforms.filter(p => p.status !== 'draft') ?? []);
 const catalog = computed(() => detail.value?.distribution.platforms ?? []);
+const originalAudio = computed(() => assets.value.filter(a => a.role === 'master'));
+const covers = computed(() => assets.value.filter(a => a.role === 'cover'));
+const approvedCount = computed(() => originalAudio.value.filter(a => mastering.value.approvals.some(p => p.source_asset_id === a.id)).length);
+const ready = computed(() => originalAudio.value.length > 0 && approvedCount.value === originalAudio.value.length && coverAssetId.value !== null && coverApproved.value);
 const correctionCount = computed(() => selectedDestinations.value.filter(p => p.status === 'needs_correction').length);
 const liveCount = computed(() => selectedDestinations.value.filter(p => ['live', 'distributed'].includes(p.status)).length);
 const stateName = (value: string) => {
@@ -55,8 +66,19 @@ async function load(id: number) {
   const version = ++generation;
   detail.value = null;
   try {
-    const result = await request<Detail>(`/api/v1/releases/${id}/distribution`);
-    if (version === generation) detail.value = result;
+    const [result, assetResult, masteringResult] = await Promise.all([
+      request<Detail>(`/api/v1/releases/${id}/distribution`),
+      request<{ assets: Asset[] }>(`/api/v1/releases/${id}/assets`),
+      request<MasteringState>(`/api/v1/releases/${id}/mastering`),
+    ]);
+    if (version === generation) {
+      detail.value = result;
+      assets.value = assetResult.assets;
+      mastering.value = masteringResult;
+      const savedCover = result.revisions[0]?.package.cover.asset_id;
+      coverAssetId.value = savedCover ?? assetResult.assets.find(a => a.role === 'cover')?.id ?? null;
+      coverApproved.value = result.distribution.status !== 'draft';
+    }
   } catch (e) {
     if (version === generation) error.value = e instanceof Error ? e.message : 'Distribution unavailable.';
   }
@@ -65,6 +87,9 @@ async function selectRelease(id: number) {
   selectedReleaseId.value = id;
   error.value = '';
   showingCorrection.value = null;
+  jackpotLaunch.value = null;
+  coverAssetId.value = null;
+  coverApproved.value = false;
   const current = releases.value.find(r => r.id === id);
   title.value = current?.title ?? '';
   releaseDate.value = current?.release_date?.slice(0, 10) ?? '';
@@ -90,10 +115,21 @@ async function act(task: (id: number) => Promise<Detail>) {
 }
 const metadata = () => ({ title: title.value.trim(), release_date: releaseDate.value || null });
 function submit() {
-  if (!title.value.trim() || platforms.value.length === 0) return;
-  void act(id => request<Detail>(`/api/v1/releases/${id}/distribution`, 'POST', {
-    ...metadata(), platforms: platforms.value,
-  }));
+  if (!title.value.trim() || platforms.value.length === 0 || !ready.value) return;
+  void act(async id => {
+    const receipt = await request<Detail>(`/api/v1/releases/${id}/distribution`, 'POST', {
+      ...metadata(), platforms: platforms.value, cover_asset_id: coverAssetId.value, artwork_approved: coverApproved.value,
+    });
+    try {
+      await request(`/api/v1/releases/${id}/jackpot`, 'POST', {
+        recipe_type: 'moving_sleeve', mode: 'automatic',
+      });
+      jackpotLaunch.value = 'queued';
+    } catch {
+      jackpotLaunch.value = 'unavailable';
+    }
+    return receipt;
+  });
 }
 function advance(platform: string) {
   void act(id => request<Detail>(`/api/v1/releases/${id}/distribution/${platform}/advance`, 'POST'));
@@ -104,8 +140,10 @@ function flagCorrection(platform: string) {
   void act(id => request<Detail>(`/api/v1/releases/${id}/distribution/${platform}/correction`, 'POST', { note }));
 }
 function resubmit(platform: string) {
-  if (!title.value.trim()) return;
-  void act(id => request<Detail>(`/api/v1/releases/${id}/distribution/${platform}/resubmit`, 'POST', metadata()));
+  if (!title.value.trim() || !coverApproved.value || coverAssetId.value === null) return;
+  void act(id => request<Detail>(`/api/v1/releases/${id}/distribution/${platform}/resubmit`, 'POST', {
+    ...metadata(), cover_asset_id: coverAssetId.value, artwork_approved: true,
+  }));
 }
 onMounted(async () => {
   try {
@@ -178,7 +216,27 @@ onMounted(async () => {
                 <input v-model="releaseDate" type="date" :disabled="busy" />
               </label>
             </div>
+            <p v-if="releaseDate && status === 'draft'" class="editorial-note">↗ {{ tr('Editorial pitch reminder: submit directly to eligible platform artist tools before release. Sleeve does not pitch on your behalf.', 'Reminder editorial: trimite pitch-ul direct din instrumentele oficiale pentru artiști înainte de lansare. Sleeve nu îl trimite în locul tău.', 'Recordatorio: envía el pitch desde las herramientas oficiales antes del lanzamiento.', 'Rappel : proposez le titre depuis les outils officiels avant la sortie.') }}</p>
+            <div class="preflight">
+              <div class="preflight-row"><span>{{ tr('Approved audio masters', 'Mastere audio aprobate', 'Másters aprobados', 'Masters approuvés') }}</span><strong :class="{ incomplete: !originalAudio.length || approvedCount < originalAudio.length }">{{ approvedCount }} / {{ originalAudio.length }}</strong></div>
+              <p v-if="!originalAudio.length || approvedCount < originalAudio.length" class="muted">{{ tr('Approve a warm or clear mastering candidate for every original track in Studio.', 'Aprobă o variantă warm sau clear pentru fiecare piesă originală în Studio.', 'Aprueba un máster por pista en Studio.', 'Approuvez un master par piste dans Studio.') }}</p>
+              <div class="preflight-row"><span>{{ tr('Final cover artwork', 'Coperta finală', 'Portada final', 'Pochette finale') }}</span><strong>{{ coverAssetId ? '#' + coverAssetId : '—' }}</strong></div>
+              <label v-if="covers.length">{{ tr('Choose the exact uploaded artwork', 'Alege coperta exactă încărcată', 'Elige la portada subida', 'Choisissez la pochette importée') }}
+                <select v-model="coverAssetId" :disabled="busy" @change="coverApproved = false">
+                  <option v-for="asset in covers" :key="asset.id" :value="asset.id">#{{ asset.id }} · {{ asset.width }} × {{ asset.height }}</option>
+                </select>
+              </label>
+              <img v-if="coverAssetId" class="cover-preview" :src="`/api/v1/releases/${selectedReleaseId}/assets/${coverAssetId}/preview`" :alt="tr('Selected cover preview', 'Previzualizarea copertei', 'Vista previa de portada', 'Aperçu de pochette')" />
+              <label v-if="covers.length" class="cover-check"><input v-model="coverApproved" type="checkbox" :disabled="busy" />{{ tr('I approve this exact artwork for the release.', 'Aprob această copertă exact așa cum apare, pentru lansare.', 'Apruebo esta portada tal como aparece.', 'J’approuve cette pochette telle quelle.') }}</label>
+              <p v-else class="muted">{{ tr('Upload a PNG or JPEG cover in Studio.', 'Încarcă o copertă PNG sau JPEG în Studio.', 'Sube una portada PNG o JPEG en Studio.', 'Importez une pochette PNG ou JPEG dans Studio.') }}</p>
+            </div>
             <p v-if="status !== 'draft'" class="saved">✓ {{ tr('Snapshot saved', 'Versiune salvată', 'Versión guardada', 'Version enregistrée') }} · v{{ detail.distribution.revision }}</p>
+            <div v-if="jackpotLaunch" class="jackpot-next" role="status">
+              <span>{{ jackpotLaunch === 'queued'
+                ? tr('Jackpot is rendering your two local A/B video drafts.', 'Jackpot generează cele două variante video A/B locale.', 'Jackpot genera dos vídeos A/B locales.', 'Jackpot génère deux vidéos A/B locales.')
+                : tr('The automatic render could not start. You can trigger it from Studio.', 'Randarea automată nu a pornit. O poți lansa din Studio.', 'No se pudo iniciar el render. Ábrelo en Studio.', 'Le rendu n’a pas démarré. Lancez-le dans Studio.') }}</span>
+              <a :href="`/workspace?release=${selectedReleaseId}#release-jackpot`">{{ tr('Open Jackpot', 'Deschide Jackpot', 'Abrir Jackpot', 'Ouvrir Jackpot') }} ↗</a>
+            </div>
           </section>
 
           <section class="card destinations">
@@ -191,7 +249,7 @@ onMounted(async () => {
                   <input v-model="platforms" type="checkbox" :value="item.platform" :disabled="busy" /><span>{{ item.label }}</span>
                 </label>
               </div>
-              <button type="button" class="button primary" :disabled="busy || !title.trim() || !platforms.length" @click="submit">
+              <button type="button" class="button primary" :disabled="busy || !title.trim() || !platforms.length || !ready" @click="submit">
                 {{ tr('Submit simulated release', 'Trimite lansarea simulată', 'Enviar lanzamiento simulado', 'Envoyer la sortie simulée') }} ↗
               </button>
             </template>
@@ -209,7 +267,7 @@ onMounted(async () => {
                     <button v-if="['queued', 'review', 'scheduled'].includes(item.status)" type="button" class="minor" :disabled="busy" @click="showingCorrection = showingCorrection === item.platform ? null : item.platform">
                       {{ tr('Flag correction', 'Cere corecție', 'Solicitar corrección', 'Demander une correction') }}
                     </button>
-                    <button v-if="item.status === 'needs_correction'" type="button" :disabled="busy || !title.trim()" @click="resubmit(item.platform)">
+                    <button v-if="item.status === 'needs_correction'" type="button" :disabled="busy || !title.trim() || !coverApproved" @click="resubmit(item.platform)">
                       {{ tr('Resubmit only here', 'Retrimite doar aici', 'Reenviar solo aquí', 'Renvoyer ici seulement') }} →
                     </button>
                   </div>
@@ -279,6 +337,17 @@ input:focus-visible, select:focus-visible, textarea:focus-visible, button:focus-
 .muted { font-size: 13px; color: #61758b; line-height: 1.65; margin: 5px 0 18px; }
 .metadata { display: grid; grid-template-columns: 2fr 1fr; gap: 14px; }
 .saved { color: #177355; font-size: 12px; font-weight: 800; margin: 14px 0 0; }
+.editorial-note { margin: 15px 0 0; border-radius: 8px; background: #e8f4fc; color: #315e83; padding: 11px 13px; font-size: 12px; line-height: 1.6; }
+.jackpot-next { display: flex; gap: 12px; justify-content: space-between; align-items: center; flex-wrap: wrap; border-radius: 8px; padding: 14px; margin-top: 15px; font-size: 12px; background: #e7f2fd; color: #275b87; }
+.jackpot-next a { color: inherit; font-weight: 850; }
+.preflight { margin-top: 20px; border-top: 1px solid #e6ecf2; padding-top: 17px; display: grid; gap: 12px; }
+.preflight-row { display: flex; justify-content: space-between; gap: 18px; font-size: 13px; }
+.preflight-row strong { color: #147253; }
+.preflight-row strong.incomplete { color: #98591f; }
+.preflight .muted { margin: 0; }
+.cover-preview { display: block; width: 140px; max-width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 8px; border: 1px solid #d5e0e9; }
+.cover-check { display: flex; gap: 10px; align-items: start; font-size: 13px; line-height: 1.6; }
+.cover-check input { flex: none; margin-top: 4px; accent-color: #28699e; }
 .state { border: 1px solid #d5e0e9; border-radius: 30px; padding: 5px 10px; color: #4a637b; background: #edf3f7; font-size: 11px; font-weight: 800; white-space: nowrap; }
 .state.live, .state.distributed { color: #166449; background: #e2f5eb; border-color: #b6dfcd; }
 .state.needs_correction { color: #9a5c1e; background: #fff3e0; border-color: #efd4ab; }

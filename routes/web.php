@@ -38,6 +38,7 @@ Route::get('/r/{token}', [AttributionController::class, 'visit'])->where('token'
 Route::get('/events/{token}', [TicketController::class, 'page'])->where('token', '[A-Za-z0-9]{32}')->middleware('throttle:60,1,event-page:');
 Route::get('/events/{token}/access', [TicketController::class, 'access'])->where('token', '[A-Za-z0-9]{32}')->middleware('throttle:20,1,event-access:');
 Route::get('/shows/{token}', [ShowController::class, 'page'])->where('token', '[A-Za-z0-9]{32}')->middleware('throttle:60,1,show-page:');
+Route::get('/shows/{token}/access', [ShowController::class, 'access'])->where('token', '[A-Za-z0-9]{32}')->middleware('throttle:20,1,show-access:');
 if (app()->environment(['local', 'testing'])) {
     Route::view('/album-demo', 'album-demo')->name('albums.demo');
     Route::get('/jackpot-demo', [JackpotDemoController::class, 'index'])->name('jackpot.demo');

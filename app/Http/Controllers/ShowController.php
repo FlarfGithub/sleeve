@@ -122,6 +122,16 @@ final class ShowController extends Controller
             ->toResponse($request)->header('Cache-Control', 'private, no-store');
     }
 
+    public function access(Request $request, string $token)
+    {
+        $this->publicShow($token);
+        $via = ReleaseCampaign::token($request->query('via'));
+        $destination = '/shows/'.$token.($via ? '?via='.$via : '');
+        if ($request->user()?->hasVerifiedEmail()) return redirect($destination);
+        $request->session()->put('ticket.return', $destination);
+        return redirect($request->user() ? '/verify-email' : '/login');
+    }
+
     public function reserve(Request $request, string $token)
     {
         $data = $request->validate(['tier' => 'required|integer', 'quantity' => 'required|integer|min:1|max:10', 'via' => 'nullable|string|max:64']);

@@ -378,14 +378,14 @@ dialog button{background:#254675;border-radius:.4em}
    <article class="module-slide" data-scene="v" hidden>
     <div class="module-intro"><span class="tag">01 / Sleeve · artist → fan</span>
      <h2>O lansare.<br>Tot ce urmează.</h2>
-     <p>Un artist independent pregătește piesa o singură dată. Sleeve leagă masterul, coperta și aprobarea de videoclipuri, campanii și propriul spațiu pentru fani.</p>
+     <p>Sleeve este studioul de lansare al artistului independent: de la master și identitate vizuală până la distribuție, conținut social, comunitate și concerte. Fiecare pas pornește din același release, cu controlul la artist.</p>
      <p class="module-note">Mira Vale / „Unde scurte” este un caz fictiv. Vezi pașii următori în același player, offline.</p>
     </div>
     <div class="module-card">
      <div class="scene-top"><span class="tag">SLEEVE / Tools for Artists</span><span class="pill good">Prototype + demo local</span></div>
      <div class="flow"><span>Master + copertă</span><i>→</i><span>Aprobare privată</span><i>→</i><span>Jackpot A/B</span><i>→</i><span>Link de campanie</span><i>→</i><span>Hub + tickets</span></div>
      <div class="feature-grid">
-      <div><strong>Album Engine</strong><small>Versiuni private, editare copertă, aprobare explicită.</small></div>
+      <div><strong>Audio + Album Engine</strong><small>Mastering FFmpeg cu trei profiluri, fișiere private, copertă, aprobare explicită.</small></div>
       <div><strong>Distribuție</strong><small>Metadate + stare per magazin; trimitere simulată.</small></div>
       <div><strong>Jackpot Engine</strong><small>Rețete din asset-uri reale, timeline și MP4 prin FFmpeg local.</small></div>
       <div><strong>Growth & Tickets</strong><small>Hub artist, link atribuit și rezervări de eveniment.</small></div>
@@ -396,21 +396,21 @@ dialog button{background:#254675;border-radius:.4em}
    <article class="module-slide" data-scene="s" hidden>
     <div class="module-intro"><span class="tag">02 / Audio · master review</span>
      <h2>Ascultă înainte să aprobi.</h2>
-     <p>Artistul compară mixul cu două tratamente la nivel de audiție apropiat. În demo, procesarea rulează live în Web Audio pe aceeași piesă.</p>
-     <p class="module-note">Demo tehnic de EQ + compresie în browser. Nu reprezintă un master profesional certificat; RoEx Tonn este doar o posibilă integrare viitoare.</p>
+     <p>Trei candidați audio procesați efectiv prin pipeline-ul Sleeve: EQ și compresie FFmpeg, apoi normalizare loudness în două treceri. Comută între fișiere și urmărește spectrul real în timp ce asculți.</p>
+     <p class="module-note">Backend existent: mastere WAV private, stereo 48 kHz / 24-bit, analiză LUFS și true peak, comparare și aprobare Warm/Clear în Studio. Aici redăm copii MP3 pentru audiție; aprobarea de pe slide este demonstrativă.</p>
     </div>
     <div class="module-card stack">
-     <div class="scene-top"><span class="tag">Mira Vale / Unde scurte · 24 s</span><span class="pill">Web Audio / local</span></div>
+     <div class="scene-top"><span class="tag">Mira Vale / Unde scurte · 24 s</span><span class="pill good">FFmpeg / mastering real</span></div>
      <div class="audio-presets" id="audio-presets" aria-label="Comparație audio">
-      <button data-preset="original" aria-pressed="true">Original</button><button data-preset="warm" aria-pressed="false">Candidat A · Warm</button><button data-preset="clear" aria-pressed="false">Candidat B · Clear</button>
+      <button data-preset="original" aria-pressed="true">Reference</button><button data-preset="warm" aria-pressed="false">Candidat A · Warm</button><button data-preset="clear" aria-pressed="false">Candidat B · Clear</button>
      </div>
      <canvas id="audio-wave" aria-label="Forma de undă a piesei și spectrul frecvențelor, analizat live la redare"></canvas>
      <div class="row split"><small id="audio-visual-label">Formă de undă de referință · apasă ▶ pentru analiză live</small><span class="pill" id="audio-meter">● STANDBY</span></div>
      <div class="row split"><button id="audio-toggle" class="primary">▶ Ascultă</button><output id="audio-time" aria-live="off">0,0 / 24,0 s</output><span class="pill" id="audio-state">Neaprobat</span></div>
-     <div class="specs"><span id="audio-eq">EQ: bypass</span><span id="audio-dynamics">Compresie: bypass</span><span>Volum de ascultare compensat orientativ</span></div>
+     <div class="specs"><span id="audio-eq">EQ: bypass</span><span id="audio-dynamics">Compresie: bypass</span><span id="mastering-metrics">LUFS: — · TP: — · LRA: —</span></div>
      <button id="audio-approve">Aprobă alegerea audio</button>
-     <p class="state-line" id="audio-feedback" role="status">Alege un tratament, pornește audio și ascultă diferența reală.</p>
-     <audio id="master-audio" src="../resources/js/demo.mp3" preload="auto" hidden></audio>
+     <p class="state-line" id="audio-feedback" role="status">Ascultă candidații masterizați offline cu pipeline-ul real. Spectrul de jos se mișcă odată cu audio.</p>
+     <audio id="master-audio" src="../demo-assets/mastering-reference.mp3" preload="auto" hidden></audio>
     </div>
    </article>
    <article class="module-slide" data-scene="a" hidden>
@@ -446,7 +446,7 @@ dialog button{background:#254675;border-radius:.4em}
       <div class="store-row">Spotify <strong id="store-spotify">În pregătire</strong></div>
       <div class="store-row">Apple Music <strong id="store-apple">În pregătire</strong></div>
      </div>
-     <div class="row"><button id="release-submit" class="primary">Publică release demo</button><button id="release-correct" disabled>Corectează numele și retrimite</button></div>
+     <div class="row"><button id="release-submit" class="primary">Simulează livrarea DSP</button><button id="release-correct" disabled>Corectează numele și retrimite</button></div>
      <div class="row"><button id="release-import" disabled>Importă explicit în Jackpot →</button><span id="import-state" class="pill">Neimportat</span></div>
      <p id="release-feedback" class="state-line" role="status">Aprobă întâi variantele audio și coperta. Datele de demo se păstrează doar în această pagină.</p>
     </div>
@@ -567,12 +567,12 @@ dialog button{background:#254675;border-radius:.4em}
      <div class="roadmap-list">
       <div><span><strong>Identitate + Studio + Album Engine</strong><small>Autentificare, fișiere private, editare copertă, aprobare, versiuni</small></span><span class="pill good">Implementat</span></div>
       <div><span><strong>Release + distribuție</strong><small>Validări și statusuri de destinație; livrare DSP numai simulată</small></span><span class="pill">Mixt</span></div>
-      <div><span><strong>Audio + Jackpot</strong><small>EQ în acest demo; FFmpeg MP4 A/B real; master profesional și rețete AI complexe viitoare</small></span><span class="pill">Mixt</span></div>
+      <div><span><strong>Mastering real + Jackpot Engine</strong><small>Pipeline FFmpeg cu 3 mastere, analiză și aprobare privată; video MP4 A/B real. Rețetele AI avansate sunt viitoare.</small></span><span class="pill good">Implementat + extinderi</span></div>
       <div><span><strong>Site + campanie</strong><small>Hub public, linkuri atribuite, player și evenimente gratuite; social autopost viitor</small></span><span class="pill">Mixt</span></div>
       <div><span><strong>Merch + promo + Tickets extins</strong><small>Print fulfillment, curator matching, paid tiers, finanțare, plăți</small></span><span class="pill">Planificat</span></div>
       <div><span><strong>Servicii AI și parteneri</strong><small>Gateway și mock-uri locale existente; execuție externă condiționată de provider</small></span><span class="pill">Mixt</span></div>
      </div>
-     <p class="state-line">Etapele următoare: integrare reală de mastering și DSP → rețete video bazate pe voce și scene → promovare cu date de platformă → merch și bilete plătite.</p>
+     <p class="state-line">Viziunea completă: pregătești masterul și coperta → aprobi și livrezi release-ul → transformi asset-uri, videoclipuri, voice notes și demo-uri în campanii A/B → atragi fani pe propriul site → vinzi merch și bilete, vezi conversiile și planifici show-uri. Urmează conectarea livrării DSP, automatizarea AI/social, analytics de platformă, print-on-demand și plăți reale.</p>
     </div>
    </article>
   </div>
@@ -634,7 +634,7 @@ dialog button{background:#254675;border-radius:.4em}
 </main>
 <dialog>
  <strong>Ghidul demo-ului</strong>
- <p>Parcurgere: V · viziune; S · audiție și mastering în browser; A · copertă; U · release; J · compozitor Jackpot; E · reclame MP4 A/B reale; W · site/merch; G · promovare; X · campanii și rezervări; K · bilete și finanțare simulată; Q · implementări și roadmap; 5 · final.</p>
+ <p>Parcurgere: V · viziune; S · mastering FFmpeg real și spectru live; A · copertă; U · release; J · compozitor Jackpot; E · reclame MP4 A/B reale; W · site/merch; G · promovare; X · campanii și rezervări; K · bilete și finanțare simulată; Q · implementări și roadmap; 5 · final.</p>
  <p>R pornește turul vizual automat. ← și → schimbă scena. În S, apasă ▶ Ascultă pentru spectrul real. În A și U, aprobă și importă explicit. În J, compune și exportă WebM. În W, G și K, schimbă parametrii pentru simulări interactive.</p>
  <p>E prezintă cele două exporturi MP4 A/B locale și butoanele lor de redare. Sunt randate în prealabil prin FFmpeg; demo-ul compoziției live din J exportă WebM. Pentru variantele MP4 sunt disponibile și 450 de cadre la 30 fps. T și D sunt scurtături opționale pentru prezentarea echipei.</p>
  <p>Coloana sonoră pornește după primul clic sau prima tastă de navigare, doar pe scenele fără audiție dedicată. M și butonul ♫ comută muzica și efectele. C ascunde comenzile, F comută ecranul complet, H deschide ajutorul. Esc oprește turul. La schimbarea filei, muzica se suspendă.</p>
@@ -1049,10 +1049,9 @@ $('nav').onclick=e=>{
   if(button){button.blur();if(button.dataset.key!=='h')unlockPresentationSound();command(button.dataset.key);}
 };
 
-// Live browser audio processing: the candidates use the same local master.
+// Real offline mastering candidates; the browser analyser visualizes decoded playback.
 const masterAudio=$('#master-audio');
-// Reuse the local demo song at a low level; all synthesis runs offline in Web Audio.
-const ambientAudio=new Audio(masterAudio.src);
+const ambientAudio=new Audio('../resources/js/demo.mp3');
 ambientAudio.loop=true;ambientAudio.preload='auto';ambientAudio.volume=0;
 const ambientScenes=new Set(['v','a','u','w','g','x','k','q','4','5','t','d']);
 let soundUnlocked=false,soundContext=null,ambientFade=0;
@@ -1117,11 +1116,13 @@ $('#modules').addEventListener('click',event=>{
   transitionSound();
 });
 const treatments={
-  original:{bass:0,high:0,threshold:0,ratio:1,volume:1,eq:'EQ: bypass',dynamics:'Compresie: bypass'},
-  warm:{bass:3,high:1,threshold:-20,ratio:2,volume:.83,eq:'Low shelf: +3 dB',dynamics:'Compresie: 2:1'},
-  clear:{bass:-1.5,high:3.5,threshold:-19,ratio:2.4,volume:.78,eq:'Presence: +3,5 dB',dynamics:'Compresie: 2,4:1'}
+  original:{src:'../demo-assets/mastering-reference.mp3',eq:'EQ: bypass',dynamics:'Dinamică: originală',description:'referință normalizată'},
+  warm:{src:'../demo-assets/mastering-warm.mp3',eq:'EQ: +1,2 dB @ 140 Hz · HPF 28 Hz',dynamics:'Compresie FFmpeg: 1,7:1',description:'warm'},
+  clear:{src:'../demo-assets/mastering-clear.mp3',eq:'EQ: +1,4 dB @ 3,5 kHz · HPF 28 Hz',dynamics:'Compresie FFmpeg: 1,5:1',description:'clear'}
 };
-let audioChoice='original', audioApproved='',audioContext,lowShelf,highShelf,compressor,audioGain,audioAnalyser,audioFrame=0;
+// Measured from the exported MP3 audition copies; the backend measures private WAV masters separately.
+const masteringMetrics={original:{lufs:-15.04,tp:-4.43,lra:1.3},warm:{lufs:-14.94,tp:-4.45,lra:1.2},clear:{lufs:-14.93,tp:-4.44,lra:1.0}};
+let audioChoice='original', audioApproved='',audioContext,audioAnalyser,audioFrame=0;
 function initMasterAudio(){
   if(audioContext) return true;
   const Context=window.AudioContext||window.webkitAudioContext;
@@ -1129,12 +1130,8 @@ function initMasterAudio(){
   try{
     audioContext=new Context();
     const source=audioContext.createMediaElementSource(masterAudio);
-    lowShelf=audioContext.createBiquadFilter();lowShelf.type='lowshelf';lowShelf.frequency.value=180;
-    highShelf=audioContext.createBiquadFilter();highShelf.type='highshelf';highShelf.frequency.value=3500;
-    compressor=audioContext.createDynamicsCompressor();
-    audioGain=audioContext.createGain();
     audioAnalyser=audioContext.createAnalyser();audioAnalyser.fftSize=2048;
-    source.connect(lowShelf).connect(highShelf).connect(compressor).connect(audioGain).connect(audioAnalyser).connect(audioContext.destination);
+    source.connect(audioAnalyser).connect(audioContext.destination);
     applyAudioChoice();
     return true;
   }catch(error){$('#audio-feedback').textContent='Audio indisponibil: '+error.message;return false}
@@ -1143,14 +1140,9 @@ function applyAudioChoice(){
   const preset=treatments[audioChoice];
   $('#audio-eq').textContent=preset.eq;
   $('#audio-dynamics').textContent=preset.dynamics;
+  const m=masteringMetrics[audioChoice];
+  $('#mastering-metrics').textContent=`Măsurat: ${m.lufs.toFixed(1)} LUFS · TP ${m.tp.toFixed(1)} dBFS · LRA ${m.lra.toFixed(1)} LU`;
   $('#audio-presets').querySelectorAll('button').forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.preset===audioChoice)));
-  if(!audioContext)return;
-  const now=audioContext.currentTime;
-  lowShelf.gain.setTargetAtTime(preset.bass,now,.045);
-  highShelf.gain.setTargetAtTime(preset.high,now,.045);
-  compressor.threshold.setTargetAtTime(preset.threshold,now,.045);
-  compressor.ratio.setTargetAtTime(preset.ratio,now,.045);
-  audioGain.gain.setTargetAtTime(preset.volume,now,.045);
 }
 function updateAudioTime(){
   const duration=Number.isFinite(masterAudio.duration)?masterAudio.duration:24;
@@ -1201,11 +1193,15 @@ function startAudioVisual(){
   };
   draw();
 }
-$('#audio-presets').addEventListener('click',event=>{
+$('#audio-presets').addEventListener('click',async event=>{
   const button=event.target.closest('button[data-preset]');if(!button)return;
+  const wasPlaying=!masterAudio.paused,position=masterAudio.currentTime;
   audioChoice=button.dataset.preset;audioApproved='';applyAudioChoice();renderRelease();
   $('#audio-state').textContent='Neaprobat';$('#audio-state').classList.remove('good');
-  $('#audio-feedback').textContent='Tratamentul '+button.textContent+' este aplicat live. Compensația de nivel este aproximativă, nu o măsurare LUFS.';
+  masterAudio.src=treatments[audioChoice].src;masterAudio.load();
+  masterAudio.addEventListener('loadedmetadata',()=>{masterAudio.currentTime=Math.min(position,Math.max(0,masterAudio.duration-.15))},{once:true});
+  if(wasPlaying){try{await masterAudio.play()}catch(error){$('#audio-feedback').textContent='Redarea necesită un clic pe ▶: '+error.message}}
+  $('#audio-feedback').textContent='Fișier FFmpeg „'+treatments[audioChoice].description+'” · două treceri loudnorm cu țintă −14 LUFS / −1 dBTP; valorile afișate sunt măsurate după exportul MP3.';
 });
 $('#audio-toggle').addEventListener('click',async()=>{
   if(!initMasterAudio())return;
@@ -1217,10 +1213,14 @@ $('#audio-toggle').addEventListener('click',async()=>{
   }catch(error){$('#audio-feedback').textContent='Nu se poate reda MP3-ul local: '+error.message}
 });
 $('#audio-approve').addEventListener('click',()=>{
+  if(audioChoice==='original'){
+    $('#audio-feedback').textContent='Reference este doar pentru comparație. Selectează Warm sau Clear pentru aprobare, ca în API-ul Sleeve.';
+    return;
+  }
   audioApproved=audioChoice;
-  $('#audio-state').textContent='✓ '+(audioChoice==='original'?'Original':'Candidat '+(audioChoice==='warm'?'A':'B'))+' aprobat';
+  $('#audio-state').textContent='✓ Candidat '+(audioChoice==='warm'?'A':'B')+' selectat';
   $('#audio-state').classList.add('good');
-  $('#audio-feedback').textContent='Aprobare simulată pentru tratamentul ales; originalul MP3 rămâne intact.';
+  $('#audio-feedback').textContent='Selecție simulată pe slide. În Studio, aprobarea reală se salvează prin API și păstrează masterul WAV privat.';
   renderRelease();
 });
 masterAudio.addEventListener('ended',updateAudioTime);
