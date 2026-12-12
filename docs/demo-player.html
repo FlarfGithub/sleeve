@@ -269,7 +269,8 @@ dialog button{background:#254675;border-radius:.4em}
 .module-intro h2,.module-intro p,.scene-top,.state-line{overflow-wrap:anywhere}
 /* Slides can use the document's vertical space instead of hiding content in a card. */
 main:has(.module-slide:not([hidden])){height:auto;min-height:100svh;overflow-x:hidden;overflow-y:visible}
-main:has(.module-slide:not([hidden])) section{min-height:76svh}
+main:has(.module-slide:not([hidden])) section{min-height:0;display:grid;grid-template-rows:auto}
+main:has(.module-slide:not([hidden])) :is(#copy,#visual){display:none}
 main:has(.module-slide:not([hidden])) #modules{position:relative;inset:auto}
 main:has(.module-slide:not([hidden])) .module-slide{max-height:none;padding-block:2svh}
 main:has(.module-slide:not([hidden])) .module-card{max-height:none;overflow:visible}
@@ -421,6 +422,39 @@ main:has(.module-slide:not([hidden])) .module-card{max-height:none;overflow:visi
   *,*::before,*::after{animation:none!important;transition:none!important}
   [data-mode="d"] #eric{opacity:.65}
 }
+
+/* Product tour: actual app captures, with a responsive interactive frame. */
+.product-showcase{display:grid;gap:.55em;min-width:0}
+[data-scene="v"] .module-card{padding:clamp(14px,1.45vw,22px)}
+[data-scene="v"] .scene-top{margin-bottom:.55em}
+[data-scene="v"] .flow{margin:.65em 0;gap:.35em}
+[data-scene="v"] .flow span{padding:.35em .45em;font-size:clamp(10px,.8vw,13px)}
+.product-tabs{display:flex;flex-wrap:wrap;gap:.32em}
+.product-tabs button{font-size:clamp(10px,.83vw,13px);padding:.38em .64em;min-width:0}
+.browser-frame{border:1px solid #6e9cc66b;border-radius:12px;background:#07162e;overflow:hidden;min-width:0;box-shadow:0 12px 30px #02071955}
+.browser-bar{display:flex;align-items:center;justify-content:space-between;gap:.5em;padding:.35em .65em;background:#142b49;min-width:0}
+.browser-bar>span:first-child{color:#75a4cb;font-size:10px;white-space:nowrap;letter-spacing:.15em}
+.browser-bar small{font-size:clamp(10px,.78vw,12px);overflow-wrap:anywhere;min-width:0}
+.browser-bar .pill{white-space:nowrap;font-size:10px}
+.module-card #ui-enlarge{display:block;width:100%;padding:0;border:0;border-radius:0;background:#07162e;cursor:zoom-in}
+#ui-screen{width:100%;max-height:min(35svh,345px);object-fit:contain;display:block;aspect-ratio:8/5}
+.showcase-bottom{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:.65em;align-items:center}
+.showcase-bottom small{font-size:clamp(11px,.9vw,13px);overflow-wrap:anywhere}
+.context-photo{position:relative;margin-top:1em;max-width:100%;height:clamp(76px,15svh,155px);border-radius:11px;overflow:hidden;border:1px solid #719ccc55;background:#07172c}
+.context-photo img{width:100%;height:100%;object-fit:cover;display:block}
+.context-photo small{position:absolute;bottom:0;left:0;right:0;background:linear-gradient(transparent,#030b1aee);font-size:10px;line-height:1.3;padding:18px 8px 6px;color:#fff}
+.progress-proof{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.5em;margin:1.1em 0}
+.progress-proof div{min-width:0;background:#0a2445;border:1px solid #6b9fce55;border-radius:10px;padding:.7em .5em}
+.progress-proof strong{display:block;font-size:clamp(20px,2.1vw,33px);line-height:1.1;color:#b9edff;letter-spacing:-.04em}
+.progress-proof small{display:block;line-height:1.35;font-size:clamp(10px,.83vw,13px);margin-top:.3em;overflow-wrap:anywhere}
+#ui-dialog{width:min(96vw,1280px);max-width:96vw;padding:1em;max-height:94svh;overflow:auto}
+#ui-dialog img{width:100%;max-height:78svh;object-fit:contain;display:block;border-radius:8px}
+#ui-dialog .row{margin-bottom:.65em}
+footer{flex-wrap:wrap;row-gap:.5em}footer small{max-width:100%;flex:1 1 270px}nav{max-width:100%;flex-wrap:wrap;justify-content:flex-end;min-width:0}nav button{white-space:nowrap}
+nav button:focus-visible,.product-tabs button:focus-visible,#ui-enlarge:focus-visible{outline:2px solid #a4dcff;outline-offset:2px}
+@media(max-aspect-ratio:1/1){footer small{flex:0 1 auto}nav{justify-content:flex-start;column-gap:.22em}#ui-screen{max-height:none}.context-photo{height:110px}.showcase-bottom{grid-template-columns:1fr}.showcase-bottom button{justify-self:start}}
+@media(max-height:650px) and (min-aspect-ratio:1/1){.context-photo{height:72px}#ui-screen{max-height:36svh}}
+
 </style>
 <main data-mode="1">
  <div id="light"></div><canvas id="sea" aria-hidden="true"></canvas>
@@ -450,18 +484,21 @@ main:has(.module-slide:not([hidden])) .module-card{max-height:none;overflow:visi
     <div class="module-intro"><span class="tag">01 / Sleeve · artist → fan</span>
      <h2>O lansare.<br>Tot ce urmează.</h2>
      <p>Sleeve este studioul de lansare al artistului independent: de la master și identitate vizuală până la distribuție, conținut social, comunitate și concerte. Fiecare pas pornește din același release, cu controlul la artist.</p>
-     <p class="module-note">Mira Vale / „Unde scurte” este un caz fictiv. Vezi pașii următori în același player, offline.</p>
+     <p class="module-note">Mira Vale / „Unde scurte” este un caz fictiv. Explorează interfețele actuale, apoi încearcă demonstrațiile live din player, offline.</p>
     </div>
     <div class="module-card">
      <div class="scene-top"><span class="tag">SLEEVE / Tools for Artists</span><span class="pill good">Prototype + demo local</span></div>
      <div class="flow"><span>Master + copertă</span><i>→</i><span>Aprobare privată</span><i>→</i><span>Jackpot A/B</span><i>→</i><span>Link de campanie</span><i>→</i><span>Hub + tickets</span></div>
-     <div class="feature-grid">
-      <div><strong>Audio + Album Engine</strong><small>Mastering FFmpeg cu trei profiluri, fișiere private, copertă, aprobare explicită.</small></div>
-      <div><strong>Distribuție</strong><small>Pachete versionate, 40 de destinații selectabile, corecții și status per magazin; livrare simulată.</small></div>
-      <div><strong>Jackpot + AI</strong><small>Rețete video FFmpeg și filmări Kling generate prin fal, montate în două reclame A/B.</small></div>
-      <div><strong>Growth & Tickets</strong><small>Hub artist, link atribuit și rezervări de eveniment.</small></div>
+     <div class="product-showcase" id="product-showcase">
+      <div class="product-tabs" role="group" aria-label="Interfețe Sleeve">
+       <button data-ui="home" aria-pressed="false">Site</button><button data-ui="overview" aria-pressed="true">Overview</button><button data-ui="studio" aria-pressed="false">Studio</button><button data-ui="jackpot" aria-pressed="false">Jackpot AI</button><button data-ui="hub" aria-pressed="false">Hub</button><button data-ui="tickets" aria-pressed="false">Tickets</button>
+      </div>
+      <div class="browser-frame"><div class="browser-bar"><span aria-hidden="true">● ● ●</span><small id="ui-path">Sleeve / demo / Overview</small><span class="pill good">Captură reală</span></div>
+       <button id="ui-enlarge" title="Mărește captura" aria-label="Mărește captura interfeței"><img id="ui-screen" src="../docs/demo-ui/overview.webp" alt="Dashboard Sleeve cu lansarea Mira Vale"></button>
+      </div>
+      <div class="showcase-bottom"><small id="ui-caption" aria-live="polite">Dashboard funcțional, cu date fictive de release, activitate și acces la module.</small><button id="ui-next" class="primary">Încearcă Studio →</button></div>
      </div>
-     <p class="state-line">În aplicația actuală: autentificare → album și mastering aprobate → pachet de distribuție simulat → import explicit în Jackpot → reclame A/B locale sau cu cadre generate prin AI → publicarea separată a unui preview în Hub → link de campanie și rezervare. Distribuția și postarea automată pe platforme rămân viitoare.</p>
+     <p class="state-line">Capturi din aplicația actuală, în mod demo. Mastering FFmpeg și video AI sunt demonstrate separat; distribuția către DSP-uri și plățile rămân simulate sau planificate.</p>
     </div>
    </article>
    <article class="module-slide" data-scene="s" hidden>
@@ -469,6 +506,7 @@ main:has(.module-slide:not([hidden])) .module-card{max-height:none;overflow:visi
      <h2>Ascultă înainte să aprobi.</h2>
      <p>Trei candidați audio procesați efectiv prin pipeline-ul Sleeve: EQ și compresie FFmpeg, apoi normalizare loudness în două treceri. Comută între fișiere și urmărește spectrul real în timp ce asculți.</p>
      <p class="module-note">Backend existent: mastere WAV private, stereo 48 kHz / 24-bit, analiză LUFS și true peak, comparare și aprobare Warm/Clear în Studio. Aici redăm copii MP3 pentru audiție; aprobarea de pe slide este demonstrativă.</p>
+     <div class="context-photo"><img src="../docs/demo-ui/studio-photo.webp" alt="Consolă de mixaj într-un studio"><small>Foto: Abigail Keenan · Unsplash / CC0</small></div>
     </div>
     <div class="module-card stack">
      <div class="scene-top"><span class="tag">Mira Vale / Unde scurte · 24 s</span><span class="pill good">FFmpeg / mastering real</span></div>
@@ -616,6 +654,7 @@ main:has(.module-slide:not([hidden])) .module-card{max-height:none;overflow:visi
      <h2>Din orașele fanilor, într-un concert.</h2>
      <p>Artistul vede unde există interes și poate calcula cât ar aduce tipurile de bilete înainte să confirme un eveniment.</p>
      <p class="module-note">Evenimentele și rezervările de bilete gratuite au flux real în aplicație. Prețurile, pragul de finanțare, Early Bird și VIP de aici sunt simulări fără plăți.</p>
+     <div class="context-photo"><img src="../docs/demo-ui/concert-photo.webp" alt="Public la un concert"><small>Foto: Hannah Rodrigo · Unsplash / CC0</small></div>
     </div>
     <div class="module-card stack">
      <div class="scene-top"><span class="tag">București · show propus</span><span class="pill">Finanțare simulată</span></div>
@@ -689,7 +728,8 @@ main:has(.module-slide:not([hidden])) .module-card{max-height:none;overflow:visi
     <div class="module-intro"><span class="tag">14 / Harta produsului · acum → următorul pas</span>
      <h2>O platformă. Un release aprobat.</h2>
      <p>Sleeve leagă creația, distribuția, campania și relația cu fanii. Statusul fiecărei funcții reflectă implementarea, simularea locală sau obiectivul de produs.</p>
-     <p class="module-note">Aplicația existentă rulează Laravel + Inertia, Vue și FFmpeg. Integrările cu servicii externe necesită infrastructură, conturi și acordul artistului.</p>
+     <div class="progress-proof"><div><strong>8</strong><small>fluxuri de bază realizate</small></div><div><strong>40</strong><small>destinații demo</small></div><div><strong>3 + 2</strong><small>candidați audio + exporturi AI A/B</small></div></div>
+     <p class="module-note">Cele 8 fluxuri: cont, Album Engine, mastering, release, Jackpot, Hub/site artist, campanie atribuită și rezervare gratuită. Număr de fluxuri, nu procent de produs final. Laravel + Inertia, Vue și FFmpeg.</p>
     </div>
     <div class="module-card stack">
      <div class="scene-top"><span class="tag">Capabilități Sleeve</span><span class="pill">Legendă verificabilă</span></div>
@@ -772,6 +812,7 @@ main:has(.module-slide:not([hidden])) .module-card{max-height:none;overflow:visi
  <p>Coloana sonoră pornește după primul clic sau prima tastă de navigare, doar pe scenele fără audiție dedicată. M și butonul ♫ comută muzica și efectele. C ascunde comenzile, F comută ecranul complet, H deschide ajutorul. Esc oprește turul. La schimbarea filei, muzica se suspendă.</p>
  <form method="dialog"><button>Înapoi la player</button></form>
 </dialog>
+<dialog id="ui-dialog" aria-label="Captură mărită a interfeței Sleeve"><div class="row split"><strong id="ui-dialog-label">Interfață Sleeve</strong><button id="ui-close" type="button">Închide ✕</button></div><img id="ui-dialog-image" alt="Captură mărită a interfeței"></dialog>
 <script>
 const $ = selector => document.querySelector(selector);
 const stage = $('main');
@@ -1042,6 +1083,7 @@ function show(next,index=0) {
   if(mode==='u') renderRelease();
   if(mode==='j') startJackScene();
   const speakers = mode==='d' || mode==='t', finale = mode==='5';
+  if(interactiveModes.has(mode)) window.scrollTo(0,0);
   // Keep the outgoing text in place while the names fade out.
   if(speakers) $('#handoff').dataset.scene=mode;
   $('#cut').setAttribute('aria-hidden',String(mode!=='9'));
@@ -1133,6 +1175,7 @@ function navigate(direction) {
   if(target) show(target[0],target.length-1);
 }
 function command(key) {
+  if ($('#ui-dialog').open) return;
   if ($('dialog').open) {
     if (key==='h') $('dialog').close();
     return;
@@ -1170,6 +1213,7 @@ document.addEventListener('keydown',e=>{
   if(e.target.closest('input,select,textarea,#modules button,#modules a')) return;
   const key=e.key.toLowerCase();
   if(!shortcuts.has(key) && !['r',' ','p','m','c','f','h','arrowright','arrowleft','pagedown','pageup','escape'].includes(key))return;
+  if($('#ui-dialog').open)return;
   if($('dialog').open && key!=='h')return;
   if(key==='escape' && !tour)return;
   if(key===' ' && e.target.matches('button:focus-visible'))return;
@@ -1698,6 +1742,26 @@ document.addEventListener('visibilitychange',()=>{
   }
   refreshOcean();
 });
+
+const productScreens={
+ home:{src:'../docs/demo-ui/home.webp',path:'Sleeve / Home',alt:'Pagina publică Sleeve, Your music. Your move.',copy:'Site-ul public actual: Studio, Jackpot, Tickets și Distribution, cu acces la demo și cont.',next:'Explorează Studio →',target:'s'},
+ overview:{src:'../docs/demo-ui/overview.webp',path:'Sleeve / demo / Overview',alt:'Dashboard Sleeve cu lansarea Mira Vale',copy:'Dashboard funcțional, cu date fictive de release, activitate și acces la module.',next:'Încearcă Studio →',target:'s'},
+ studio:{src:'../docs/demo-ui/studio.webp',path:'Sleeve / demo / Release Studio',alt:'Interfața Release Studio, cu piesă și taburi Audio Artwork Distribution',copy:'Interfața publică simulează masteringul; următorul slide redă candidații procesați efectiv prin FFmpeg.',next:'Ascultă mastering →',target:'s'},
+ jackpot:{src:'../docs/demo-ui/jackpot.webp',path:'Sleeve / demo / Jackpot AI',alt:'Galeria Jackpot cu exporturi video generate prin fal',copy:'Interfața afișează exporturile A/B importate după generarea reală fal / Kling.',next:'Vezi video AI →',target:'i'},
+ hub:{src:'../docs/demo-ui/hub.webp',path:'Sleeve / demo / Artist Hub',alt:'Profilul Mira Vale și pagina de release',copy:'Hub-ul demonstrativ prezintă artistul și muzica; publicarea și linkurile atribuite există în workspace.',next:'Explorează Hub →',target:'w'},
+ tickets:{src:'../docs/demo-ui/tickets.webp',path:'Sleeve / demo / Sleeve Tickets',alt:'Interfața Sleeve Tickets cu eveniment și categorii de bilete',copy:'Interfață cu date fictive și prag de finanțare simulat; backendul are rezervări gratuite cu capacitate.',next:'Simulează bilete →',target:'k'}
+};
+let currentProduct='overview';
+function selectProduct(name){
+ const screen=productScreens[name];if(!screen)return;currentProduct=name;
+ $('#ui-screen').src=screen.src;$('#ui-screen').alt=screen.alt;$('#ui-path').textContent=screen.path;$('#ui-caption').textContent=screen.copy;$('#ui-next').textContent=screen.next;
+ for(const button of document.querySelectorAll('[data-ui]'))button.setAttribute('aria-pressed',String(button.dataset.ui===name));
+}
+for(const button of document.querySelectorAll('[data-ui]'))button.addEventListener('click',()=>selectProduct(button.dataset.ui));
+$('#ui-next').addEventListener('click',()=>{cancelTour();show(productScreens[currentProduct].target)});
+$('#ui-enlarge').addEventListener('click',()=>{const screen=productScreens[currentProduct];$('#ui-dialog-image').src=screen.src;$('#ui-dialog-image').alt=screen.alt;$('#ui-dialog-label').textContent=screen.path;$('#ui-dialog').showModal()});
+$('#ui-close').addEventListener('click',()=>$('#ui-dialog').close());
+
 show('v');
 </script>
 </html>
