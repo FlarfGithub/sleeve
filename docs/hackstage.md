@@ -6,7 +6,7 @@ Reviewed 12 December 2026. Primary sources: [official event site and public jury
 
 For **Tools for Artists & Talents**, the Jackpot brief asks for automated UGC-style videos for TikTok and Instagram. The current demo focuses on one recipe. The Stan brothers show how an artist can turn a master and cover into two vertical videos, choose a public preview and see visits by campaign link. Footage-based recipes and ticket attribution are possible extensions.
 
-**The question for the audience is which opening would make them stop scrolling.** Eric invites a choice and opens one campaign link. David checks what the app recorded and explains how to test the audience's preferences.
+**Which opening would make you stop scrolling?** Both Stan brothers write code. Eric, a full-stack programmer focused on AI and product design, opens one campaign link. David uses a counterexample from competitive programming practice to explain why one visitor can generate ten visits. The brothers then show how the same timing rule connects Eric’s input field to David’s timeline compiler.
 
 The organizing ecosystem shown on the site includes Global Records Group, Global Records, NIBIRU, Beach, Please!, Selly Media Network, Vidra Productions, WBT, Honua Music Group and The Drop. A potential pilot would serve a label's release team and independent artists: authorized artist-owned assets in, short-form content drafts and local engagement/conversion signals out. Offer a limited pilot to measure editor time saved, content approval rate, output cost and attributed actions. Do not imply those organizations are users or have agreed to a pilot.
 
@@ -49,15 +49,15 @@ Use the [Romanian stage script](../DEMO_SCRIPT.md) and [production plan and rese
 
 | Time | Lead | Evidence |
 | --- | --- | --- |
-| 0:00–1:50 | Eric Stan (flarf), The Marketer | Play the opening, introduce the brothers as co-developers, start Jackpot, compare two previously exported clips, then open campaign link B. |
-| 1:50–3:40 | David Stan, The Technician | Check the change in visits, explain what it measures, show the opening at 0, 1.5 and 3 seconds, verify the new render and invite five artists to a pilot. |
+| 0:00–1:50 | Eric Stan (flarf), The Marketer | Play B, press T to introduce the brothers, point to zero in Audio start, start Jackpot and compare both saved exports. Open link B and press D to hand over. |
+| 1:50–3:40 | David Stan, The Technician | Check the visit count. Use 9 to show why the last valid start is 9 seconds. Use 3 to compare 90 different frames and 360 matching frames. Check the new render and invite five artists to a pilot. |
 | 3:40–4:00 | Shared buffer | Keep the closing question visible over the concert scene. |
 
 ### Before the demo
 
 1. Rehearse on an isolated local workspace. Prepare a published test preview, both campaign links, and a pair of downloaded MP4s. Keep the earlier project's numbers visible when checking visits.
-2. Try the [projection player](demo-player.html) offline with the prepared media. The portable copy in `demo-assets/Sleeve-Stan.html` includes the videos and rehearsal captures. Git ignores that directory, so copy the portable file separately to the backup laptop.
-3. Keep the claims precise. The AI-generated demo artwork is documented in [demo visuals](demo-visuals.md). The current moving-sleeve renderer uses deterministic motion. Visits include repeat requests. The free event workflow is separate. Paid VIP funding, retention lift and AI-selected shots are outside this demonstration.
+2. Try the [projection player](demo-player.html) offline with the prepared media. The portable copy in `demo-assets/Sleeve-Stan.html` includes the videos and rehearsal captures. Press R for a 44-second rehearsal. Run `node docs/pack-demo.mjs --verify` to check the frame and audio claims and rebuild the portable file. Git ignores that directory, so copy the portable file separately to the backup laptop.
+3. Keep the claims precise. The AI-generated demo artwork is documented in [demo visuals](demo-visuals.md). The prepared artwork came from ImageGen. The separate fal integration has mock tests. In the demo, FFmpeg adds a slow zoom and turquoise border to B for three seconds. Visits include repeat requests. The free event workflow is separate. Paid VIP funding, retention lift and AI-selected shots are outside this demonstration.
 4. Target 09:00 on 13 December for the final rehearsal. Submission closes at **10:00 Bucharest time**. Follow any organizer-announced schedule adjustment.
 
 ## Eligibility, transparency and IP checklist

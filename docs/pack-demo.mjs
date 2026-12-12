@@ -1,6 +1,38 @@
 // Run "node docs/pack-demo.mjs" to rebuild the offline player after editing the stage.
 import { readFileSync, writeFileSync } from 'node:fs';
 import { extname } from 'node:path';
+import { execFileSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+import assert from 'node:assert/strict';
+
+// Check the specific claims projected in scenes 9 and 3 before a rehearsal.
+if (process.argv.includes('--verify')) {
+  const local = path => fileURLToPath(new URL(path, import.meta.url));
+  const probe = path => JSON.parse(execFileSync('ffprobe', [
+    '-v', 'error', '-show_entries', 'stream=codec_type,r_frame_rate,duration:format=duration', '-of', 'json', path,
+  ], { encoding: 'utf8' }));
+  const master = probe(local('../frontend/src/demo.mp3'));
+  assert.equal(Number(master.format.duration), 24, 'Expected the 24-second demo master');
+  const [a,b] = ['A','B'].map(id => {
+    const file = local('../demo-assets/stan-zoom-' + id + '.mp4');
+    const {streams} = probe(file);
+    const video = streams.find(s => s.codec_type === 'video');
+    assert.equal(video.r_frame_rate, '30/1');
+    assert.equal(Number(video.duration), 15);
+    assert.equal(Number(streams.find(s => s.codec_type === 'audio').duration), 15);
+    const decode = (map,format) => execFileSync('ffmpeg', [
+      '-v','error','-i',file,'-map',map,'-f',format,'-hash','sha256','-',
+    ], { encoding: 'utf8' }).trim();
+    const frames = decode('0:v:0','framehash').split('\n').filter(line => !line.startsWith('#'));
+    assert.equal(frames.length,450);
+    return {frames, audio:decode('0:a:0','hash')};
+  });
+  assert.equal(a.audio,b.audio,'Decoded audio differs between A and B');
+  a.frames.forEach((frame,i) => {
+    assert.equal(frame === b.frames[i], i >= 90, 'Unexpected A/B match or difference at frame ' + i);
+  });
+  console.log('Verified 24 s master, two 15 s exports, 90 different frames, 360 identical frames and matching audio.');
+}
 
 const read = path => readFileSync(new URL(path, import.meta.url));
 const types = {'.mp4':'video/mp4', '.webp':'image/webp', '.png':'image/png', '.woff2':'font/woff2'};
