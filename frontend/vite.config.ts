@@ -5,6 +5,7 @@ import { resolve } from "node:path";
 
 export default defineConfig(({ mode }) => ({
   plugins: [vue(), tailwind()],
+  resolve: { alias: { "@": resolve("src") } },
   server: {
     fs: { allow: [resolve("."), resolve("../contracts")] },
     proxy: { "/api": process.env.SLEEVE_API || "http://127.0.0.1:8000" },
