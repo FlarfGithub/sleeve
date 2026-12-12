@@ -7,49 +7,58 @@ use Illuminate\Support\Facades\DB;
 final class CuratorOutreach
 {
     private const CURATORS = [
-        ['name' => 'Indie Vibes Daily', 'genre' => 'indie', 'mood' => 'chill', 'language' => 'en', 'followers' => 150000, 'submission_url' => 'https://example.com/submit'],
-        ['name' => 'Fresh Electronic', 'genre' => 'electronic', 'mood' => 'energetic', 'language' => 'en', 'followers' => 200000, 'submission_url' => 'https://example.com/submit'],
-        ['name' => 'Lo-Fi Beats', 'genre' => 'lo-fi', 'mood' => 'relaxed', 'language' => 'en', 'followers' => 300000, 'submission_url' => 'https://example.com/submit'],
+        ['id' => 1, 'name' => 'Indie Vibes Daily', 'genre' => 'indie', 'mood' => 'chill', 'language' => 'en'],
+        ['id' => 2, 'name' => 'Fresh Electronic', 'genre' => 'electronic', 'mood' => 'energetic', 'language' => 'en'],
+        ['id' => 3, 'name' => 'Lo-Fi Beats', 'genre' => 'lo-fi', 'mood' => 'relaxed', 'language' => 'en'],
     ];
 
     public static function findMatches(object $release, array $filters = []): array
     {
-        $genre = $filters['genre'] ?? 'indie';
-        $mood = $filters['mood'] ?? 'chill';
-        $language = $filters['language'] ?? 'en';
-
-        $matches = collect(self::CURATORS)->filter(function ($c) use ($genre, $mood, $language) {
-            $genreMatch = str_contains(strtolower($c['genre']), strtolower($genre));
-            $moodMatch = str_contains(strtolower($c['mood']), strtolower($mood));
-            $langMatch = $c['language'] === $language;
-            return $genreMatch && $moodMatch && $langMatch;
-        })->map(fn ($c) => array_merge($c, ['match_score' => rand(80, 99)]))->values();
+        $criteria = [];
+        foreach (['genre', 'mood', 'language'] as $field) {
+            $value = $filters[$field] ?? $release->$field ?? null;
+            if (is_string($value) && trim($value) !== '') $criteria[$field] = strtolower(trim($value));
+        }
+        $matches = collect(self::CURATORS)->filter(function ($curator) use ($criteria) {
+            foreach ($criteria as $field => $value) {
+                if (strtolower($curator[$field]) !== $value) return false;
+            }
+            return true;
+        })->map(fn ($curator) => array_merge($curator, [
+            'demo' => true, 'followers' => null, 'submission_url' => null,
+            'match_score' => $criteria === [] ? null : 100,
+            'match_basis' => array_keys($criteria),
+        ]))->values();
 
         return $matches->toArray();
     }
 
-    public static function draftPitch(int $releaseId, int $curatorId, object $curator): string
+    public static function draftPitch(int $releaseId, int $curatorId, object|array $curator): string
     {
-        $release = DB::table('releases')->where('id', $releaseId)->first();
-        $artist = DB::table('artists')->where('id', $release->artist_id)->first();
+        $curator = (array) $curator;
+        $release = DB::table('releases')->where('id', $releaseId)->firstOrFail();
+        $artist = DB::table('artists')->where('id', $release->artist_id)->firstOrFail();
+        $name = $curator['name'] ?? 'curator';
 
-        return "Hi {$curator['name']},\n\n"
-            . "I think my track '{$release->title}' would be a great fit for your playlist.\n\n"
-            . "It's a {$curator['genre']} track with a {$curator['mood']} vibe, released on ".date('M d, Y').".\n\n"
-            . "You can listen here: ".url('/demo/release/'.$releaseId)."\n\n"
+        return "Hi {$name},\n\n"
+            . "I'd like to share my release '{$release->title}' for your consideration.\n\n"
+            . "[Add a listening link and verified release details before sending.]\n\n"
             . "Let me know if you're interested.\n\n"
             . "Best,\n{$artist->name}";
     }
 
     public static function submitPitch(int $releaseId, int $curatorId, string $pitch): int
     {
+        $curator = collect(self::CURATORS)->firstWhere('id', $curatorId);
+        abort_unless($curator, 422, 'Unknown demo curator.');
+        DB::table('releases')->where('id', $releaseId)->firstOrFail();
         $id = DB::table('curator_pitches')->insertGetId([
             'release_id' => $releaseId,
             'curator_id' => $curatorId,
-            'curator_name' => 'Curator '.$curatorId,
+            'curator_name' => $curator['name'],
             'pitch_text' => $pitch,
-            'status' => 'submitted',
-            'submitted_at' => now(),
+            'status' => 'draft',
+            'submitted_at' => null,
             'created_at' => now(),
             'updated_at' => now(),
         ]);
@@ -58,8 +67,8 @@ final class CuratorOutreach
 
     public static function trackStatus(int $pitchId): array
     {
-        $pitch = DB::table('curator_pitches')->where('id', $pitchId)->first();
-        $statuses = ['submitted' => 'Submitted', 'accepted' => 'Accepted', 'rejected' => 'Rejected', 'no_response' => 'No Response'];
+        $pitch = DB::table('curator_pitches')->where('id', $pitchId)->firstOrFail();
+        $statuses = ['draft' => 'Draft (not sent)', 'submitted' => 'Submitted', 'accepted' => 'Accepted', 'rejected' => 'Rejected', 'no_response' => 'No Response'];
         return [
             'id' => $pitch->id,
             'curator' => $pitch->curator_name,

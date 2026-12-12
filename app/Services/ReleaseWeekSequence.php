@@ -8,8 +8,9 @@ final class ReleaseWeekSequence
 {
     public static function generate(int $releaseId): array
     {
-        $release = DB::table('releases')->where('id', $releaseId)->first();
-        $videos = DB::table('jackpot_videos')->where('release_id', $releaseId)->limit(3)->get();
+        $release = DB::table('releases')->where('id', $releaseId)->firstOrFail();
+        $videos = DB::table('jackpot_videos')->where('release_id', $releaseId)
+            ->whereNotNull('video_url')->where('video_url', '<>', '')->orderByDesc('id')->get();
 
         $sequence = [];
 
@@ -42,13 +43,15 @@ final class ReleaseWeekSequence
         }
 
         // Day 5: Release day reminder
+        $hubToken = $release->published
+            ? DB::table('release_hubs')->where('release_id', $releaseId)->value('public_token') : null;
         $sequence[] = [
             'day' => 5,
-            'title' => 'It\'s Live',
-            'description' => 'Stream everywhere',
+            'title' => 'Release Reminder',
+            'description' => 'Share your release and confirmed listening links',
             'asset_type' => 'static',
             'platforms' => ['instagram', 'tiktok', 'twitter'],
-            'copy' => url('/demo/release/'.$releaseId).' 🚀',
+            'copy' => $hubToken ? url('/hub/'.$hubToken) : '[Add a public listening link before posting.]',
         ];
 
         return $sequence;

@@ -322,6 +322,9 @@ onBeforeUnmount(() => {
       <a class="rail-link active" href="/workspace">◉ &nbsp; Studio / Jackpot / Hub</a
       ><a class="rail-link" href="/workspace/albums">Album Engine</a>
       <a class="rail-link" href="/workspace/distribution">↗ &nbsp; {{ tr('Distribution', 'Distribuție', 'Distribución', 'Distribution') }}</a>
+      <a class="rail-link" href="/workspace/site">Site builder</a>
+      <a class="rail-link" href="/workspace/merch">Merch studio</a>
+      <a class="rail-link" href="/workspace/shows">Shows / VIP</a>
       <a class="rail-link" href="/workspace/artist">{{
         tr('Artist website', 'Site-ul artistului', 'Web del artista', 'Site de l’artiste')
       }}</a>

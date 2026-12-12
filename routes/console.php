@@ -12,6 +12,34 @@ Artisan::command('sleeve:shows-expire', function () {
 })->purpose('Release pledges of proposed shows that missed their deadline');
 Schedule::command('sleeve:shows-expire')->hourly();
 
+Artisan::command('sleeve:demo-account {--verify-existing : Verify the configured local demo account}', function () {
+    if (! app()->environment('local')) {
+        $this->error('The default demo account is only available in the local environment.');
+        return 1;
+    }
+    $email = config('demo-account.email');
+    $password = config('demo-account.password');
+    if (! filter_var($email, FILTER_VALIDATE_EMAIL) || ! is_string($password) || strlen($password) < 12) {
+        $this->error('Configure TEST_EMAIL and TEST_PASSWORD (at least 12 characters).');
+        return 1;
+    }
+    $user = \App\Models\User::firstOrCreate(['email' => $email], [
+        'name' => 'Test Artist', 'password' => \Illuminate\Support\Facades\Hash::make($password),
+    ]);
+    if (! $user->wasRecentlyCreated) {
+        if ($this->option('verify-existing')) {
+            $user->markEmailAsVerified();
+            $this->info('Verified the configured local demo account; its password was preserved.');
+            return 0;
+        }
+        $this->info('The account already exists; its password and verification status were preserved.');
+        return 0;
+    }
+    $user->markEmailAsVerified();
+    $this->info('Created a verified local artist account. Credentials are configured in TEST_EMAIL / TEST_PASSWORD.');
+    return 0;
+})->purpose('Create the opt-in local demo account without resetting an existing user');
+
 Artisan::command('sleeve:ai {operation} {action=submit} {--prompt=} {--input=} {--request-id=} {--live : Explicitly authorize a paid submission}', function (FalGateway $gateway) {
     $operation = $this->argument('operation');
     $action = $this->argument('action');
@@ -44,7 +72,7 @@ Artisan::command('sleeve:ai {operation} {action=submit} {--prompt=} {--input=} {
             ? implode(' ', $error->validator->errors()->all()) : $error->getMessage());
         return 1;
     }
-})->purpose('Submit or inspect a Sleeve AI operation through one fal account (mock by default)');
+})->purpose('Submit or inspect a Sleeve AI operation; paid submissions require --live');
 
 Artisan::command('sleeve:demo-video {action=status} {--slot=A} {--prompt=} {--image=} {--audio=} {--live : Authorize one real paid fal generation} {--replace : Replace the selected demo slot}', function (DemoAiVideo $demo) {
     $slot = (string) $this->option('slot');

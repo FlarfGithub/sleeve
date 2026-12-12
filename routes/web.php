@@ -95,9 +95,9 @@ Route::middleware('auth')->group(function () use ($authPage) {
 Route::middleware(['auth', 'verified'])->group(function () use ($authPage) {
     Route::get('/workspace/tickets', fn () => Inertia::render('TicketsWorkspace'));
     Route::get('/workspace/shows', fn () => Inertia::render('ShowsWorkspace'));
-    // The public artist page is edited and published from ArtistSettings.
-    // Keep old builder bookmarks working without saving invisible website_configs.
-    Route::get('/workspace/site', fn () => redirect('/workspace/artist'));
+    Route::get('/workspace/site', fn () => Inertia::render('SiteBuilder'));
+    Route::get('/workspace/merch', fn () => Inertia::render('MerchWorkspace'));
+    Route::get('/workspace/site/preview', [\App\Http\Controllers\ArtistController::class, 'preview']);
     Route::get('/workspace', [WorkspaceController::class, 'page']);
     Route::get('/workspace/distribution', fn () => Inertia::render('DistributionWorkspace'));
     Route::get('/workspace/albums', fn (Request $request) => Inertia::render('Albums', [
@@ -142,6 +142,7 @@ Route::middleware(['auth', 'verified'])->group(function () use ($authPage) {
         Route::get('/merch/{id}/{file}', [\App\Http\Controllers\MerchController::class, 'download'])->whereNumber('id')->where('file', 'mockup|print')->middleware('throttle:60,1,merch-download:');
         Route::get('/artist/site', [ArtistSiteController::class, 'site']);
         Route::post('/artist/site', [ArtistSiteController::class, 'update']);
+        Route::post('/artist/site/publish', [ArtistSiteController::class, 'publish']);
         Route::get('/releases', [WorkspaceController::class, 'index']);
         Route::post('/releases', [WorkspaceController::class, 'create'])->middleware('throttle:10,10,release-create:');
         Route::middleware(OwnsWorkspaceResource::class)->group(function () {

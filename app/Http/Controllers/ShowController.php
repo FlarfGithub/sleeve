@@ -77,6 +77,7 @@ final class ShowController extends Controller
             abort_unless($this->owned($request)->where('e.id', $id)->exists(), 404);
             $event = DB::table('events')->where('id', $id)->lockForUpdate()->first();
             abort_if($event->event_date < now()->toDateString(), 422, 'Choose an upcoming event.');
+            abort_if($event->funding_status === 'expired' || ($event->funding_status === 'proposed' && $event->reservation_deadline < now()->toDateString()), 422, 'Reservations are closed.');
             $token = $event->public_token ?: Str::random(32);
             DB::table('events')->where('id', $id)->update(['status' => 'published', 'public_token' => $token, 'updated_at' => now()]);
             return ['url' => '/shows/'.$token];
@@ -139,11 +140,11 @@ final class ShowController extends Controller
         abort_unless($user->hasVerifiedEmail(), 403, 'Your email address is not verified.');
         return DB::transaction(function () use ($data, $user, $token) {
             $event = $this->publicShow($token, true);
+            $tier = DB::table('ticket_tiers')->where('id', $data['tier'])->where('event_id', $event->id)->lockForUpdate()->first() ?? abort(404);
             $today = now()->toDateString();
             if (! DB::table('reservations')->where('ticket_tier_id', $data['tier'])->where('user_id', $user->id)->exists()) {
                 abort_if($event->event_date < $today || $event->funding_status === 'expired'
                     || ($event->funding_status === 'proposed' && $event->reservation_deadline < $today), 409, 'Reservations are closed.');
-                $tier = DB::table('ticket_tiers')->where('id', $data['tier'])->where('event_id', $event->id)->lockForUpdate()->first() ?? abort(404);
                 abort_if($tier->sale_ends_at && now()->greaterThan($tier->sale_ends_at), 409, 'This tier is no longer on sale.');
                 $qty = $data['quantity'];
                 abort_if($qty > $tier->max_per_order, 422, 'Too many tickets in one order.');
