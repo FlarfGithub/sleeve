@@ -13,6 +13,7 @@ use App\Http\Controllers\JobController;
 use App\Http\Controllers\HubController;
 use App\Http\Controllers\TicketController;
 use App\Http\Controllers\ShowController;
+use App\Http\Controllers\ArtistSiteController;
 use App\Http\Controllers\AttributionController;
 use App\Http\Middleware\OwnsWorkspaceResource;
 use Illuminate\Foundation\Auth\EmailVerificationRequest;
@@ -86,6 +87,7 @@ Route::middleware('auth')->group(function () use ($authPage) {
 Route::middleware(['auth', 'verified'])->group(function () use ($authPage) {
     Route::get('/workspace/tickets', fn () => Inertia::render('TicketsWorkspace'));
     Route::get('/workspace/shows', fn () => Inertia::render('ShowsWorkspace'));
+    Route::get('/workspace/site', fn () => Inertia::render('SiteBuilder'));
     Route::get('/workspace', [WorkspaceController::class, 'page']);
     Route::get('/workspace/albums', fn (Request $request) => Inertia::render('Albums', [
         'name' => $request->user()->name,
@@ -125,6 +127,8 @@ Route::middleware(['auth', 'verified'])->group(function () use ($authPage) {
         Route::get('/merch', [\App\Http\Controllers\MerchController::class, 'index']);
         Route::post('/merch', [\App\Http\Controllers\MerchController::class, 'create'])->middleware('throttle:10,10,merch-create:');
         Route::get('/merch/{id}/{file}', [\App\Http\Controllers\MerchController::class, 'download'])->whereNumber('id')->where('file', 'mockup|print')->middleware('throttle:60,1,merch-download:');
+        Route::get('/artist/site', [ArtistSiteController::class, 'site']);
+        Route::post('/artist/site', [ArtistSiteController::class, 'update']);
         Route::get('/releases', [WorkspaceController::class, 'index']);
         Route::post('/releases', [WorkspaceController::class, 'create'])->middleware('throttle:10,10,release-create:');
         Route::middleware(OwnsWorkspaceResource::class)->group(function () {
