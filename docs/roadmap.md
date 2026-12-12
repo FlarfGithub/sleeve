@@ -4,7 +4,7 @@
 
 ## Implementat și verificat automat
 
-Rezultate locale: **62 teste PHP (1.093 aserțiuni), 32 teste frontend, build standalone și build Inertia**. Testele backend rulează pe SQLite în memorie.
+Rezultate locale: **63 teste PHP (1.100 aserțiuni), 32 teste frontend, build standalone și build Inertia**. Testele backend rulează pe SQLite în memorie.
 
 - **Autentificare:** login/logout web și acces la albume după reconectare; verificarea emailului continuă după login; schimbarea parolei actualizează CSRF pentru următoarea cerere. Testele folosesc CAPTCHA și email simulate, nu servicii externe.
 - **Album Engine:** upload și ordine pentru piese, retry fără dubluri, copertă privată, aprobare, distribuție simulată și import explicit al unei piese în Jackpot. Layouturile, titlurile lungi și încadrarea au teste unitare. Editorul are trei preseturi și canvas gol, logo separat, miniatură și export PNG; PNG-ul, layoutul și straturile originale se păstrează privat și se redeschid după refresh. Nu există istoric de revizii.

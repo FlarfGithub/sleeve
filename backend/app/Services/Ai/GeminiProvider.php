@@ -61,18 +61,27 @@ class GeminiProvider
 
         // Extract text from response
         $candidate = $data['candidates'][0] ?? null;
-        if (!$candidate) {
-            throw new RuntimeException('No candidates in Gemini response');
+        if (!is_array($candidate) || ($candidate['finishReason'] ?? 'STOP') !== 'STOP') {
+            throw new RuntimeException('Gemini did not complete the response');
         }
 
-        $content = $candidate['content']['parts'][0]['text'] ?? null;
-        if (!$content) {
-            throw new RuntimeException('No text content in Gemini response');
+        $parts = $candidate['content']['parts'] ?? null;
+        if (!is_array($parts)) {
+            throw new RuntimeException('Invalid Gemini response parts');
+        }
+        $content = '';
+        foreach ($parts as $part) {
+            if (is_array($part) && empty($part['thought']) && is_string($part['text'] ?? null)) {
+                $content .= $part['text'];
+            }
+        }
+        if (trim($content) === '') {
+            throw new RuntimeException('No visible text in Gemini response');
         }
 
         return [
             'text' => $content,
-            'json' => $schema ? json_decode($content, true) : null,
+            'json' => $schema ? json_decode($content, true, flags: JSON_THROW_ON_ERROR) : null,
             'usage' => $data['usageMetadata'] ?? null,
         ];
     }

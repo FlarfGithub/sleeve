@@ -93,6 +93,24 @@ class WorkspaceAiTest extends TestCase
         Http::assertSentCount(2);
     }
 
+    public function test_gemini_combines_visible_parts_and_rejects_truncated_or_blocked_output(): void
+    {
+        $this->actingAs(User::factory()->create());
+        $path = $this->release().'/brief';
+        config(['sleeve-ai.mode' => 'fal']);
+        Http::fake(['generativelanguage.googleapis.com/*' => Http::sequence()
+            ->push(['candidates'=>[['finishReason'=>'STOP','content'=>['parts'=>[
+                ['thought'=>true,'text'=>'internal reasoning'], ['text'=>'Brief. '], ['text'=>'Two captions.'],
+            ]]]]])
+            ->push(['candidates'=>[['finishReason'=>'MAX_TOKENS','content'=>['parts'=>[['text'=>'Incomplete']]]]]])
+            ->push(['candidates'=>[['finishReason'=>'SAFETY','content'=>['parts'=>[['text'=>'Blocked']]]]]])]);
+        $data = ['prompt'=>'Only these release notes', 'consent'=>true];
+        $this->postJson($path, $data)->assertExactJson(['provider'=>'gemini','status'=>'COMPLETED','text'=>'Brief. Two captions.']);
+        $this->postJson($path, $data)->assertStatus(502)->assertExactJson(['message'=>'AI request failed.']);
+        $this->postJson($path, $data)->assertStatus(502)->assertExactJson(['message'=>'AI request failed.']);
+        Http::assertSentCount(3);
+    }
+
     public function test_transcription_requires_a_short_local_clip_and_hides_original_filename(): void
     {
         $this->actingAs(User::factory()->create());

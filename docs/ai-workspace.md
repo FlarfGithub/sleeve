@@ -26,6 +26,14 @@ La fal, fiecare **Verifică rezultatul** cere acord separat și consultă coada 
 
 API web cu sesiune, CSRF și control de proprietate: `GET /api/v1/releases/{releaseId}/ai` pentru opțiuni, `POST` pe sufixele `/brief`, `/cover-draft`, `/transcribe` (6 trimiteri/10 min per utilizator), respectiv `/cover-draft/{requestId}` (15 verificări/min). Corpul conține `prompt` sau `audio`; în modul extern este obligatoriu `consent=1`, inclusiv la verificare, unde este singurul câmp necesar.
 
+Contracte oficiale: [Gemini `generateContent`](https://ai.google.dev/api/generate-content), [Groq Speech to Text](https://console.groq.com/docs/speech-to-text), [fal Queue API](https://docs.fal.ai/model-apis/model-endpoints/queue) și [FLUX Schnell](https://fal.ai/models/fal-ai/flux/schnell/api).
+
+## Acceptare pe staging
+
+1. Verifică separat loginul, accesul la lansare și afișarea stării LIVE pentru fiecare furnizor activat. Starea LIVE confirmă configurația, nu validitatea cheii.
+2. Trimite cu acord explicit câte un input de test fără date private: note fictive la Gemini, o înregistrare scurtă autorizată la Groq și un brief abstract la fal. Confirmă textul complet, transcrierea și traseul fal `Queued → Check result → Use background → Save as album cover`. Reîncarcă albumul și verifică PNG-ul. Un răspuns fal valid nu confirmă singur că browserul poate prelua imaginea prin CORS.
+3. Rulează același traseu de album → Jackpot → export → Hub cu `SLEEVE_AI_MODE=mock`; niciun pas obligatoriu nu depinde de generare externă. Nu activa chei pe demo dacă verificarea live nu a trecut.
+
 ## Verificare fără furnizori
 
 În `backend`, fără configurație memorată:
