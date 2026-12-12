@@ -206,10 +206,10 @@ dialog button{background:#254675;border-radius:.4em}
 #error{position:absolute;left:5vw;bottom:11%;max-width:70%;z-index:5;padding:.8em 1em;border-radius:.4em;background:#091029;color:#ffd4a6;font-size:max(14px,1.25vw)}
 
 /* A release is the central unit: the interactive scenes share one stage. */
-:is([data-mode="v"],[data-mode="s"],[data-mode="a"],[data-mode="u"],[data-mode="j"],[data-mode="e"],[data-mode="i"],[data-mode="x"],[data-mode="w"],[data-mode="g"],[data-mode="k"],[data-mode="q"]) #copy,
-:is([data-mode="v"],[data-mode="s"],[data-mode="a"],[data-mode="u"],[data-mode="j"],[data-mode="e"],[data-mode="i"],[data-mode="x"],[data-mode="w"],[data-mode="g"],[data-mode="k"],[data-mode="q"]) #visual{opacity:0;pointer-events:none}
+:is([data-mode="v"],[data-mode="s"],[data-mode="a"],[data-mode="u"],[data-mode="j"],[data-mode="i"],[data-mode="x"],[data-mode="w"],[data-mode="g"],[data-mode="k"],[data-mode="b"],[data-mode="n"],[data-mode="o"],[data-mode="q"]) #copy,
+:is([data-mode="v"],[data-mode="s"],[data-mode="a"],[data-mode="u"],[data-mode="j"],[data-mode="i"],[data-mode="x"],[data-mode="w"],[data-mode="g"],[data-mode="k"],[data-mode="b"],[data-mode="n"],[data-mode="o"],[data-mode="q"]) #visual{opacity:0;pointer-events:none}
 #modules{position:absolute;inset:0;z-index:3;display:grid;align-items:center;opacity:0;pointer-events:none;transition:opacity .35s}
-:is([data-mode="v"],[data-mode="s"],[data-mode="a"],[data-mode="u"],[data-mode="j"],[data-mode="e"],[data-mode="i"],[data-mode="x"],[data-mode="w"],[data-mode="g"],[data-mode="k"],[data-mode="q"]) #modules{opacity:1;pointer-events:auto}
+:is([data-mode="v"],[data-mode="s"],[data-mode="a"],[data-mode="u"],[data-mode="j"],[data-mode="i"],[data-mode="x"],[data-mode="w"],[data-mode="g"],[data-mode="k"],[data-mode="b"],[data-mode="n"],[data-mode="o"],[data-mode="q"]) #modules{opacity:1;pointer-events:auto}
 .module-slide{display:grid;grid-template-columns:minmax(0,.88fr) minmax(0,1.12fr);gap:4vw;align-items:center;width:100%;max-height:100%}
 .module-intro h2{font-size:clamp(34px,4.2vw,70px);margin:.23em 0;max-width:12ch;text-wrap:balance}
 .module-intro p{max-width:38ch;font-size:clamp(15px,1.42vw,21px);line-height:1.55}
@@ -261,6 +261,36 @@ dialog button{background:#254675;border-radius:.4em}
 .ad-preview video{height:100%;width:100%;object-fit:cover;border-radius:0;box-shadow:none;outline:0}
 .ad-preview figcaption{position:absolute;inset:auto 0 0;bottom:0;padding:.6em;background:linear-gradient(transparent,#05142ce9);font-size:clamp(11px,.96vw,14px);opacity:1!important;transform:none!important;text-align:left;line-height:1.35;z-index:2}
 .ad-preview figcaption small{display:block;color:#a9d8f6;font-size:11px}
+/* Keep captions outside the film frame, so neither copy nor calls to action are covered. */
+.ad-preview figure{aspect-ratio:auto;overflow:visible;border:0;background:transparent}
+.ad-preview video{aspect-ratio:9/16;height:auto;border:1px solid #6fa7cf;border-radius:12px}
+.ad-preview figcaption{position:relative;inset:auto;bottom:auto;padding:.65em .2em 0;background:none;text-align:center}
+.module-intro,.module-slide>div{min-width:0}
+.module-intro h2,.module-intro p,.scene-top,.state-line{overflow-wrap:anywhere}
+/* Slides can use the document's vertical space instead of hiding content in a card. */
+main:has(.module-slide:not([hidden])){height:auto;min-height:100svh;overflow-x:hidden;overflow-y:visible}
+main:has(.module-slide:not([hidden])) section{min-height:0;display:grid;grid-template-rows:auto}
+main:has(.module-slide:not([hidden])) :is(#copy,#visual){display:none}
+main:has(.module-slide:not([hidden])) #modules{position:relative;inset:auto}
+main:has(.module-slide:not([hidden])) .module-slide{max-height:none;padding-block:2svh}
+main:has(.module-slide:not([hidden])) .module-card{max-height:none;overflow:visible}
+/* Two actual AI films have their own presentation space, separate from controls. */
+.ai-slide{grid-template-columns:minmax(0,1.05fr) minmax(0,1.25fr) minmax(205px,.84fr);gap:clamp(15px,2.1vw,30px)}
+.ai-slide .module-intro h2{font-size:clamp(30px,3vw,49px)}
+.ai-slide .module-intro p{font-size:clamp(13px,1vw,16px);line-height:1.45}
+.ai-slide .evidence-steps{grid-template-columns:1fr;gap:.45em;margin-top:1em}
+.ai-slide .evidence-steps div{padding:.5em .7em}
+.ai-slide .evidence-steps small{display:block}
+.ai-films{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start;gap:clamp(9px,1vw,18px)}
+.ai-films figure{width:100%;max-width:230px;margin:0 auto}
+.ai-films video{display:block;width:100%;max-height:53svh;object-fit:contain;box-shadow:0 18px 48px #02071988}
+.ai-films figcaption{font-size:clamp(12px,.95vw,15px);font-weight:800}
+.ai-films figcaption small{font-weight:600;overflow-wrap:anywhere}
+.ai-controls{align-self:center;overflow-wrap:anywhere}
+.ai-controls .scene-top{flex-wrap:wrap}
+.ai-controls .row{display:grid;grid-template-columns:1fr 1fr}
+.ai-controls .row button:last-child{grid-column:1/-1}
+.ai-controls button{white-space:normal;overflow-wrap:anywhere}
 .evidence-steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.5em}
 .evidence-steps div{padding:.75em;background:#0a2445;border:1px solid #45739a;border-radius:10px}
 .evidence-steps strong{display:block;color:#b9ecff;font-size:clamp(13px,1vw,17px)}
@@ -297,10 +327,38 @@ dialog button{background:#254675;border-radius:.4em}
 .funnel strong{display:block;font-size:clamp(22px,2.4vw,36px);color:#c3ecff;font-variant-numeric:tabular-nums}
 .funnel small{display:block}
 .funnel > span{align-self:center;color:#8abde5}
+.stakeholders{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.7em}
+.stakeholders>div,.plan-card{background:#081b38;border:1px solid #46749b80;border-radius:13px;padding:1em;min-width:0}
+.stakeholders strong,.plan-card strong{display:block;color:#c5f0ff;font-size:clamp(16px,1.35vw,20px)}
+.stakeholders p,.plan-card p{font-size:clamp(12px,.96vw,15px);line-height:1.45;margin:.45em 0}
+.stakeholders small,.plan-card small{display:block;font-size:clamp(11px,.88vw,13px);line-height:1.45}
+.plans{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.65em}
+.plan-price{font-size:clamp(22px,2.2vw,34px);font-weight:850;color:#fff;letter-spacing:-.05em;margin:.2em 0}
+.plan-price span{font-size:12px;font-weight:600;color:#afcde7;letter-spacing:0}
+.plan-card.featured{border-color:#a1e2fd;background:linear-gradient(130deg,#103759,#09213e)}
+.economics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.65em}
+.economics>div{background:#081b38;border-radius:12px;padding:.9em}
+.economics strong{display:block;font-size:clamp(19px,1.8vw,29px);color:#c6efff;font-variant-numeric:tabular-nums}
+.economics small{display:block;font-size:clamp(11px,.88vw,13px)}
+.economics .result{border:1px solid #83dcb9}
+.economics .result strong{color:#a7ffe3}
+.economics .result.negative{border-color:#eda68b}
+.economics .result.negative strong{color:#ffb79b}
+.economy-controls{display:grid;grid-template-columns:1fr 1fr;gap:1em}
+.economy-controls label{display:grid;gap:.45em}
+.economy-controls input{min-width:0}
 @media(max-width:980px){
   .module-intro h2{font-size:clamp(29px,3.5vw,47px)}
   .module-card{padding:15px}
   #jack-canvas{height:min(40svh,300px)}
+}
+@media(max-width:1180px){
+  .ai-slide{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+  .ai-slide .module-intro{grid-column:1;grid-row:1/3}
+  .ai-films{grid-column:2;grid-row:1}
+  .ai-controls{grid-column:2;grid-row:2}
+  .ai-films figure{max-width:min(100%,calc(42svh * 9 / 16))}
+  .ai-films video{max-height:none}
 }
 @media(max-aspect-ratio:1/1){
   :root{--film:min(40svh,70vw);--gap:5vw;--u:1.25vw}
@@ -331,9 +389,9 @@ dialog button{background:#254675;border-radius:.4em}
   #paper{width:min(100%,var(--film)*1.6)}
   nav{width:100%;justify-content:space-between;gap:0}nav button{padding-inline:.27em}
   #modules{position:absolute;inset:0}
-  :is([data-mode="v"],[data-mode="s"],[data-mode="a"],[data-mode="u"],[data-mode="j"],[data-mode="e"],[data-mode="i"],[data-mode="x"],[data-mode="w"],[data-mode="g"],[data-mode="k"],[data-mode="q"]) section{display:block}
-  :is([data-mode="v"],[data-mode="s"],[data-mode="a"],[data-mode="u"],[data-mode="j"],[data-mode="e"],[data-mode="i"],[data-mode="x"],[data-mode="w"],[data-mode="g"],[data-mode="k"],[data-mode="q"]) :is(#copy,#visual){display:none}
-  :is([data-mode="v"],[data-mode="s"],[data-mode="a"],[data-mode="u"],[data-mode="j"],[data-mode="e"],[data-mode="i"],[data-mode="x"],[data-mode="w"],[data-mode="g"],[data-mode="k"],[data-mode="q"]) #modules{position:relative;inset:auto}
+  :is([data-mode="v"],[data-mode="s"],[data-mode="a"],[data-mode="u"],[data-mode="j"],[data-mode="i"],[data-mode="x"],[data-mode="w"],[data-mode="g"],[data-mode="k"],[data-mode="b"],[data-mode="n"],[data-mode="o"],[data-mode="q"]) section{display:block}
+  :is([data-mode="v"],[data-mode="s"],[data-mode="a"],[data-mode="u"],[data-mode="j"],[data-mode="i"],[data-mode="x"],[data-mode="w"],[data-mode="g"],[data-mode="k"],[data-mode="b"],[data-mode="n"],[data-mode="o"],[data-mode="q"]) :is(#copy,#visual){display:none}
+  :is([data-mode="v"],[data-mode="s"],[data-mode="a"],[data-mode="u"],[data-mode="j"],[data-mode="i"],[data-mode="x"],[data-mode="w"],[data-mode="g"],[data-mode="k"],[data-mode="b"],[data-mode="n"],[data-mode="o"],[data-mode="q"]) #modules{position:relative;inset:auto}
   .module-slide{grid-template-columns:1fr;gap:2svh}
   .module-intro h2{max-width:none;font-size:clamp(32px,8vw,54px)}
   .module-intro p{font-size:15px}
@@ -344,12 +402,79 @@ dialog button{background:#254675;border-radius:.4em}
   #jack-controls{width:100%}
   .feature-grid{gap:.4em}
   .site-preview{grid-template-columns:85px 1fr}.decision-grid{grid-template-columns:1fr}
+  .economy-controls{grid-template-columns:1fr}
   .ad-preview figure{width:min(100%,145px)}.evidence-steps{grid-template-columns:1fr}
+  .ai-slide{grid-template-columns:minmax(0,1fr)}
+  .ai-slide .module-intro,.ai-films,.ai-controls{grid-column:1;grid-row:auto}
+  .ai-films{justify-items:center}
+  .ai-films figure{max-width:min(100%,calc(44svh * 9 / 16))}
+  .ai-slide .evidence-steps{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+@media(max-width:540px){
+  .stakeholders,.plans,.economics{grid-template-columns:1fr}
+  .ai-slide .evidence-steps{grid-template-columns:1fr}
+  .ai-films{gap:12px}
+  .ai-films figcaption small{font-size:10px}
+  .ai-controls .row{grid-template-columns:1fr}
+  .ai-controls .row button:last-child{grid-column:auto}
 }
 @media(prefers-reduced-motion:reduce){
   *,*::before,*::after{animation:none!important;transition:none!important}
   [data-mode="d"] #eric{opacity:.65}
 }
+
+/* Product tour: actual app captures, with a responsive interactive frame. */
+.product-showcase{display:grid;gap:.55em;min-width:0}
+[data-scene="v"] .module-card{padding:clamp(14px,1.45vw,22px)}
+[data-scene="v"] .scene-top{margin-bottom:.55em}
+[data-scene="v"] .flow{margin:.65em 0;gap:.35em}
+[data-scene="v"] .flow span{padding:.35em .45em;font-size:clamp(10px,.8vw,13px)}
+.product-tabs{display:flex;flex-wrap:wrap;gap:.32em}
+.product-tabs button{font-size:clamp(10px,.83vw,13px);padding:.38em .64em;min-width:0}
+.browser-frame{border:1px solid #6e9cc66b;border-radius:12px;background:#07162e;overflow:hidden;min-width:0;box-shadow:0 12px 30px #02071955}
+.browser-bar{display:flex;align-items:center;justify-content:space-between;gap:.5em;padding:.35em .65em;background:#142b49;min-width:0}
+.browser-bar>span:first-child{color:#75a4cb;font-size:10px;white-space:nowrap;letter-spacing:.15em}
+.browser-bar small{font-size:clamp(10px,.78vw,12px);overflow-wrap:anywhere;min-width:0}
+.browser-bar .pill{white-space:nowrap;font-size:10px}
+.module-card #ui-enlarge{display:block;width:100%;padding:0;border:0;border-radius:0;background:#07162e;cursor:zoom-in}
+#ui-screen{width:100%;max-height:min(35svh,345px);object-fit:contain;display:block;aspect-ratio:8/5}
+.showcase-bottom{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:.65em;align-items:center}
+.showcase-bottom small{font-size:clamp(11px,.9vw,13px);overflow-wrap:anywhere}
+.context-photo{position:relative;margin-top:1em;max-width:100%;height:clamp(76px,15svh,155px);border-radius:11px;overflow:hidden;border:1px solid #719ccc55;background:#07172c}
+.context-photo img{width:100%;height:100%;object-fit:cover;display:block}
+.context-photo small{position:absolute;bottom:0;left:0;right:0;background:linear-gradient(transparent,#030b1aee);font-size:10px;line-height:1.3;padding:18px 8px 6px;color:#fff}
+.progress-proof{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.5em;margin:1.1em 0}
+.progress-proof div{min-width:0;background:#0a2445;border:1px solid #6b9fce55;border-radius:10px;padding:.7em .5em}
+.progress-proof strong{display:block;font-size:clamp(20px,2.1vw,33px);line-height:1.1;color:#b9edff;letter-spacing:-.04em}
+.progress-proof small{display:block;line-height:1.35;font-size:clamp(10px,.83vw,13px);margin-top:.3em;overflow-wrap:anywhere}
+#ui-dialog{width:min(96vw,1280px);max-width:96vw;padding:1em;max-height:94svh;overflow:auto}
+#ui-dialog img{width:100%;max-height:78svh;object-fit:contain;display:block;border-radius:8px}
+#ui-dialog .row{margin-bottom:.65em}
+footer{flex-wrap:wrap;row-gap:.5em}footer small{max-width:100%;flex:1 1 270px}nav{max-width:100%;flex-wrap:wrap;justify-content:flex-end;min-width:0}nav button{white-space:nowrap}
+nav button:focus-visible,.product-tabs button:focus-visible,#ui-enlarge:focus-visible{outline:2px solid #a4dcff;outline-offset:2px}
+@media(max-aspect-ratio:1/1){footer small{flex:0 1 auto}nav{justify-content:flex-start;column-gap:.22em}#ui-screen{max-height:none}.context-photo{height:110px}.showcase-bottom{grid-template-columns:1fr}.showcase-bottom button{justify-self:start}}
+@media(max-height:650px) and (min-aspect-ratio:1/1){.context-photo{height:72px}#ui-screen{max-height:36svh}}
+
+/* Landscape projector: fit the denser scenes without clipping or shrinking the films. */
+@media(min-width:1000px) and (min-aspect-ratio:4/3){
+  main:has(.module-slide:not([hidden])){padding-block:3.1svh 2.2svh}
+  .module-slide:is([data-scene="i"],[data-scene="b"],[data-scene="n"],[data-scene="o"],[data-scene="q"]){font-size:clamp(13px,1vw,16px)}
+  :is([data-scene="i"],[data-scene="b"],[data-scene="n"],[data-scene="o"],[data-scene="q"]) .module-card{padding:clamp(15px,1.35vw,22px);gap:.6em}
+  :is([data-scene="i"],[data-scene="b"],[data-scene="n"],[data-scene="o"],[data-scene="q"]) .scene-top{margin-bottom:.5em}
+  :is([data-scene="i"],[data-scene="b"],[data-scene="n"],[data-scene="o"],[data-scene="q"]) .module-note{margin-top:.8em!important}
+  .ai-slide{grid-template-columns:minmax(0,1.05fr) minmax(0,1.25fr) minmax(190px,.84fr);gap:clamp(12px,1.6vw,24px)}
+  .ai-slide .module-intro,.ai-films,.ai-controls{grid-column:auto;grid-row:auto}
+  .ai-films figure{max-width:min(100%,calc(53svh * 9 / 16))}
+  .ai-films video{max-height:53svh}
+  .ai-slide .evidence-steps{margin-top:.65em}
+  .roadmap-list{gap:.35em}
+  .roadmap-list>div{padding:.52em .7em;line-height:1.35}
+  .stakeholders>div,.plan-card,.economics>div{padding:.7em}
+  .stakeholders p,.plan-card p{margin:.25em 0}
+  [data-scene="b"] .flow{margin:.45em 0;gap:.35em}
+  [data-scene="o"] .module-card .module-note{margin-top:.2em!important}
+}
+
 </style>
 <main data-mode="1">
  <div id="light"></div><canvas id="sea" aria-hidden="true"></canvas>
@@ -379,18 +504,21 @@ dialog button{background:#254675;border-radius:.4em}
     <div class="module-intro"><span class="tag">01 / Sleeve · artist → fan</span>
      <h2>O lansare.<br>Tot ce urmează.</h2>
      <p>Sleeve este studioul de lansare al artistului independent: de la master și identitate vizuală până la distribuție, conținut social, comunitate și concerte. Fiecare pas pornește din același release, cu controlul la artist.</p>
-     <p class="module-note">Mira Vale / „Unde scurte” este un caz fictiv. Vezi pașii următori în același player, offline.</p>
+     <p class="module-note">Mira Vale / „Unde scurte” este un caz fictiv. Explorează interfețele actuale, apoi încearcă demonstrațiile live din player, offline.</p>
     </div>
     <div class="module-card">
      <div class="scene-top"><span class="tag">SLEEVE / Tools for Artists</span><span class="pill good">Prototype + demo local</span></div>
      <div class="flow"><span>Master + copertă</span><i>→</i><span>Aprobare privată</span><i>→</i><span>Jackpot A/B</span><i>→</i><span>Link de campanie</span><i>→</i><span>Hub + tickets</span></div>
-     <div class="feature-grid">
-      <div><strong>Audio + Album Engine</strong><small>Mastering FFmpeg cu trei profiluri, fișiere private, copertă, aprobare explicită.</small></div>
-      <div><strong>Distribuție</strong><small>Pachete versionate, 40 de destinații selectabile, corecții și status per magazin; livrare simulată.</small></div>
-      <div><strong>Jackpot + AI</strong><small>Rețete video FFmpeg și filmări Kling generate prin fal, montate în două reclame A/B.</small></div>
-      <div><strong>Growth & Tickets</strong><small>Hub artist, link atribuit și rezervări de eveniment.</small></div>
+     <div class="product-showcase" id="product-showcase">
+      <div class="product-tabs" role="group" aria-label="Interfețe Sleeve">
+       <button data-ui="home" aria-pressed="false">Site</button><button data-ui="overview" aria-pressed="true">Overview</button><button data-ui="studio" aria-pressed="false">Studio</button><button data-ui="jackpot" aria-pressed="false">Jackpot AI</button><button data-ui="hub" aria-pressed="false">Hub</button><button data-ui="tickets" aria-pressed="false">Tickets</button>
+      </div>
+      <div class="browser-frame"><div class="browser-bar"><span aria-hidden="true">● ● ●</span><small id="ui-path">Sleeve / demo / Overview</small><span class="pill good">Captură reală</span></div>
+       <button id="ui-enlarge" title="Mărește captura" aria-label="Mărește captura interfeței"><img id="ui-screen" src="../docs/demo-ui/overview.webp" alt="Dashboard Sleeve cu lansarea Mira Vale"></button>
+      </div>
+      <div class="showcase-bottom"><small id="ui-caption" aria-live="polite">Dashboard funcțional, cu date fictive de release, activitate și acces la module.</small><button id="ui-next" class="primary">Încearcă Studio →</button></div>
      </div>
-     <p class="state-line">În aplicația actuală: autentificare → album și mastering aprobate → pachet de distribuție simulat → import explicit în Jackpot → reclame A/B locale sau cu cadre generate prin AI → publicarea separată a unui preview în Hub → link de campanie și rezervare. Distribuția și postarea automată pe platforme rămân viitoare.</p>
+     <p class="state-line">Capturi din aplicația actuală, în mod demo. Mastering FFmpeg și video AI sunt demonstrate separat; distribuția către DSP-uri și plățile rămân simulate sau planificate.</p>
     </div>
    </article>
    <article class="module-slide" data-scene="s" hidden>
@@ -398,6 +526,7 @@ dialog button{background:#254675;border-radius:.4em}
      <h2>Ascultă înainte să aprobi.</h2>
      <p>Trei candidați audio procesați efectiv prin pipeline-ul Sleeve: EQ și compresie FFmpeg, apoi normalizare loudness în două treceri. Comută între fișiere și urmărește spectrul real în timp ce asculți.</p>
      <p class="module-note">Backend existent: mastere WAV private, stereo 48 kHz / 24-bit, analiză LUFS și true peak, comparare și aprobare Warm/Clear în Studio. Aici redăm copii MP3 pentru audiție; aprobarea de pe slide este demonstrativă.</p>
+     <div class="context-photo"><img src="../docs/demo-ui/studio-photo.webp" alt="Consolă de mixaj într-un studio"><small>Foto: Abigail Keenan · Unsplash / CC0</small></div>
     </div>
     <div class="module-card stack">
      <div class="scene-top"><span class="tag">Mira Vale / Unde scurte · 24 s</span><span class="pill good">FFmpeg / mastering real</span></div>
@@ -468,45 +597,26 @@ dialog button{background:#254675;border-radius:.4em}
        <div class="row"><button id="jack-export" class="primary">● Exportă WebM + audio</button></div>
        <a id="jack-download" href="#" download="Sleeve-Jackpot-Demo.webm" hidden>↓ Descarcă video</a>
        <p id="jack-feedback" class="state-line" role="status">Schimbă parametrii pentru a recompune fiecare cadru.</p>
-       <button id="jack-examples">Vezi reclamele MP4 A/B reale →</button>
+       <button id="jack-examples">Vezi reclamele cu video AI →</button>
       </div>
      </div>
      <video id="jack-footage" src="../demo-assets/stan-social-B.mp4" preload="auto" muted playsinline hidden></video>
      <audio id="jack-audio" src="../resources/js/demo.mp3" preload="auto" hidden></audio>
     </div>
    </article>
-   <article class="module-slide" data-scene="e" hidden>
-    <div class="module-intro"><span class="tag">06 / Jackpot · exporturi social media</span>
-     <h2>Două reclame.<br>Același release.</h2>
-     <p>Reclame verticale editate efectiv: patru scene, tăieturi pe timeline, titluri animate, prezentarea artistei și CTA. Varianta A deschide cu single-ul; B testează un hook de descoperire. Redă ambele montaje cu sunet.</p>
-     <div class="evidence-steps"><div><strong>0–3 s</strong><small>Hook A/B + text animat · 90 cadre</small></div><div><strong>3–15 s</strong><small>3 scene comune + același master audio</small></div><div><strong>9:16 MP4</strong><small>H.264 + AAC · 720 × 1280 · 30 fps</small></div></div>
-     <p class="module-note">Aceste două montaje sunt produse local din asset-uri, fără video generat de AI. Pe slide-ul următor sunt două reclame distincte care folosesc filmare generată efectiv prin fal/Kling și asamblată de Jackpot.</p>
-    </div>
-    <div class="module-card stack">
-     <div class="scene-top"><span class="tag">Output / music_video_ab</span><span class="pill good">Două MP4 randate</span></div>
-     <div class="ad-preview">
-      <figure><video id="ad-example-a" src="../demo-assets/stan-social-A.mp4" preload="metadata" playsinline aria-label="Reclamă social media editată varianta A"></video><figcaption>A · single-first<small>Hook + titluri + montaj + CTA</small></figcaption></figure>
-      <figure><video id="ad-example-b" src="../demo-assets/stan-social-B.mp4" preload="metadata" playsinline aria-label="Reclamă social media editată varianta B"></video><figcaption>B · discovery-first<small>Hook alternativ + același corp</small></figcaption></figure>
-     </div>
-     <div class="row"><button id="ad-play-a" class="primary">▶ Redă A</button><button id="ad-play-b" class="primary">▶ Redă B</button><button id="ad-stop">■ Oprește</button></div>
-     <p id="ad-state" class="state-line" role="status">Alege A sau B. Audio-ul aparține clipului selectat; muzica de fundal rămâne oprită.</p>
-     <div class="code-flow">POST /api/demo/v1/releases/{id}/assets → POST /api/demo/v1/releases/{id}/jackpot → 202 + jobId → GET /api/demo/v1/jobs/{jobId} → MP4 A/B</div>
-     <button id="ad-campaign">Vezi varianta cu AI generativ →</button>
-    </div>
-   </article>
-   <article class="module-slide" data-scene="i" hidden>
-    <div class="module-intro"><span class="tag">07 / Jackpot × fal · AI video real</span>
+   <article class="module-slide ai-slide" data-scene="i" hidden>
+    <div class="module-intro"><span class="tag">06 / Jackpot × fal · AI video real</span>
      <h2>Un set de asset-uri.<br>Două campanii diferite.</h2>
-     <p>Din trei imagini de referință, Kling v3 a generat două hook-uri de 3 secunde și un corp de 12 secunde. Jackpot le-a randat ca MP4-uri A/B cu audio. Mai jos, două <em>editări editoriale pentru prezentare</em> pornesc de la aceste exporturi: A promovează single-ul, B explorează interesul pentru un concert, cu fotografie, mesaje și CTA diferite.</p>
+     <p>Kling v3 a generat două hook-uri de 3 secunde și un corp de 12 secunde din trei imagini. Jackpot le-a randat în MP4-uri A/B cu audio. Două editări editoriale arată cum promovăm single-ul și un concert cu mesaje și CTA diferite.</p>
      <div class="evidence-steps"><div><strong>AI verificabil</strong><small>3 secvențe fal / Kling v3 · import privat cu hash</small></div><div><strong>Două direcții</strong><small>A: lansare muzicală · B: concert / Fan Hub</small></div><div><strong>15 s / 9:16</strong><small>MP4 H.264 + AAC · 720 × 1280 · 30 fps</small></div></div>
-     <p class="module-note">Secvențele video AI și exporturile originale Jackpot există în backend. Suprapunerile de text, fotografiile și apelurile la acțiune din aceste două exemple sunt montate local cu FFmpeg pentru prezentare; nu reprezintă încă o rețetă backend Jackpot. Redarea nu face apeluri plătite.</p>
+     <p class="module-note">Video AI și exporturi Jackpot originale în backend. Textele, fotografiile și CTA-urile sunt editate local cu FFmpeg; automatizarea lor în Jackpot rămâne planificată. Redare offline.</p>
     </div>
-    <div class="module-card stack">
-     <div class="scene-top"><span class="tag">Mira Vale · două concepte social din video AI real</span><span class="pill good">Kling + Jackpot + edit local</span></div>
-     <div class="ad-preview">
+    <div class="ad-preview ai-films" aria-label="Două concepte video AI, variantele A și B">
       <figure><video id="ai-example-a" src="../demo-assets/jackpot-creative-A.mp4" preload="metadata" playsinline aria-label="Reclamă A: teaser pentru single, cadre Kling, copertă și titluri animate"></video><figcaption>A · Single teaser<small>Film AI + tipografie + copertă · «Descoperă single-ul»</small></figcaption></figure>
       <figure><video id="ai-example-b" src="../demo-assets/jackpot-creative-B.mp4" preload="metadata" playsinline aria-label="Reclamă B: promovare concert, cadre Kling, concert și apel la acțiune"></video><figcaption>B · Concert / community<small>Film AI + fotografie live + Fan Hub · «În ce oraș?»</small></figcaption></figure>
-     </div>
+    </div>
+    <div class="module-card stack ai-controls">
+     <div class="scene-top"><span class="tag">AI video · două direcții creative</span><span class="pill good">Kling + Jackpot + edit local</span></div>
      <div class="row"><button id="ai-play-a" class="primary">▶ Redă AI A</button><button id="ai-play-b" class="primary">▶ Redă AI B</button><button id="ai-stop">■ Oprește</button></div>
      <p id="ai-state" class="state-line" role="status">Alege A pentru lansarea single-ului sau B pentru un concept de concert. Ambele includ video AI și audio reale; muzica de fundal se oprește aici.</p>
      <div class="code-flow">Imagine → fal Kling v3 → import cu hash → Jackpot MP4 original → edit editorial local + CTA → concepte social → Hub / campanie</div>
@@ -514,7 +624,7 @@ dialog button{background:#254675;border-radius:.4em}
     </div>
    </article>
    <article class="module-slide" data-scene="w" hidden>
-    <div class="module-intro"><span class="tag">08 / Site-ul artistului + merch</span>
+    <div class="module-intro"><span class="tag">07 / Site-ul artistului + merch</span>
      <h2>Un spațiu care aparține artistului.</h2>
      <p>Un hub public construit din release, copertă și identitatea artistului. Schimbă acțiunea principală și produsul fără să reconstruiești pagina.</p>
      <p class="module-note">Publicarea hubului și legăturile către streaming există în aplicație. Previzualizarea de produs, personalizarea avansată și tipărirea sunt direcții de produs.</p>
@@ -529,7 +639,7 @@ dialog button{background:#254675;border-radius:.4em}
     </div>
    </article>
    <article class="module-slide" data-scene="g" hidden>
-    <div class="module-intro"><span class="tag">09 / Growth · campanii și promo kit</span>
+    <div class="module-intro"><span class="tag">08 / Growth · campanii și promo kit</span>
      <h2>Ce postezi după release?</h2>
      <p>Din același material, Sleeve propune povești diferite: o notă vocală, un demo timpuriu sau un clip oficial. Fiecare variantă poate trimite către același hub printr-un link măsurabil.</p>
      <p class="module-note">Rețetele de mai jos sunt drafturi locale; procesarea generică de voice notes, curator matching și publicarea automată în platforme sunt pe roadmap.</p>
@@ -546,7 +656,7 @@ dialog button{background:#254675;border-radius:.4em}
     </div>
    </article>
    <article class="module-slide" data-scene="x" hidden>
-    <div class="module-intro"><span class="tag">10 / Link → hub → fan → tickets</span>
+    <div class="module-intro"><span class="tag">09 / Link → hub → fan → tickets</span>
      <h2>După clip, începe relația.</h2>
      <p>Fanii ajung în hubul artistei printr-un link cu variantă. Urmărim separat vizite și rezervări; pe site apar muzica, merch-ul și concertul.</p>
      <p class="module-note">Mai jos: simulare locală cu date fictive. În aplicație, linkurile /r/ și rezervările de evenimente gratuite au flux propriu.</p>
@@ -560,10 +670,11 @@ dialog button{background:#254675;border-radius:.4em}
     </div>
    </article>
    <article class="module-slide" data-scene="k" hidden>
-    <div class="module-intro"><span class="tag">11 / Sleeve Tickets · cerere și finanțare</span>
+    <div class="module-intro"><span class="tag">10 / Sleeve Tickets · cerere și finanțare</span>
      <h2>Din orașele fanilor, într-un concert.</h2>
      <p>Artistul vede unde există interes și poate calcula cât ar aduce tipurile de bilete înainte să confirme un eveniment.</p>
      <p class="module-note">Evenimentele și rezervările de bilete gratuite au flux real în aplicație. Prețurile, pragul de finanțare, Early Bird și VIP de aici sunt simulări fără plăți.</p>
+     <div class="context-photo"><img src="../docs/demo-ui/concert-photo.webp" alt="Public la un concert"><small>Foto: Hannah Rodrigo · Unsplash / CC0</small></div>
     </div>
     <div class="module-card stack">
      <div class="scene-top"><span class="tag">București · show propus</span><span class="pill">Finanțare simulată</span></div>
@@ -575,11 +686,70 @@ dialog button{background:#254675;border-radius:.4em}
      <p class="state-line">Calcul educațional în browser. Fără checkout, debitare, validare de plată sau promisiune de confirmare automată.</p>
     </div>
    </article>
+   <article class="module-slide" data-scene="b" hidden>
+    <div class="module-intro"><span class="tag">11 / Valoare pentru fiecare</span>
+     <h2>Când artistul crește, câștigă întregul ecosistem.</h2>
+     <p>Un release nu ar trebui să se oprească la upload. Sleeve unește producția, promovarea și relația directă cu publicul într-un flux reutilizabil.</p>
+     <p class="module-note">Beneficiile descriu designul produsului și efectele urmărite; creșterea audienței și vânzările vor trebui validate prin utilizare reală.</p>
+    </div>
+    <div class="module-card stack">
+     <div class="scene-top"><span class="tag">Artist · Fan · Sleeve · Parteneri</span><span class="pill">Model de valoare</span></div>
+     <div class="stakeholders">
+      <div><strong>01 / Artistul</strong><p>Un singur master aprobat devine copertă, lansare, clipuri A/B și un hub propriu.</p><small>Mai puțin timp pierdut între instrumente; control asupra aprobărilor și exporturilor.</small></div>
+      <div><strong>02 / Ascultătorul</strong><p>Descoperă piesa printr-un clip, ajunge la artist și găsește într-un loc muzică, evenimente și merch.</p><small>Experiență coerentă, fără abonament obligatoriu pentru fan.</small></div>
+      <div><strong>03 / Sleeve</strong><p>Abonamente recurente pentru unelte creative și, în viitor, taxe transparente pentru servicii tranzacționale.</p><small>Costul randării AI se limitează prin credite și limite de utilizare.</small></div>
+      <div><strong>04 / Distribuitori și parteneri</strong><p>Pachete versionate, status pe destinație și active de campanie pregătite pentru integrare.</p><small>Livrarea reală către DSP-uri și parteneriatele sunt în etapa următoare.</small></div>
+     </div>
+     <div class="flow"><span>Artistul aprobă</span><i>→</i><span>Jackpot creează</span><i>→</i><span>Fanul descoperă</span><i>→</i><span>Artistul învață din vizite</span></div>
+     <p class="state-line">Circuitul tehnic actual: release → exporturi media → linkuri /r/ atribuite → hub → rezervare gratuită. Analiticele externe, tranzacțiile și plățile rămân de integrat.</p>
+    </div>
+   </article>
+   <article class="module-slide" data-scene="n" hidden>
+    <div class="module-intro"><span class="tag">12 / Business · abonamente propuse</span>
+     <h2>Un produs util. Venituri recurente.</h2>
+     <p>Abonamentul plătește workflow-ul și economisește ore de editare, pregătire și campanie. Capacitatea de procesare și AI este limitată per plan, pentru costuri sustenabile.</p>
+     <p class="module-note">Prețuri exploratorii în EUR/lună, fără TVA. Nu există checkout sau abonamente activate. Pachetele și plafoanele trebuie validate cu artiști și costurile reale ale providerilor.</p>
+    </div>
+    <div class="module-card stack">
+     <div class="scene-top"><span class="tag">Sleeve / Subscription design</span><span class="pill">Scenariu comercial</span></div>
+     <div class="plans">
+      <div class="plan-card"><strong>Free / Discover</strong><div class="plan-price">0 €</div><p>Un release de probă, hub de bază și preview-uri limitate.</p><small>Intrare fără risc; limite clare pentru export și stocare.</small></div>
+      <div class="plan-card featured"><strong>Studio / Artist</strong><div class="plan-price">12 € <span>/ lună</span></div><p>Mastering, coperți, release workspace și exporturi social lunare.</p><small>Pentru artiști care lansează independent.</small></div>
+      <div class="plan-card"><strong>Pro / Growth</strong><div class="plan-price">29 € <span>/ lună</span></div><p>Mai multe release-uri, variante Jackpot, A/B și campanii avansate.</p><small>Buget separat pentru generări AI intensive.</small></div>
+      <div class="plan-card"><strong>Label / Team</strong><div class="plan-price">79 € <span>/ lună</span></div><p>Mai mulți artiști, colaborare, permisiuni și volume de export.</p><small>Destinat echipelor; costurile de procesare rămân plafonate.</small></div>
+     </div>
+     <p class="state-line">Monetizare suplimentară posibilă: credite AI consumate explicit și o taxă per bilet plătit, vizibilă înainte de checkout. Fără comisioane ascunse sau promisiuni de venit din streaming; distribuția și ticketingul plătit nu sunt încă operaționale.</p>
+    </div>
+   </article>
+   <article class="module-slide" data-scene="o" hidden>
+    <div class="module-intro"><span class="tag">13 / Unit economics · simulator live</span>
+     <h2>Poate deveni profitabil? Testăm ipoteza.</h2>
+     <p>Modifică numărul de abonamente și costurile fixe. Calculatorul separă încasările, costurile directe, procesarea plăților și rezultatul înainte de taxe.</p>
+     <p class="module-note">Mix demonstrativ: 60% Studio, 30% Pro, 10% Label. Free nu aduce venit direct. Estimările de cost nu sunt facturi sau rezultate comerciale reale.</p>
+    </div>
+    <div class="module-card stack">
+     <div class="scene-top"><span class="tag">Calculator lunar · EUR, fără TVA</span><span class="pill">Ipoteze editabile</span></div>
+     <div class="economy-controls">
+      <label>Abonați plătitori <output id="econ-users">100</output><input id="econ-count" type="range" min="0" max="2000" step="10" value="100"></label>
+      <label>Costuri fixe lunare <output id="econ-fixed-value">900 €</output><input id="econ-fixed" type="range" min="0" max="10000" step="100" value="900"></label>
+     </div>
+     <div class="economics">
+      <div><small>Venit lunar din abonamente</small><strong id="econ-revenue">—</strong></div>
+      <div><small>Randare / AI / stocare + procesare plăți</small><strong id="econ-direct">—</strong></div>
+      <div><small>Marjă de contribuție după costuri directe</small><strong id="econ-margin">—</strong></div>
+      <div class="result" id="econ-result-box"><small>Rezultat după costurile fixe</small><strong id="econ-net">—</strong></div>
+     </div>
+     <div class="code-flow" id="econ-formula">Studio 12 € / Pro 29 € / Label 79 € · costuri directe estimate: 3,20 / 9,50 / 27 € per cont; procesare estimată: 3% + 0,35 € / plată.</div>
+     <p id="econ-break-even" class="state-line" role="status">Pragul de acoperire a costurilor se calculează în timp real.</p>
+     <p class="module-note">Acesta este un model brut de contribuție, nu profit contabil: exclude taxe, TVA, achiziția clienților, suportul variabil nebugetat și dezvoltarea viitoare. Prețurile, churn-ul și ratele de conversie trebuie testate.</p>
+    </div>
+   </article>
    <article class="module-slide" data-scene="q" hidden>
-    <div class="module-intro"><span class="tag">12 / Harta produsului · acum → următorul pas</span>
+    <div class="module-intro"><span class="tag">14 / Harta produsului · acum → următorul pas</span>
      <h2>O platformă. Un release aprobat.</h2>
      <p>Sleeve leagă creația, distribuția, campania și relația cu fanii. Statusul fiecărei funcții reflectă implementarea, simularea locală sau obiectivul de produs.</p>
-     <p class="module-note">Aplicația existentă rulează Laravel + Inertia, Vue și FFmpeg. Integrările cu servicii externe necesită infrastructură, conturi și acordul artistului.</p>
+     <div class="progress-proof"><div><strong>8</strong><small>fluxuri de bază realizate</small></div><div><strong>40</strong><small>destinații demo</small></div><div><strong>3 + 2</strong><small>candidați audio + exporturi AI A/B</small></div></div>
+     <p class="module-note">Cele 8 fluxuri: cont, Album Engine, mastering, release, Jackpot, Hub/site artist, campanie atribuită și rezervare gratuită. Număr de fluxuri, nu procent de produs final. Laravel + Inertia, Vue și FFmpeg.</p>
     </div>
     <div class="module-card stack">
      <div class="scene-top"><span class="tag">Capabilități Sleeve</span><span class="pill">Legendă verificabilă</span></div>
@@ -626,7 +796,7 @@ dialog button{background:#254675;border-radius:.4em}
    </div>
    <p></p>
   </div>
-  <div id="finale"><h2><span>De la <em>piesa aprobată</em></span><span>la primul fan.</span></h2></div>
+  <div id="finale"><h2><span>Un release.<em> Mai multă valoare.</em></span><span>Pentru artist și fani.</span></h2></div>
  </section>
  <p id="error" role="alert" hidden></p>
  <footer>
@@ -638,12 +808,14 @@ dialog button{background:#254675;border-radius:.4em}
    <button data-key="a" title="Artwork și aprobare">A</button>
    <button data-key="u" title="Release și distribuție simulată">U</button>
    <button data-key="j" title="Jackpot engine live">J</button>
-   <button data-key="e" title="Reclame MP4 A/B reale">E</button>
    <button data-key="i" title="Reclame Jackpot cu video AI real">AI</button>
    <button data-key="w" title="Site artist și merch">W</button>
    <button data-key="g" title="Growth și promo">G</button>
    <button data-key="x" title="Fan hub, campanie și tickets">X</button>
    <button data-key="k" title="Tickets și prag de finanțare">K</button>
+   <button data-key="b" title="Beneficii pentru artist, fan și platformă">B</button>
+   <button data-key="n" title="Abonamente și venituri recurente">N</button>
+   <button data-key="o" title="Calculator economic interactiv">O</button>
    <button data-key="q" title="Funcții implementate și roadmap">Q</button>
    <button data-key="5" title="Final">5</button>
    <button data-key=" " id="action"></button>
@@ -654,20 +826,21 @@ dialog button{background:#254675;border-radius:.4em}
 </main>
 <dialog>
  <strong>Ghidul demo-ului</strong>
- <p>Parcurgere: V · viziune; S · mastering FFmpeg real și spectru live; A · copertă; U · release; J · compozitor Jackpot; E · reclame locale MP4 A/B; AI · reclame cu filmări generate Kling; W · site/merch; G · promovare; X · campanii și rezervări; K · bilete și finanțare simulată; Q · implementări și roadmap; 5 · final.</p>
+ <p>Parcurgere: V · viziune; S · mastering FFmpeg real și spectru live; A · copertă; U · release; J · compozitor Jackpot; AI · reclame cu filmări generate Kling; W · site/merch; G · promovare; X · campanii și rezervări; K · bilete și finanțare simulată; B · beneficii pentru ecosistem; N · abonamente propuse; O · economie interactivă; Q · implementări și roadmap; 5 · final.</p>
  <p>R pornește turul vizual automat. ← și → schimbă scena. În S, apasă ▶ Ascultă pentru spectrul real. În A și U, aprobă și importă explicit. În J, compune și exportă WebM. În W, G și K, schimbă parametrii pentru simulări interactive.</p>
- <p>E prezintă cele două exporturi FFmpeg locale A/B. AI prezintă două concepte social diferite, editate local din filmările reale fal/Kling și exporturile Jackpot, cu fotografii și titluri adăugate pentru prezentare. Compozitorul din J exportă WebM. T și D sunt scurtături opționale pentru echipă.</p>
+ <p>AI prezintă două concepte social diferite, editate local din filmările reale fal/Kling și exporturile Jackpot, cu fotografii și titluri adăugate pentru prezentare. Compozitorul din J exportă WebM. T și D sunt scurtături opționale pentru echipă.</p>
  <p>Coloana sonoră pornește după primul clic sau prima tastă de navigare, doar pe scenele fără audiție dedicată. M și butonul ♫ comută muzica și efectele. C ascunde comenzile, F comută ecranul complet, H deschide ajutorul. Esc oprește turul. La schimbarea filei, muzica se suspendă.</p>
  <form method="dialog"><button>Înapoi la player</button></form>
 </dialog>
+<dialog id="ui-dialog" aria-label="Captură mărită a interfeței Sleeve"><div class="row split"><strong id="ui-dialog-label">Interfață Sleeve</strong><button id="ui-close" type="button">Închide ✕</button></div><img id="ui-dialog-image" alt="Captură mărită a interfeței"></dialog>
 <script>
 const $ = selector => document.querySelector(selector);
 const stage = $('main');
 const [a,b] = document.querySelectorAll('video');
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
 const frames = ['../demo-assets/before.png','../demo-assets/after.png'];
-const order = ['v','s','a','u','j','e','i','w','g','x','k','q','5'];
-const interactiveModes = new Set(['v','s','a','u','j','e','i','w','g','x','k','q']);
+const order = ['v','s','a','u','j','i','w','g','x','k','b','n','o','q','5'];
+const interactiveModes = new Set(['v','s','a','u','j','i','w','g','x','k','b','n','o','q']);
 const shortcuts = new Set([...order.map(item=>item[0]),'t','d']);
 let mode, step = 0, running = false, measuring = false, muted = false, end = 3;
 let tick = 0, epoch = 0, tour = 0, visualTime = 0;
@@ -914,7 +1087,6 @@ function show(next,index=0) {
   const proofStep = previous==='4' && next==='4';
   if (previous==='s' && next!=='s') pauseMasterAudio();
   if (previous==='j' && next!=='j') stopJackScene();
-  if (previous==='e' && next!=='e') stopAdExamples();
   if (previous==='i' && next!=='i') stopAiExamples();
   mode = next;
   step = index;
@@ -931,6 +1103,7 @@ function show(next,index=0) {
   if(mode==='u') renderRelease();
   if(mode==='j') startJackScene();
   const speakers = mode==='d' || mode==='t', finale = mode==='5';
+  if(interactiveModes.has(mode)) window.scrollTo(0,0);
   // Keep the outgoing text in place while the names fade out.
   if(speakers) $('#handoff').dataset.scene=mode;
   $('#cut').setAttribute('aria-hidden',String(mode!=='9'));
@@ -1000,9 +1173,10 @@ function startTour() {
   show('v');
   const events=[
     [10500,()=>show('s')],[23000,()=>show('a')],[36000,()=>show('u')],
-    [47500,()=>show('j')],[61000,()=>show('e')],[70000,()=>show('i')],[84000,()=>show('w')],
+    [47500,()=>show('j')],[61000,()=>show('i')],[84000,()=>show('w')],
     [88000,()=>show('g')],[98000,()=>show('x')],[108000,()=>show('k')],
-    [118000,()=>show('q')],[129000,()=>show('5')],[134000,cancelTour]
+    [118000,()=>show('b')],[127000,()=>show('n')],[137000,()=>show('o')],
+    [150000,()=>show('q')],[161000,()=>show('5')],[166000,cancelTour]
   ];
   const started=performance.now();
   function schedule(index) {
@@ -1021,6 +1195,7 @@ function navigate(direction) {
   if(target) show(target[0],target.length-1);
 }
 function command(key) {
+  if ($('#ui-dialog').open) return;
   if ($('dialog').open) {
     if (key==='h') $('dialog').close();
     return;
@@ -1058,6 +1233,7 @@ document.addEventListener('keydown',e=>{
   if(e.target.closest('input,select,textarea,#modules button,#modules a')) return;
   const key=e.key.toLowerCase();
   if(!shortcuts.has(key) && !['r',' ','p','m','c','f','h','arrowright','arrowleft','pagedown','pageup','escape'].includes(key))return;
+  if($('#ui-dialog').open)return;
   if($('dialog').open && key!=='h')return;
   if(key==='escape' && !tour)return;
   if(key===' ' && e.target.matches('button:focus-visible'))return;
@@ -1074,7 +1250,7 @@ $('nav').onclick=e=>{
 const masterAudio=$('#master-audio');
 const ambientAudio=new Audio('../resources/js/demo.mp3');
 ambientAudio.loop=true;ambientAudio.preload='auto';ambientAudio.volume=0;
-const ambientScenes=new Set(['v','a','u','w','g','x','k','q','4','5','t','d']);
+const ambientScenes=new Set(['v','a','u','w','g','x','k','b','n','o','q','4','5','t','d']);
 let soundUnlocked=false,soundContext=null,ambientFade=0;
 function updateSoundButton(){
   $('#sound-toggle').textContent=muted?'♫ Sunet oprit':soundUnlocked?'♫ Sunet pornit':'♫ Sunet activabil';
@@ -1113,7 +1289,7 @@ function syncPresentationSound(previous,next){
   if(!soundUnlocked)return;
   const allowed=!muted&&!document.hidden;
   fadeAmbient(allowed&&ambientScenes.has(next)?.105:0);
-  if(previous&&previous!==next&&allowed&&!['s','j','e','i','1','2','3'].includes(next))transitionSound();
+  if(previous&&previous!==next&&allowed&&!['s','j','i','1','2','3'].includes(next))transitionSound();
 }
 function unlockPresentationSound(){
   if(soundUnlocked||muted)return;
@@ -1133,7 +1309,7 @@ function togglePresentationSound(){
 $('#sound-toggle').addEventListener('click',()=>togglePresentationSound());
 // Small feedback for the visual interactions, avoiding the critical audio/video demos.
 $('#modules').addEventListener('click',event=>{
-  if(['s','j','e','i'].includes(mode)||!event.target.closest('button'))return;
+  if(['s','j','i'].includes(mode)||!event.target.closest('button'))return;
   transitionSound();
 });
 const treatments={
@@ -1485,33 +1661,7 @@ function renderPromoResults(){
 $('#promo-add-a').addEventListener('click',()=>{promoA++;renderPromoResults()});
 $('#promo-add-b').addEventListener('click',()=>{promoB++;renderPromoResults()});
 
-// The two files are actual FFmpeg exports. Play only one soundtrack at a time.
-const adExamples={A:$('#ad-example-a'),B:$('#ad-example-b')};
-function stopAdExamples(){
-  for(const video of Object.values(adExamples)){
-    video.pause();
-    try{video.currentTime=0}catch{}
-  }
-  $('#ad-state').textContent='Exporturi MP4 locale. Selectează o variantă pentru a o reda de la început.';
-}
-async function playAdExample(variant){
-  const active=adExamples[variant];
-  stopAdExamples();
-  if(mode!=='e')return;
-  active.muted=muted;
-  $('#ad-state').textContent='Redare varianta '+variant+' · 15 secunde · '+(muted?'fără sunet (M pentru activare)':'audio original din master')+'.';
-  try{await active.play()}
-  catch(error){$('#ad-state').textContent='Redarea a eșuat: '+error.message+'. Verifică fișierele MP4.'}
-}
-$('#ad-play-a').addEventListener('click',()=>playAdExample('A'));
-$('#ad-play-b').addEventListener('click',()=>playAdExample('B'));
-$('#ad-stop').addEventListener('click',stopAdExamples);
-$('#jack-examples').addEventListener('click',()=>show('e'));
-$('#ad-campaign').addEventListener('click',()=>show('i'));
-for(const [variant,video] of Object.entries(adExamples)){
-  video.addEventListener('ended',()=>{$('#ad-state').textContent='Varianta '+variant+' încheiată. Compară acum și cealaltă introducere.'});
-  video.addEventListener('error',()=>{$('#ad-state').textContent='Nu s-a putut încărca MP4 '+variant+'. Verifică sursa exportului.'});
-}
+$('#jack-examples').addEventListener('click',()=>show('i'));
 
 // Completed, imported fal/Kling video footage compiled by Jackpot; never submits an AI request.
 const aiExamples={A:$('#ai-example-a'),B:$('#ai-example-b')};
@@ -1539,6 +1689,33 @@ for(const [variant,video] of Object.entries(aiExamples)){
   video.addEventListener('ended',()=>{$('#ai-state').textContent='Conceptul '+variant+' s-a încheiat. Compară cealaltă campanie.'});
   video.addEventListener('error',()=>{$('#ai-state').textContent='Fișierul jackpot-creative-'+variant+'.mp4 lipsește. Deschide pachetul HTML regenerat.'});
 }
+
+// Illustrative subscription economics only: no billing, payouts, or production usage metering.
+const subscriptionMix=[
+  {share:.6,price:12,unitCost:3.2},
+  {share:.3,price:29,unitCost:9.5},
+  {share:.1,price:79,unitCost:27}
+];
+const currencyEUR=value=>new Intl.NumberFormat('ro-RO',{style:'currency',currency:'EUR',maximumFractionDigits:0}).format(value);
+function renderEconomics(){
+  const users=Number($('#econ-count').value),fixed=Number($('#econ-fixed').value);
+  const revenuePerUser=subscriptionMix.reduce((sum,tier)=>sum+tier.share*tier.price,0);
+  const costPerUser=subscriptionMix.reduce((sum,tier)=>sum+tier.share*(tier.unitCost+tier.price*.03+.35),0);
+  const revenue=users*revenuePerUser,direct=users*costPerUser;
+  const margin=revenue-direct,net=margin-fixed,unitContribution=revenuePerUser-costPerUser;
+  $('#econ-users').textContent=users.toLocaleString('ro-RO');
+  $('#econ-fixed-value').textContent=currencyEUR(fixed);
+  $('#econ-revenue').textContent=currencyEUR(revenue);
+  $('#econ-direct').textContent=currencyEUR(direct);
+  $('#econ-margin').textContent=currencyEUR(margin);
+  $('#econ-net').textContent=currencyEUR(net);
+  $('#econ-result-box').classList.toggle('negative',net<0);
+  const breakEven=unitContribution>0?Math.ceil(fixed/unitContribution):null;
+  $('#econ-break-even').textContent=`În ipotezele curente, pragul de acoperire este ~${breakEven?.toLocaleString('ro-RO')??'—'} abonați plătitori. Contribuție medie: ${unitContribution.toFixed(2).replace('.',',')} € / abonat / lună, înainte de costuri fixe. Nu este o prognoză de vânzări.`;
+}
+$('#econ-count').addEventListener('input',renderEconomics);
+$('#econ-fixed').addEventListener('input',renderEconomics);
+renderEconomics();
 
 const tierPrice={early:40,general:65,vip:120};
 function renderTickets(){
@@ -1576,7 +1753,6 @@ for (const el of [a,b,$('#record')]) el.onerror=()=>{
 };
 document.addEventListener('visibilitychange',()=>{
   if(document.hidden) {
-    stopAdExamples();
     cancelTour();
     if(running||measuring) stop(measuring?step*1.5:undefined);
     cancelAnimationFrame(ambientFade);
@@ -1586,6 +1762,26 @@ document.addEventListener('visibilitychange',()=>{
   }
   refreshOcean();
 });
+
+const productScreens={
+ home:{src:'../docs/demo-ui/home.webp',path:'Sleeve / Home',alt:'Pagina publică Sleeve, Your music. Your move.',copy:'Site-ul public actual: Studio, Jackpot, Tickets și Distribution, cu acces la demo și cont.',next:'Explorează Studio →',target:'s'},
+ overview:{src:'../docs/demo-ui/overview.webp',path:'Sleeve / demo / Overview',alt:'Dashboard Sleeve cu lansarea Mira Vale',copy:'Dashboard funcțional, cu date fictive de release, activitate și acces la module.',next:'Încearcă Studio →',target:'s'},
+ studio:{src:'../docs/demo-ui/studio.webp',path:'Sleeve / demo / Release Studio',alt:'Interfața Release Studio, cu piesă și taburi Audio Artwork Distribution',copy:'Interfața publică simulează masteringul; următorul slide redă candidații procesați efectiv prin FFmpeg.',next:'Ascultă mastering →',target:'s'},
+ jackpot:{src:'../docs/demo-ui/jackpot.webp',path:'Sleeve / demo / Jackpot AI',alt:'Galeria Jackpot cu exporturi video generate prin fal',copy:'Interfața afișează exporturile A/B importate după generarea reală fal / Kling.',next:'Vezi video AI →',target:'i'},
+ hub:{src:'../docs/demo-ui/hub.webp',path:'Sleeve / demo / Artist Hub',alt:'Profilul Mira Vale și pagina de release',copy:'Hub-ul demonstrativ prezintă artistul și muzica; publicarea și linkurile atribuite există în workspace.',next:'Explorează Hub →',target:'w'},
+ tickets:{src:'../docs/demo-ui/tickets.webp',path:'Sleeve / demo / Sleeve Tickets',alt:'Interfața Sleeve Tickets cu eveniment și categorii de bilete',copy:'Interfață cu date fictive și prag de finanțare simulat; backendul are rezervări gratuite cu capacitate.',next:'Simulează bilete →',target:'k'}
+};
+let currentProduct='overview';
+function selectProduct(name){
+ const screen=productScreens[name];if(!screen)return;currentProduct=name;
+ $('#ui-screen').src=screen.src;$('#ui-screen').alt=screen.alt;$('#ui-path').textContent=screen.path;$('#ui-caption').textContent=screen.copy;$('#ui-next').textContent=screen.next;
+ for(const button of document.querySelectorAll('[data-ui]'))button.setAttribute('aria-pressed',String(button.dataset.ui===name));
+}
+for(const button of document.querySelectorAll('[data-ui]'))button.addEventListener('click',()=>selectProduct(button.dataset.ui));
+$('#ui-next').addEventListener('click',()=>{cancelTour();show(productScreens[currentProduct].target)});
+$('#ui-enlarge').addEventListener('click',()=>{const screen=productScreens[currentProduct];$('#ui-dialog-image').src=screen.src;$('#ui-dialog-image').alt=screen.alt;$('#ui-dialog-label').textContent=screen.path;$('#ui-dialog').showModal()});
+$('#ui-close').addEventListener('click',()=>$('#ui-dialog').close());
+
 show('v');
 </script>
 </html>
