@@ -1,7 +1,14 @@
 <?php
 
 use App\Services\Ai\FalGateway;
+use App\Services\Shows;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Schedule;
+
+Artisan::command('sleeve:shows-expire', function () {
+    $this->info(Shows::expire().' proposed show(s) expired.');
+})->purpose('Release pledges of proposed shows that missed their deadline');
+Schedule::command('sleeve:shows-expire')->hourly();
 
 Artisan::command('sleeve:ai {operation} {action=submit} {--prompt=} {--input=} {--request-id=} {--live : Explicitly authorize a paid submission}', function (FalGateway $gateway) {
     $operation = $this->argument('operation');
