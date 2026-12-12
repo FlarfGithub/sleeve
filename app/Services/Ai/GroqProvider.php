@@ -15,7 +15,8 @@ class GroqProvider
     public function __construct()
     {
         $this->apiKey = (string) config('services.groq.api_key');
-        $this->model = config('services.groq.stt_model', config('sleeve-ai.groq_model'));
+        $this->model = (string) config('services.groq.stt_model', 'whisper-large-v3-turbo');
+        $this->baseUrl = rtrim((string) config('services.groq.base_url', $this->baseUrl), '/');
     }
 
     /**

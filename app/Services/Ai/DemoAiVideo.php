@@ -34,7 +34,8 @@ final class DemoAiVideo
         $submitted = app(FalGateway::class)->submit('demo-video', [
             'image' => 'data:'.$mime.';base64,'.base64_encode($bytes),
             'prompt' => $prompt,
-            'duration' => '5',
+            // Genuine 3s A/B hooks + one uninterrupted 12s generated body.
+            'duration' => $slot === 'body' ? '12' : '3',
         ]);
         if ($submitted['provider'] !== 'fal') {
             throw new \RuntimeException('The operation returned mock data; no AI video was generated.');

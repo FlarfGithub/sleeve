@@ -10,10 +10,10 @@
 | Cont API | `/api/token/auth` oferă Sanctum, verificare, resetare și 2FA. Linkurile cu fragment se deschid pe `/`. | `AuthenticationTest`: ciclul tokenului și codurile de recuperare. Sesiunea web nu sincronizează automat editorul de albume. |
 | Album | `/album-demo` stochează local în IndexedDB sau folosește `/api/v1/albums` cu tokenul din același browser și aceeași origine. | `AlbumEngineTest`: ordine, proprietar, previzualizare, drepturi. Schimbarea modului nu copiază albumele; `ready` nu publică și nu importă în Jackpot. |
 | Lansare | `/workspace` salvează lansarea și fișierele private. | `DistributionSimulationTest`: distribuția este simulată. Nu se trimit fișiere la Spotify, Apple Music, Deezer sau YouTube. |
-| Clipuri A/B | Workspace: master + copertă. `/jackpot-demo`: și opțiune video pentru lansarea demo. FFmpeg produce două MP4 de 15 s, 1080 × 1920, 30 fps. | `JackpotTest` și `WorkspaceSecurityTest`: FFprobe, durată, cadre, începuturi diferite și corp comun. Previzualizarea din `/demo` exportă un plan JSON, nu MP4. |
+| Clipuri A/B | Workspace: master + copertă. `/jackpot-demo`: și opțiune video pentru lansarea demo. FFmpeg produce două MP4 de 15 s, 1080 × 1920, 30 fps. `/demo` poate reda și descărca reclame A/B numai după importul clipurilor generate de fal. | `JackpotTest` și `WorkspaceSecurityTest`: FFprobe, durată, cadre, începuturi diferite și corp comun pentru randarea locală. Fără cereri fal finalizate, `/demo` prezintă doar conceptul și exportă JSON. |
 | Hub și campanii | Publicarea este explicită, linkurile de streaming sunt introduse manual. Hub-ul trimite fanul la următorul eveniment gratuit publicat al artistului și păstrează varianta de campanie prin login și rezervare. Schimbarea publicării invalidează linkurile anterioare. | Hub-ul numără cererile GET și rezervările create, inclusiv cele anulate ulterior. Un retry al rezervării nu dublează atribuirea. `WorkspaceSecurityTest` verifică traseul conectat, iar `CampaignTest` acoperă rezervarea simulată din `/demo`. |
 | Tickets | Evenimente publice gratuite, rezervare, anulare și limite de capacitate. | `TicketSecurityTest`. Prețurile VIP și finanțarea din `DemoTest` sunt exerciții pe date fictive. Nu există decontare sau procesator de plăți. |
-| AI | `FalGateway` expune `cover-draft`, `cover-fill`, `transcribe`, `plan`, `analyze-video`. | `AiGatewayTest` verifică cereri simulate. Randarea locală nu folosește furnizori AI. Configurarea unei chei nu conectează automat interfața. |
+| AI | `FalGateway` expune `cover-draft`, `cover-fill`, `transcribe`, `plan`, `analyze-video`, `demo-video`. CLI-ul `sleeve:demo-video` importă separat rezultate reale cu request ID și SHA-256. | Testele simulate nu dovedesc generarea live. Clipurile locale FFmpeg nu sunt declarate AI, iar cererile plătite necesită configurare și `--live`. |
 
 ### Workspace integrat
 
@@ -50,10 +50,35 @@ Testează cu materiale proprii: un MP3 sau WAV de cel puțin 15 secunde și o co
 Din rădăcină, cu configurația Laravel necached și `SLEEVE_AI_MODE=mock`:
 
 ```sh
-SLEEVE_AI_MODE=mock php backend/artisan sleeve:ai cover-draft --prompt="Abstract blue sleeve"
+SLEEVE_AI_MODE=mock php artisan sleeve:ai cover-draft --prompt="Abstract blue sleeve"
 ```
 
 Rezultatul trebuie să indice `provider=mock` și `COMPLETED`. Nu este o imagine generată. În modul fal, `FAL_KEY` aparține backendului, `FAL_EDITORIAL_MODEL` selectează modelul editorial. CLI cere confirmarea explicită `--live` pentru trimitere, iar API-ul local cere un token de operator separat `SLEEVE_AI_ACCESS_TOKEN` și consimțământ pentru cereri live. Nu porni apeluri plătite fără buget, drepturi și acord. Clasele Gemini și Groq nu fac parte din acest traseu de randare. [Lista de furnizori](providers.md) este cercetare, nu o listă de conturi activate.
+
+### Demo-ul video cu material generat efectiv prin fal
+
+`/demo` diferențiază compoziția locală de materialele generate efectiv. Modul `fal` folosește **Kling v3 Standard Image-to-Video**: două introduceri distincte de **3 s** și un corp comun generat de **12 s**, montate local cu aceeași piesă într-un A/B de 15 s, 9:16. Fiecare sursă reală are request ID fal, hash SHA-256 și MP4 privat în `demo_ai_videos`. O generare goală/mock nu poate fi adăugată în galeria AI.
+
+După ce configurezi `SLEEVE_AI_MODE=fal` și `FAL_KEY` numai în `.env` al Laravel și ai acord pentru cele trei apeluri plătite, rulează din rădăcina aplicației:
+
+```sh
+php artisan migrate
+php artisan sleeve:demo-video submit --live --slot=A --image=resources/js/assets/mira.webp --prompt="Cinematic close-up of this original artist sleeve. Slow push-in, blue spotlight moving across the cover, slight camera motion, preserve the original artist's features. No overlaid text. Portrait 9:16."
+php artisan sleeve:demo-video submit --live --slot=B --image=resources/js/assets/mira.webp --prompt="Cinematic lateral camera slide around this original artist sleeve. Deep indigo light, moving reflections and subtle parallax, preserve the original artist's features. No overlaid text. Portrait 9:16."
+php artisan sleeve:demo-video submit --live --slot=body --image=resources/js/assets/coast.webp --prompt="Continuous cinematic 12-second slow camera glide over the original dark blue ocean image, gentle moving waves and reflected light, no cuts, no text or added logos. Portrait 9:16."
+```
+
+După finalizarea celor trei cereri la furnizor, importă exact rezultatele înregistrate și montează reclamele:
+
+```sh
+php artisan sleeve:demo-video sync --slot=A
+php artisan sleeve:demo-video sync --slot=B
+php artisan sleeve:demo-video sync --slot=body
+php artisan sleeve:demo-video render
+php artisan sleeve:demo-video status
+```
+
+`sync` se poate relua când cererea este încă în coadă; nu trimite o nouă comandă `submit` pentru aceeași cerere. MP4-urile apar în `/demo` numai după import și randare; ruta media funcționează doar în `local`/`testing`. La tariful afișat de fal pentru generarea fără audio ($0.084/secundă), aceste **18 secunde** au un cost estimat de **$1.51**, înaintea eventualelor taxe sau reluări. Un API key lipsă înseamnă **zero clipuri AI generate**, indiferent câte MP4-uri locale există.
 
 ## 5. Repetarea verificărilor
 

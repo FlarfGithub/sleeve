@@ -66,17 +66,19 @@ return [
     // AI Services
     'groq' => [
         'api_key' => env('GROQ_API_KEY'),
+        'stt_model' => env('GROQ_STT_MODEL', 'whisper-large-v3-turbo'),
         'base_url' => env('GROQ_BASE_URL', 'https://api.groq.com/openai/v1'),
     ],
 
     'gemini' => [
         'api_key' => env('GEMINI_API_KEY'),
-        'base_url' => env('GEMINI_BASE_URL', 'https://generativelanguage.googleapis.com/v1'),
+        'model' => env('GEMINI_MODEL', 'gemini-3.5-flash-lite'),
+        'base_url' => env('GEMINI_BASE_URL', 'https://generativelanguage.googleapis.com/v1beta'),
     ],
 
     'fal' => [
-        'api_key' => env('FAL_API_KEY'),
-        'base_url' => env('FAL_BASE_URL', 'https://fal.run'),
+        'api_key' => env('FAL_KEY'),
+        'base_url' => env('FAL_BASE_URL', 'https://queue.fal.run'),
     ],
 
 ];

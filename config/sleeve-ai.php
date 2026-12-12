@@ -35,7 +35,7 @@ return [
     'gemini' => [
         'enabled' => !empty(env('GEMINI_API_KEY')),
         'api_key' => env('GEMINI_API_KEY'),
-        'model' => env('GEMINI_MODEL', 'gemini-2.0-flash-exp'),
+        'model' => env('GEMINI_MODEL', 'gemini-3.5-flash-lite'),
         'base_url' => env('GEMINI_BASE_URL', 'https://generativelanguage.googleapis.com/v1beta'),
         'timeout' => 60,
         'max_tokens' => 2048,
@@ -47,7 +47,7 @@ return [
         'key' => env('FAL_KEY'),
         'base_url' => env('FAL_BASE_URL', 'https://queue.fal.run'),
         'timeout' => 30,
-        'editorial_model' => env('FAL_EDITORIAL_MODEL', 'google/gemini-2.0-flash-exp'),
+        'editorial_model' => env('FAL_EDITORIAL_MODEL', 'google/gemini-3.5-flash-lite'),
         'demo_video_model' => 'fal-ai/kling-video/v3/standard/image-to-video',
     ],
 

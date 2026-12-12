@@ -14,7 +14,8 @@ class GeminiProvider
     public function __construct()
     {
         $this->apiKey = (string) config('services.gemini.api_key');
-        $this->model = config('services.gemini.model', config('sleeve-ai.gemini_model'));
+        $this->model = (string) config('services.gemini.model', 'gemini-3.5-flash-lite');
+        $this->baseUrl = rtrim((string) config('services.gemini.base_url', $this->baseUrl), '/');
     }
 
     /**
