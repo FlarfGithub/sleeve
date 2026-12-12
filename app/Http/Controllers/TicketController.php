@@ -101,12 +101,12 @@ final class TicketController extends Controller
         $event = $this->publicEvent($token);
         $tier = $this->tier($event->id);
         $user = $request->user();
-        $reservation = $user?->hasVerifiedEmail() ? DB::table('free_ticket_reservations')->where('event_id', $event->id)->where('user_id', $user->id)->value('reference') : null;
+        $reservation = $user?->emailVerificationSatisfied() ? DB::table('free_ticket_reservations')->where('event_id', $event->id)->where('user_id', $user->id)->value('reference') : null;
         return Inertia::render('PublicEvent', ['event' => ['title' => $event->title, 'city' => $event->city, 'venue' => $event->venue_name,
             'date' => $event->event_date, 'artist' => DB::table('artists')->where('id', $event->artist_id)->value('name'),
             'available' => max(0, $tier->total_capacity - $tier->sold_count), 'closed' => $event->event_date < now()->toDateString()],
             'token' => $token, 'via' => ReleaseCampaign::token($request->query('via')),
-            'verified' => (bool) $user?->hasVerifiedEmail(), 'signedIn' => (bool) $user, 'reference' => $reservation])
+            'verified' => (bool) $user?->emailVerificationSatisfied(), 'signedIn' => (bool) $user, 'reference' => $reservation])
             ->toResponse($request)->header('Cache-Control', 'private, no-store');
     }
 
@@ -115,7 +115,7 @@ final class TicketController extends Controller
         $this->publicEvent($token);
         $via = ReleaseCampaign::token($request->query('via'));
         $destination = '/events/'.$token.($via ? '?via='.$via : '');
-        if ($request->user()?->hasVerifiedEmail()) return redirect($destination);
+        if ($request->user()?->emailVerificationSatisfied()) return redirect($destination);
         $request->session()->put('ticket.return', $destination);
         return redirect($request->user() ? '/verify-email' : '/login');
     }

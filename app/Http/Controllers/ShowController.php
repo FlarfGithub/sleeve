@@ -118,7 +118,7 @@ final class ShowController extends Controller
         $show = Shows::summary($event);
         unset($show['fixed_costs_cents'], $show['raised_cents'], $show['break_even']);
         return Inertia::render('PublicShow', ['show' => $show, 'artist' => DB::table('artists')->where('id', $event->artist_id)->value('name'),
-            'token' => $token, 'via' => ReleaseCampaign::token($request->query('via')), 'verified' => (bool) $user?->hasVerifiedEmail(),
+            'token' => $token, 'via' => ReleaseCampaign::token($request->query('via')), 'verified' => (bool) $user?->emailVerificationSatisfied(),
             'signedIn' => (bool) $user, 'passes' => $this->passes($event->id, $user?->id)])
             ->toResponse($request)->header('Cache-Control', 'private, no-store');
     }
@@ -128,7 +128,7 @@ final class ShowController extends Controller
         $this->publicShow($token);
         $via = ReleaseCampaign::token($request->query('via'));
         $destination = '/shows/'.$token.($via ? '?via='.$via : '');
-        if ($request->user()?->hasVerifiedEmail()) return redirect($destination);
+        if ($request->user()?->emailVerificationSatisfied()) return redirect($destination);
         $request->session()->put('ticket.return', $destination);
         return redirect($request->user() ? '/verify-email' : '/login');
     }
@@ -137,7 +137,7 @@ final class ShowController extends Controller
     {
         $data = $request->validate(['tier' => 'required|integer', 'quantity' => 'required|integer|min:1|max:10', 'via' => 'nullable|string|max:64']);
         $user = $request->user();
-        abort_unless($user->hasVerifiedEmail(), 403, 'Your email address is not verified.');
+        abort_unless($user->emailVerificationSatisfied(), 403, 'Your email address is not verified.');
         return DB::transaction(function () use ($data, $user, $token) {
             $event = $this->publicShow($token, true);
             $tier = DB::table('ticket_tiers')->where('id', $data['tier'])->where('event_id', $event->id)->lockForUpdate()->first() ?? abort(404);

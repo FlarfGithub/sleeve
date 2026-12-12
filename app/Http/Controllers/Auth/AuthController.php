@@ -31,30 +31,46 @@ class AuthController extends Controller
         if ($user->wasRecentlyCreated) {
             $user->password_changed_at=now();
             $user->save();
-            $this->sendVerification($user);
+            if (config('auth.email_verification_required')) {
+                $this->sendVerification($user);
+            }
         }
-        return response()->json(['message'=>'Verifică emailul pentru activare. Dacă ai deja cont, autentifică-te sau cere un link nou.'],201);
+        $message = config('auth.email_verification_required')
+            ? 'Verifică emailul pentru activare. Dacă ai deja cont, autentifică-te sau cere un link nou.'
+            : 'Contul a fost creat. Te poți autentifica.';
+
+        return response()->json(['message'=>$message],201);
+    }
+
+    private function createVerificationMail(User $user): EmailVerificationMail
+    {
+        $token=Str::random(64);
+        $user->emailVerificationTokens()->create(['token'=>hash('sha256',$token),'expires_at'=>now()->addDay()]);
+        return new EmailVerificationMail($user,$token);
     }
 
     private function sendVerification(User $user): void
     {
-        $token=Str::random(64);
-        $user->emailVerificationTokens()->create(['token'=>hash('sha256',$token),'expires_at'=>now()->addDay()]);
-        Mail::to($user->email)->queue(new EmailVerificationMail($user,$token));
+        Mail::to($user->email)->send($this->createVerificationMail($user));
     }
 
     public function resendVerification(Request $request)
     {
+        if (!config('auth.email_verification_required')) {
+            return response()->json(['message'=>'Verificarea emailului este dezactivată temporar.']);
+        }
+
         $email=Str::lower($request->validate(['email'=>'required|string|email|max:255'])['email']);
-        RateLimiter::attempt('resend:'.hash('sha256',$email),3,function () use ($email) {
-            DB::transaction(function () use ($email) {
+        $pendingMail = RateLimiter::attempt('resend:'.hash('sha256',$email),3,function () use ($email) {
+            return DB::transaction(function () use ($email) {
                 $user=User::where('email',$email)->lockForUpdate()->first();
-                if ($user && !$user->hasVerifiedEmail()) {
-                    $user->emailVerificationTokens()->delete();
-                    $this->sendVerification($user);
-                }
+                if (!$user || $user->hasVerifiedEmail()) return null;
+
+                $user->emailVerificationTokens()->delete();
+                return ['email'=>$user->email,'mail'=>$this->createVerificationMail($user)];
             });
         },3600);
+        if (is_array($pendingMail)) Mail::to($pendingMail['email'])->send($pendingMail['mail']);
         return response()->json(['message'=>'Dacă ai un cont neconfirmat, vei primi un link de verificare.']);
     }
 
@@ -91,7 +107,7 @@ class AuthController extends Controller
         }
         return DB::transaction(function () use ($request,$user,$data,$key) {
             $current=User::lockForUpdate()->findOrFail($user->id);
-            if ($current->password !== $user->password || $current->isLocked() || !$current->hasVerifiedEmail()) {
+            if ($current->password !== $user->password || $current->isLocked() || !$current->emailVerificationSatisfied()) {
                 throw ValidationException::withMessages(['email'=>'Verifică emailul și starea contului înainte de autentificare.']);
             }
             RateLimiter::clear($key);
@@ -122,7 +138,7 @@ class AuthController extends Controller
         if (!$pending) throw ValidationException::withMessages(['temp_token'=>'Sesiune expirată. Autentifică-te din nou.']);
         $response=DB::transaction(function () use ($request,$key,$pending,$data) {
             $user=User::lockForUpdate()->find($pending['id']);
-            if (!$user || !cache()->has($key) || !$user->two_factor_enabled || !$user->twoFactorSecret?->enabled || !$user->hasVerifiedEmail() || $user->isLocked() || !hash_equals($pending['binding'],$this->binding($user,$request))) return null;
+            if (!$user || !cache()->has($key) || !$user->two_factor_enabled || !$user->twoFactorSecret?->enabled || !$user->emailVerificationSatisfied() || $user->isLocked() || !hash_equals($pending['binding'],$this->binding($user,$request))) return null;
             $limit='factor:'.$user->id;
             abort_if(RateLimiter::tooManyAttempts($limit,5),429,'Prea multe încercări.');
             if (!$user->twoFactorSecret->consume($data['code'])) {

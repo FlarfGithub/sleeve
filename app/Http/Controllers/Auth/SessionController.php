@@ -54,13 +54,13 @@ final class SessionController extends Controller
         $intended = $request->session()->pull('url.intended');
         $verification = is_string($intended) ? parse_url($intended) : false;
         $path = $verification['path'] ?? '';
-        if (!$user->hasVerifiedEmail()
+        if (!$user->emailVerificationSatisfied()
             && preg_match('~^/verify-email/'.preg_quote((string) $user->id, '~').'/[a-f0-9]{40}$~D', $path)
             && isset($verification['query'])) {
             return response()->json(['redirect' => $path.'?'.$verification['query']]);
         }
 
-        return response()->json(['redirect' => $user->hasVerifiedEmail() ? self::verifiedDestination($request) : '/verify-email']);
+        return response()->json(['redirect' => $user->emailVerificationSatisfied() ? self::verifiedDestination($request) : '/verify-email']);
     }
 
     public static function verifiedDestination(Request $request): string
@@ -81,9 +81,10 @@ final class SessionController extends Controller
         } catch (\Illuminate\Database\UniqueConstraintViolationException $e) {
             return response()->json(['message' => 'Dacă ai deja un cont, autentifică-te sau resetează parola.']);
         }
-        $response = $this->loginResponse($request, $user);
-        try { $user->sendEmailVerificationNotification(); } catch (\Throwable $e) { report($e); }
-        return $response;
+        if (config('auth.email_verification_required')) {
+            $user->sendEmailVerificationNotification();
+        }
+        return $this->loginResponse($request, $user);
     }
 
     public function login(Request $request)
@@ -207,7 +208,13 @@ final class SessionController extends Controller
 
     public function resend(Request $request)
     {
-        if (!$request->user()->hasVerifiedEmail()) $request->user()->sendEmailVerificationNotification();
+        if (!config('auth.email_verification_required')) {
+            return response()->json(['message' => 'Verificarea emailului este dezactivată temporar.']);
+        }
+
+        if (!$request->user()->hasVerifiedEmail()) {
+            $request->user()->sendEmailVerificationNotification();
+        }
         return response()->json(['message' => 'Verifică inbox-ul și folderul spam.']);
     }
 

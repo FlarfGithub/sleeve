@@ -36,6 +36,8 @@ MAIL_FROM_ADDRESS=no-reply@sleeve.test
 Verifică să nu existe un `MAIL_URL` care să selecteze alt server. Folosește aceeași origine pentru linkuri și aplicație. Repornește Laravel și workerul; dacă ai configurarea memorată local, rulează mai întâi `php backend/artisan config:clear`. Solicită un mesaj pentru un cont fictiv și verifică destinatarul și originea linkului în Mailpit. Nu publica conținutul mesajului. Cu `MAIL_MAILER=log` mesajele ajung în jurnal, nu în Mailpit. Oprire: `docker compose --profile mail stop mailpit`. Revino la transportul anterior când oprești serviciul.
 
 Pentru livrare externă sunt necesare un serviciu SMTP, un expeditor validat și URL-uri HTTPS accesibile. Verifică înregistrarea și resetarea separat. Un test local SMTP nu certifică livrarea la destinatar.
+Emailurile de verificare sunt trimise sincron; pentru ele nu este necesar un worker de coadă. Configurarea unui mailer de producție și a unui expeditor validat rămâne obligatorie.
+Verificarea obligatorie este dezactivată temporar implicit prin `EMAIL_VERIFICATION_REQUIRED=false`; codul, rutele și linkurile rămân disponibile. Setează `EMAIL_VERIFICATION_REQUIRED=true` în environment-ul Production pentru a reactiva cerința și trimiterea emailurilor.
 
 ## 2. hCaptcha și conturi
 
