@@ -1,87 +1,39 @@
-import { ref, computed } from 'vue';
-import { apiClient, type User } from '../api/apiClient';
+import { ref } from 'vue';
+import { apiClient, type User, type LoginCredentials } from '../api/apiClient';
 
 const user = ref<User | null>(null);
 const loading = ref(false);
-const initialized = ref(false);
+const error = ref('');
 
 export function useAuth() {
-  const isAuthenticated = computed(() => !!user.value);
-
-  async function checkAuth(): Promise<boolean> {
-    if (initialized.value) return isAuthenticated.value;
-
+  async function attempt(action: () => Promise<void>) {
+    if (loading.value) return;
     loading.value = true;
+    error.value = '';
     try {
-      const response = await apiClient.me();
-      user.value = response.user;
-      initialized.value = true;
-      return true;
-    } catch (error) {
-      user.value = null;
-      initialized.value = true;
-      return false;
+      await action();
+    } catch (e) {
+      error.value = e instanceof Error ? e.message : 'Conexiunea a eșuat.';
+      if (!apiClient.getToken()) user.value = null;
     } finally {
       loading.value = false;
     }
   }
-
-  async function login(email: string, password: string, captchaToken: string, remember = false) {
-    loading.value = true;
-    try {
-      const response = await apiClient.login({
-        email,
-        password,
-        captcha_token: captchaToken,
-        remember,
-      });
-
-      if ('requires_2fa' in response) {
-        return response;
-      }
-
-      user.value = response.user;
-      return response;
-    } finally {
-      loading.value = false;
-    }
+  async function checkAuth() {
+    user.value = apiClient.getToken() ? (await apiClient.me()).user : null;
   }
-
-  async function register(data: {
-    name: string;
-    email: string;
-    password: string;
-    password_confirmation: string;
-    terms_accepted: boolean;
-    captcha_token: string;
-  }) {
-    loading.value = true;
-    try {
-      const response = await apiClient.register(data);
-      return response;
-    } finally {
-      loading.value = false;
-    }
+  async function login(credentials: LoginCredentials) {
+    const result = await apiClient.login(credentials);
+    if ('requires_2fa' in result) return result.temp_token;
+    user.value = result.user;
   }
-
+  async function verify2FA(temp: string, code: string, remember: boolean) {
+    user.value = (await apiClient.verify2FA(temp, code, remember)).user;
+  }
   async function logout() {
-    loading.value = true;
-    try {
-      await apiClient.logout();
-      user.value = null;
-      initialized.value = false;
-    } finally {
-      loading.value = false;
-    }
+    try { await apiClient.logout(); }
+    catch { throw new Error('Deconectat local. Revocarea pe server nu a fost confirmată.'); }
+    finally { user.value = null; }
   }
-
-  return {
-    user,
-    loading,
-    isAuthenticated,
-    checkAuth,
-    login,
-    register,
-    logout,
-  };
+  return { user, loading, error, attempt, checkAuth, login, verify2FA, logout };
 }

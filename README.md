@@ -27,7 +27,7 @@ Only Gemini, Groq and fal are needed for live AI; the renderer is local. Estimat
 
 ## Development
 
-Laravel + Inertia, Vue 3/TypeScript + Tailwind, PostgreSQL 17, MinIO, FFmpeg and Docker Compose. WaveSurfer powers audio playback; layered cover editing with vue-konva is planned.
+Laravel + Inertia, Vue 3/TypeScript + Tailwind, PostgreSQL 17, private local storage, FFmpeg and Docker Compose. WaveSurfer powers audio playback; layered cover editing with vue-konva is planned.
 
 | Developer | Owns | Independent workflow |
 | --- | --- | --- |
@@ -45,7 +45,7 @@ Open [localhost:5173](http://localhost:5173). No backend is needed. Tests: pnpm 
 
     cd backend && composer setup && php artisan serve
 
-Open [the demo API](http://127.0.0.1:8000/api/demo). SQLite seeds the isolated local API; PostgreSQL and MinIO are the integration target. Tests: composer test.
+Open [the demo API](http://127.0.0.1:8000/api/demo). SQLite seeds the isolated local API; PostgreSQL and local storage are the integration target. Tests: composer test.
 
 **Together:** run pnpm dev:api in the frontend or pnpm build:inertia for the integrated Laravel app. See [development setup](docs/development.md) for Docker, environment and LAN instructions.
 
@@ -60,4 +60,16 @@ Open [the demo API](http://127.0.0.1:8000/api/demo). SQLite seeds the isolated l
 | [Jackpot Engine](docs/jackpot-engine.md) | AI analysis, timeline recipes, rendering, A/B attribution and delivery plan |
 | [Shared demo fixture](contracts/demo.json) | Current frontend/backend agreement |
 
-The current scaffold includes four mock screens and the Laravel demo API. Real media jobs, AI, complete distribution, promotion, merchandising and production ticket safeguards are planned. Demo distribution and payments are simulated; do not expose the unauthenticated API publicly. Follow the official build-window and media-rights requirements; disclose AI assistance and actual dependencies at submission.
+### Accounts
+
+Set `HCAPTCHA_SITE_KEY` and `HCAPTCHA_SECRET` in the backend environment, use a [development hostname accepted by hCaptcha](https://docs.hcaptcha.com/#local-development), and match `APP_URL` and `FRONTEND_URL` to your deployment. Missing credentials intentionally return HTTP 503. Use a real mail transport for delivery; `log` is for local inspection only. Never commit keys or use test credentials in production. The [album demo](docs/album-engine.md) works in browser-local mode without an account.
+
+### Local media demo
+
+On an **existing checkout** use `php artisan migrate` in `backend/` (do not regenerate the application key). Install FFmpeg and FFprobe. For large local uploads run `composer dev:media` in `backend/` and open http://127.0.0.1:8010. Set `APP_URL` to the matching origin when generating links in background jobs. Run `php artisan queue:work --timeout=600` separately for asynchronous jobs. For the integrated account UI run `pnpm build:inertia` from `frontend/`.
+
+- `/album-demo`: multi-track albums and cover management via authenticated `/api/v1/albums`.
+- `/jackpot-demo`: render clips with the local Laravel worker. The Vue Jackpot tab still uses the shared demo fixture.
+- `POST /api/v1/campaign/links` takes `project_id`, `variant_id` and `destination_type` (`release_hub`, `ticket_page` or `artist_site`). Open the returned `/r/{opaqueId}` link. Only a successful reservation on the fan page counts as a conversion. `/api/r/{opaqueId}` remains compatible.
+
+Keep these demos local. Distribution and payments are simulated. Verify provider configuration, user permissions and media rights before any deployment.

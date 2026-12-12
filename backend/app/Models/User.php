@@ -14,7 +14,7 @@ use Illuminate\Notifications\Notifiable;
 use Laravel\Sanctum\HasApiTokens;
 
 #[Fillable(['name', 'email', 'password'])]
-#[Hidden(['password', 'remember_token'])]
+#[Hidden(['password', 'remember_token', 'security_answer_1_hash', 'last_login_ip'])]
 class User extends Authenticatable
 {
     /** @use HasFactory<UserFactory> */
@@ -29,6 +29,9 @@ class User extends Authenticatable
     {
         return [
             'email_verified_at' => 'datetime',
+            'email_verified' => 'boolean',
+            'account_locked' => 'boolean',
+            'two_factor_enabled' => 'boolean',
             'password' => 'hashed',
             'password_changed_at' => 'datetime',
             'locked_until' => 'datetime',
@@ -59,7 +62,7 @@ class User extends Authenticatable
      */
     public function isLocked(): bool
     {
-        return $this->account_locked && $this->locked_until && $this->locked_until->isFuture();
+        return $this->account_locked && (! $this->locked_until || $this->locked_until->isFuture());
     }
 
     /**

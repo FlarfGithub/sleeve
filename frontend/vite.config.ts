@@ -7,7 +7,11 @@ export default defineConfig(({ mode }) => ({
   plugins: [vue(), tailwind()],
   server: {
     fs: { allow: [resolve("."), resolve("../contracts")] },
-    proxy: { "/api": process.env.SLEEVE_API || "http://127.0.0.1:8000" },
+    proxy: Object.fromEntries(
+      ["/api", "/album-demo", "/jackpot-demo", "/storage/", "/r/", "/fan/"].map(
+        (prefix) => [prefix, process.env.SLEEVE_API || "http://127.0.0.1:8000"],
+      ),
+    ),
   },
   ...(mode === "inertia"
     ? {

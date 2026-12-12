@@ -2,8 +2,8 @@
 
 namespace App\Http\Controllers;
 
+use App\Services\Media\PrivateMediaUrl;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Storage;
 
 class JobController extends Controller
 {
@@ -40,8 +40,8 @@ class JobController extends Controller
 
             if ($export) {
                 $response['export'] = [
-                    'url' => Storage::disk('local')->url($export->export_url),
-                    'poster_url' => $export->poster_url ? Storage::disk('local')->url($export->poster_url) : null,
+                    'url' => PrivateMediaUrl::forPath($export->export_url),
+                    'poster_url' => $export->poster_url ? PrivateMediaUrl::forPath($export->poster_url) : null,
                     'duration_ms' => $export->duration_ms,
                     'file_size_bytes' => $export->file_size_bytes,
                 ];

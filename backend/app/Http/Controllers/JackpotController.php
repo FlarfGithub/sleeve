@@ -5,10 +5,10 @@ namespace App\Http\Controllers;
 use App\Jobs\RenderVariantJob;
 use App\Services\Jackpot\RecipeRegistry;
 use App\Services\Jackpot\TimelineCompilerService;
+use App\Services\Media\PrivateMediaUrl;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Storage;
-use Illuminate\Support\Str;
+use Illuminate\Support\Facades\Bus;
 
 class JackpotController extends Controller
 {
@@ -20,7 +20,9 @@ class JackpotController extends Controller
         $data = $request->validate([
             'recipe_type' => 'required|string',
             'asset_selections' => 'required|array',
+            'asset_selections.*.id' => 'required|integer|min:1',
             'music_cues' => 'array',
+            'music_cues.chorus_start_ms' => 'integer|min:0',
             'captions' => 'array',
         ]);
 
@@ -35,61 +37,59 @@ class JackpotController extends Controller
             ], 422);
         }
 
-        // Create or get project
-        $revisionId = 'rel_' . $releaseId . '_v' . time();
+        $selections = array_map(fn ($asset) => ['id' => (int) $asset['id']], $data['asset_selections']);
+        ksort($selections);
+        $recipe = $data['recipe_type'];
+        $cues = $data['music_cues'] ?? [];
+        $captions = $data['captions'] ?? [];
+        $revision = 'rel_'.$releaseId.'_v2_'.hash('sha256', json_encode([$recipe, $selections, $cues, $captions], JSON_THROW_ON_ERROR));
 
-        $projectId = DB::table('jackpot_projects')->insertGetId([
-            'release_id' => $releaseId,
-            'revision_id' => $revisionId,
-            'status' => 'pending',
-            'created_at' => now(),
-            'updated_at' => now(),
-        ]);
-
-        // Compile timeline
-        $compiler = new TimelineCompilerService();
-        $timeline = $compiler->compile(
-            $projectId,
-            $data['recipe_type'],
-            $data['asset_selections'],
-            $data['music_cues'] ?? [],
-            $data['captions'] ?? []
-        );
-
-        $timelineId = $compiler->saveTimeline($projectId, $timeline, $data['recipe_type']);
-
-        // Create render jobs for all variants
-        $renderJobs = [];
-        foreach ($timeline['variants'] as $variant) {
-            $jobId = DB::table('render_jobs')->insertGetId([
-                'timeline_id' => $timelineId,
-                'variant_id' => $variant['id'],
-                'status' => 'queued',
-                'progress_percent' => 0,
-                'created_at' => now(),
-                'updated_at' => now(),
+        [$projectId, $timelineId, $dispatch] = DB::transaction(function () use ($releaseId, $revision, $recipe, $selections, $cues, $captions) {
+            // Serialize identical generation requests without holding the lock during encoding.
+            DB::table('releases')->where('id', $releaseId)->lockForUpdate()->first();
+            $projectId = DB::table('jackpot_projects')->where('revision_id', $revision)->value('id');
+            if ($projectId) {
+                $timelineId = DB::table('jackpot_timelines')->where('project_id', $projectId)->latest('revision')->value('id');
+                return [$projectId, $timelineId, []];
+            }
+            $projectId = DB::table('jackpot_projects')->insertGetId([
+                'release_id' => $releaseId, 'revision_id' => $revision, 'status' => 'analyzing',
+                'created_at' => now(), 'updated_at' => now(),
             ]);
+            $compiler = new TimelineCompilerService();
+            $timeline = $compiler->compile($projectId, $recipe, $selections, $cues, $captions);
+            $timelineId = $compiler->saveTimeline($projectId, $timeline, $recipe);
+            $dispatch = [];
+            foreach ($timeline['variants'] as $variant) {
+                $id = DB::table('render_jobs')->insertGetId([
+                    'timeline_id' => $timelineId, 'variant_id' => $variant['id'], 'status' => 'queued',
+                    'created_at' => now(), 'updated_at' => now(),
+                ]);
+                $dispatch[] = new RenderVariantJob($id, $timelineId, $variant['id']);
+            }
+            return [$projectId, $timelineId, $dispatch];
+        });
 
-            // Dispatch render job
-            RenderVariantJob::dispatch($jobId, $timelineId, $variant['id']);
-
-            $renderJobs[] = [
-                'job_id' => $jobId,
-                'variant_id' => $variant['id'],
-                'status' => 'queued',
-            ];
+        foreach ($dispatch as $job) {
+            $this->dispatchRender($job);
         }
-
-        // Update project status
-        DB::table('jackpot_projects')
-            ->where('id', $projectId)
-            ->update(['status' => 'analyzing']);
-
         return response()->json([
             'project_id' => $projectId,
             'timeline_id' => $timelineId,
-            'render_jobs' => $renderJobs,
+            'render_jobs' => DB::table('render_jobs')->where('timeline_id', $timelineId)->orderBy('variant_id')
+                ->get(['id as job_id', 'variant_id', 'status']),
         ], 202);
+    }
+
+    private function dispatchRender(RenderVariantJob $job): void
+    {
+        try {
+            Bus::dispatch($job);
+        } catch (\Throwable $e) {
+            // A sync failure or unavailable queue must not strand the sibling variant.
+            $job->failed($e);
+            report($e);
+        }
     }
 
     /**
@@ -116,7 +116,7 @@ class JackpotController extends Controller
             // Get render jobs and exports
             $jobs = DB::table('render_jobs')
                 ->where('timeline_id', $latestTimeline->id)
-                ->get();
+                ->orderBy('variant_id')->get();
 
             foreach ($jobs as $job) {
                 $export = DB::table('media_exports')
@@ -124,11 +124,12 @@ class JackpotController extends Controller
                     ->first();
 
                 $variants[] = [
+                    'job_id' => $job->id,
                     'variant_id' => $job->variant_id,
                     'status' => $job->status,
                     'progress_percent' => $job->progress_percent,
-                    'export_url' => $export ? Storage::disk('local')->url($export->export_url) : null,
-                    'poster_url' => $export && $export->poster_url ? Storage::disk('local')->url($export->poster_url) : null,
+                    'export_url' => $export ? PrivateMediaUrl::forPath($export->export_url) : null,
+                    'poster_url' => $export && $export->poster_url ? PrivateMediaUrl::forPath($export->poster_url) : null,
                     'duration_ms' => $export->duration_ms ?? null,
                 ];
             }
@@ -150,57 +151,33 @@ class JackpotController extends Controller
      */
     public function render(Request $request, int $projectId, string $variantId)
     {
-        $project = DB::table('jackpot_projects')->where('id', $projectId)->first();
-
-        if (!$project) {
-            abort(404, 'Project not found');
-        }
-
-        $latestTimeline = DB::table('jackpot_timelines')
-            ->where('project_id', $projectId)
-            ->orderByDesc('revision')
-            ->first();
-
-        if (!$latestTimeline) {
-            abort(404, 'No timeline found for project');
-        }
-
-        // Check if job already exists
-        $existingJob = DB::table('render_jobs')
-            ->where('timeline_id', $latestTimeline->id)
-            ->where('variant_id', $variantId)
-            ->first();
-
-        if ($existingJob && $existingJob->status === 'completed') {
-            // Return existing result
-            $export = DB::table('media_exports')
-                ->where('render_job_id', $existingJob->id)
-                ->first();
-
-            return response()->json([
-                'job_id' => $existingJob->id,
-                'variant_id' => $variantId,
-                'status' => 'completed',
-                'export_url' => $export ? Storage::disk('local')->url($export->export_url) : null,
+        [$job, $retry] = DB::transaction(function () use ($projectId, $variantId) {
+            $project = DB::table('jackpot_projects')->where('id', $projectId)->lockForUpdate()->first();
+            abort_unless($project, 404, 'Project not found');
+            $timelineId = DB::table('jackpot_timelines')->where('project_id', $projectId)->latest('revision')->value('id');
+            $job = DB::table('render_jobs')->where('timeline_id', $timelineId)->where('variant_id', $variantId)->first();
+            abort_unless($job, 404, 'Variant not found');
+            if ($job->status !== 'failed') {
+                return [$job, false];
+            }
+            DB::table('render_jobs')->where('id', $job->id)->update([
+                'status' => 'queued', 'progress_percent' => 0, 'error_message' => null,
+                'started_at' => null, 'completed_at' => null, 'updated_at' => now(),
             ]);
+            DB::table('jackpot_projects')->where('id', $projectId)->update([
+                'status' => 'analyzing', 'updated_at' => now(),
+            ]);
+            return [$job, true];
+        });
+        if ($retry) {
+            $this->dispatchRender(new RenderVariantJob($job->id, $job->timeline_id, $variantId));
+            $job = DB::table('render_jobs')->find($job->id);
         }
-
-        // Create new render job
-        $jobId = DB::table('render_jobs')->insertGetId([
-            'timeline_id' => $latestTimeline->id,
-            'variant_id' => $variantId,
-            'status' => 'queued',
-            'progress_percent' => 0,
-            'created_at' => now(),
-            'updated_at' => now(),
-        ]);
-
-        RenderVariantJob::dispatch($jobId, $latestTimeline->id, $variantId);
-
-        return response()->json([
-            'job_id' => $jobId,
-            'variant_id' => $variantId,
-            'status' => 'queued',
-        ], 202);
+        $response = ['job_id' => $job->id, 'variant_id' => $variantId, 'status' => $job->status];
+        if ($job->status === 'completed') {
+            $key = DB::table('media_exports')->where('render_job_id', $job->id)->value('export_url');
+            $response['export_url'] = $key ? PrivateMediaUrl::forPath($key) : null;
+        }
+        return response()->json($response, !$retry && $job->status === 'completed' ? 200 : 202);
     }
 }

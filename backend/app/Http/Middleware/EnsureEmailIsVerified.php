@@ -20,6 +20,10 @@ class EnsureEmailIsVerified
             ], 403);
         }
 
+        if ($request->user()->isLocked()) {
+            return response()->json(['message' => 'Cont blocat.'], 403);
+        }
+
         return $next($request);
     }
 }

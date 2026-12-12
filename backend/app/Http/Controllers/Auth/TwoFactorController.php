@@ -1,217 +1,91 @@
 <?php
-
 namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
 use App\Models\TwoFactorSecret;
+use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Crypt;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\ValidationException;
 use PragmaRX\Google2FA\Google2FA;
 
 class TwoFactorController extends Controller
 {
-    protected Google2FA $google2fa;
-
-    public function __construct()
-    {
-        $this->google2fa = app(Google2FA::class);
+    private function lockedUser(Request $request, bool $requirePassword=true): User {
+        $user=User::lockForUpdate()->findOrFail($request->user()->id);
+        abort_unless($user->tokens()->whereKey($request->user()->currentAccessToken()->id)->exists(),401);
+        if ($requirePassword) {
+            $password=$request->validate(['password'=>'required|string|max:255'])['password'];
+            if (!Hash::check($password,$user->password)) {
+                throw ValidationException::withMessages(['password'=>'Parola este incorectă.']);
+            }
+        }
+        return $user;
     }
 
-    /**
-     * Enable 2FA - Generate QR code and secret
-     */
-    public function enable(Request $request)
-    {
-        $user = $request->user();
-
-        if ($user->two_factor_enabled) {
-            throw ValidationException::withMessages([
-                'message' => ['Autentificarea în doi pași este deja activată.'],
-            ]);
-        }
-
-        // Generate secret
-        $secret = $this->google2fa->generateSecretKey();
-
-        // Generate QR code URL
-        $qrCodeUrl = $this->google2fa->getQRCodeUrl(
-            config('app.name'),
-            $user->email,
-            $secret
-        );
-
-        // Store encrypted secret (not enabled yet)
-        TwoFactorSecret::updateOrCreate(
-            ['user_id' => $user->id],
-            [
-                'encrypted_secret' => Crypt::encryptString($secret),
-                'enabled' => false,
-            ]
-        );
-
-        return response()->json([
-            'secret' => $secret,
-            'qr_code_url' => $qrCodeUrl,
-            'message' => 'Scanează codul QR cu aplicația de autentificare și confirmă codul.',
-        ]);
+    public function enable(Request $request, Google2FA $totp) {
+        return DB::transaction(function () use ($request,$totp) {
+            $user=$this->lockedUser($request);
+            abort_if($user->two_factor_enabled,409,'2FA este deja activă.');
+            $secret=$totp->generateSecretKey();
+            $factor=new TwoFactorSecret();
+            $factor->encrypted_secret=Crypt::encryptString($secret);
+            $factor->setup_token_id=$request->user()->currentAccessToken()->id;
+            $user->twoFactorSecret()->delete();
+            $user->twoFactorSecret()->save($factor);
+            return response()->json(['secret'=>$secret,'qr_code_url'=>$totp->getQRCodeUrl(config('app.name'),$user->email,$secret)])->header('Cache-Control','no-store');
+        });
     }
 
-    /**
-     * Confirm 2FA with verification code
-     */
-    public function confirm(Request $request)
-    {
-        $validated = $request->validate([
-            'code' => ['required', 'string', 'size:6'],
-        ]);
-
-        $user = $request->user();
-
-        $twoFactorSecret = TwoFactorSecret::where('user_id', $user->id)
-            ->where('enabled', false)
-            ->first();
-
-        if (!$twoFactorSecret) {
-            throw ValidationException::withMessages([
-                'message' => ['Trebuie mai întâi să generezi un secret 2FA.'],
-            ]);
-        }
-
-        $secret = Crypt::decryptString($twoFactorSecret->encrypted_secret);
-
-        // Verify code
-        if (!$this->google2fa->verifyKey($secret, $validated['code'], 2)) {
-            throw ValidationException::withMessages([
-                'code' => ['Codul de verificare este incorect.'],
-            ]);
-        }
-
-        // Generate recovery codes
-        $recoveryCodes = $this->generateRecoveryCodes();
-
-        // Enable 2FA
-        $twoFactorSecret->update([
-            'enabled' => true,
-            'enabled_at' => now(),
-            'recovery_codes' => Hash::make(json_encode($recoveryCodes)),
-        ]);
-
-        $user->update([
-            'two_factor_enabled' => true,
-        ]);
-
-        return response()->json([
-            'message' => 'Autentificarea în doi pași a fost activată cu succes.',
-            'recovery_codes' => $recoveryCodes,
-        ]);
+    public function confirm(Request $request) {
+        $code=$request->validate(['code'=>'required|string|digits:6'])['code'];
+        return DB::transaction(function () use ($request,$code) {
+            $user=$this->lockedUser($request,false);
+            $current=$request->user()->currentAccessToken()->id;
+            $factor=$user->twoFactorSecret()->where('setup_token_id',$current)->where('enabled',false)->where('created_at','>',now()->subMinutes(10))->first();
+            if (!$factor || !$factor->consume($code)) {
+                throw ValidationException::withMessages(['code'=>'Cod incorect sau configurare expirată.']);
+            }
+            $factor->setup_token_id=null;
+            $factor->enabled=true;
+            $factor->enabled_at=now();
+            $user->two_factor_enabled=true;
+            $user->save();
+            $user->tokens()->whereKeyNot($current)->delete();
+            return $this->issueCodes($factor);
+        });
     }
 
-    /**
-     * Disable 2FA
-     */
-    public function disable(Request $request)
-    {
-        $validated = $request->validate([
-            'password' => ['required', 'string'],
-        ]);
-
-        $user = $request->user();
-
-        // Verify password
-        if (!Hash::check($validated['password'], $user->password)) {
-            throw ValidationException::withMessages([
-                'password' => ['Parola este incorectă.'],
-            ]);
-        }
-
-        // Delete 2FA secret
-        TwoFactorSecret::where('user_id', $user->id)->delete();
-
-        $user->update([
-            'two_factor_enabled' => false,
-        ]);
-
-        return response()->json([
-            'message' => 'Autentificarea în doi pași a fost dezactivată.',
-        ]);
+    public function disable(Request $request) {
+        return $this->manage($request,true);
     }
 
-    /**
-     * Get recovery codes
-     */
-    public function recoveryCodes(Request $request)
-    {
-        $user = $request->user();
-
-        $twoFactorSecret = TwoFactorSecret::where('user_id', $user->id)
-            ->where('enabled', true)
-            ->first();
-
-        if (!$twoFactorSecret || !$twoFactorSecret->recovery_codes) {
-            throw ValidationException::withMessages([
-                'message' => ['Codurile de recuperare nu sunt disponibile.'],
-            ]);
-        }
-
-        // Note: In production, recovery codes should be shown only once
-        // and require re-authentication to view again
-        return response()->json([
-            'message' => 'Salvează aceste coduri într-un loc sigur. Fiecare poate fi folosit o singură dată.',
-            'recovery_codes' => json_decode($twoFactorSecret->recovery_codes),
-        ]);
+    public function regenerateRecoveryCodes(Request $request) {
+        return $this->manage($request,false);
     }
 
-    /**
-     * Regenerate recovery codes
-     */
-    public function regenerateRecoveryCodes(Request $request)
-    {
-        $validated = $request->validate([
-            'password' => ['required', 'string'],
-        ]);
-
-        $user = $request->user();
-
-        // Verify password
-        if (!Hash::check($validated['password'], $user->password)) {
-            throw ValidationException::withMessages([
-                'password' => ['Parola este incorectă.'],
-            ]);
-        }
-
-        $twoFactorSecret = TwoFactorSecret::where('user_id', $user->id)
-            ->where('enabled', true)
-            ->first();
-
-        if (!$twoFactorSecret) {
-            throw ValidationException::withMessages([
-                'message' => ['2FA nu este activat.'],
-            ]);
-        }
-
-        // Generate new recovery codes
-        $recoveryCodes = $this->generateRecoveryCodes();
-
-        $twoFactorSecret->update([
-            'recovery_codes' => Hash::make(json_encode($recoveryCodes)),
-        ]);
-
-        return response()->json([
-            'message' => 'Codurile de recuperare au fost regenerate.',
-            'recovery_codes' => $recoveryCodes,
-        ]);
+    private function manage(Request $request,bool $disable) {
+        $code=$request->validate(['code'=>'required|string|max:32'])['code'];
+        return DB::transaction(function () use ($request,$code,$disable) {
+            $user=$this->lockedUser($request);
+            $factor=$user->twoFactorSecret;
+            if (!$factor?->enabled || !$factor->consume($code)) {
+                throw ValidationException::withMessages(['code'=>'Cod invalid sau deja utilizat.']);
+            }
+            if (!$disable) return $this->issueCodes($factor);
+            $factor->delete();
+            $user->two_factor_enabled=false;
+            $user->save();
+            $user->tokens()->whereKeyNot($request->user()->currentAccessToken()->id)->delete();
+            return response()->json(['message'=>'2FA a fost dezactivată.']);
+        });
     }
 
-    /**
-     * Generate 10 recovery codes
-     */
-    private function generateRecoveryCodes(): array
-    {
-        $codes = [];
-        for ($i = 0; $i < 10; $i++) {
-            $codes[] = strtoupper(Str::random(4) . '-' . Str::random(4));
-        }
-        return $codes;
+    private function issueCodes(TwoFactorSecret $factor) {
+        $codes=$factor->replaceRecoveryCodes();
+        $factor->save();
+        return response()->json(['recovery_codes'=>$codes])->header('Cache-Control','no-store');
     }
 }

@@ -30,5 +30,6 @@ jobs:
           php-version: '8.5'
           extensions: pdo_sqlite, mbstring
           coverage: none
+      - run: sudo apt-get update && sudo apt-get install -y ffmpeg
       - run: composer setup --no-interaction
       - run: composer test

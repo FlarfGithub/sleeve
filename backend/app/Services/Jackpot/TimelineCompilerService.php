@@ -4,6 +4,7 @@ namespace App\Services\Jackpot;
 
 use Illuminate\Support\Facades\DB;
 use RuntimeException;
+use Illuminate\Validation\ValidationException;
 
 class TimelineCompilerService
 {
@@ -28,239 +29,76 @@ class TimelineCompilerService
             throw new RuntimeException('Project not found');
         }
 
-        // Build timeline structure based on recipe
-        $timeline = [
+        if (!RecipeRegistry::canGenerate($recipeType, array_keys($assetSelections))) {
+            throw ValidationException::withMessages(['asset_selections' => 'Missing required assets for this recipe.']);
+        }
+        $assets = DB::table('media_assets')->where('release_id', $project->release_id)
+            ->where('rights_consent', true)->whereIn('id', array_column($assetSelections, 'id'))->get()->keyBy('id');
+        $selected = [];
+        foreach ($assetSelections as $role => $selection) {
+            $asset = $assets->get($selection['id']);
+            if (!$asset || $asset->role !== $role) {
+                throw ValidationException::withMessages(["asset_selections.$role" => 'Select an approved asset of this role for this release.']);
+            }
+            $selected[$role] = $asset;
+        }
+
+        $video = match ($recipeType) {
+            'music_video_ab', 'personal_commentary' => $selected['music_video'],
+            'phone_montage' => $selected['phone_clip'],
+            default => null,
+        };
+        $visual = $video ?? $selected['cover'] ?? null;
+        if (!$visual) {
+            throw ValidationException::withMessages(['asset_selections' => 'Select a cover for this recipe.']);
+        }
+        $end = $selected['cover'] ?? $visual;
+        $latest = $selected['master']->duration_ms - $recipe['duration_ms'];
+        if ($video) {
+            $latest = min($latest, $video->duration_ms - ($end === $video ? 15000 : 12000));
+        }
+        $cue = (int) ($musicCues['chorus_start_ms'] ?? ($latest >= 38000 ? 38000 : 0));
+        if ($cue < 0 || $cue > $latest) {
+            throw ValidationException::withMessages(['music_cues.chorus_start_ms' => 'Insufficient audio or footage for a 15-second edit at this cue.']);
+        }
+
+        $shot = [
+            'assetId' => $visual->id,
+            'fit' => $video ? 'cover' : 'contain',
+            'sourceInMs' => $video ? $cue : 0,
+        ];
+        $opening = $shot + ['startMs' => 0, 'durationMs' => 3000];
+        $alternate = $opening;
+        $alternate['effect'] = 'zoom_slow';
+        if ($video) {
+            $alternate['sourceInMs'] += 7000;
+        }
+
+        return [
             'schemaVersion' => 1,
             'releaseRevisionId' => $project->revision_id,
             'recipeType' => $recipeType,
             'durationMs' => $recipe['duration_ms'],
-            'canvas' => [
-                'width' => 1080,
-                'height' => 1920,
-                'fps' => 30,
+            'canvas' => ['width' => 1080, 'height' => 1920, 'fps' => 30],
+            'audio' => ['assetId' => $selected['master']->id, 'sourceInMs' => $cue, 'durationMs' => 15000],
+            'sharedBody' => [
+                'startMs' => 3000,
+                'endMs' => 15000,
+                'segments' => [
+                    ['startMs' => 3000, 'durationMs' => 9000, 'sourceInMs' => $video ? $cue + 3000 : 0] + $shot,
+                    [
+                        'assetId' => $end->id,
+                        'fit' => $end === $video ? 'cover' : 'contain',
+                        'sourceInMs' => $end === $video ? $cue + 12000 : 0,
+                        'startMs' => 12000,
+                        'durationMs' => 3000,
+                    ],
+                ],
+                'cta' => ['text' => 'Listen now', 'startMs' => 12000, 'destinationId' => 'hub_release_'.$project->release_id],
             ],
-            'audio' => $this->buildAudioTrack($assetSelections, $musicCues),
-            'sharedBody' => $this->buildSharedBody($recipeType, $assetSelections, $musicCues),
-            'variants' => $this->buildVariants($recipeType, $assetSelections),
+            'variants' => [['id' => 'A', 'opening' => $opening], ['id' => 'B', 'opening' => $alternate]],
             'captions' => $captions,
         ];
-
-        return $timeline;
-    }
-
-    /**
-     * Build audio track definition
-     */
-    private function buildAudioTrack(array $assetSelections, array $musicCues): array
-    {
-        $masterAsset = $assetSelections['master'] ?? null;
-        
-        if (!$masterAsset) {
-            throw new RuntimeException('Master audio is required');
-        }
-
-        // Default to starting at chorus if specified, otherwise at 38s
-        $startMs = $musicCues['chorus_start_ms'] ?? 38000;
-
-        return [
-            'assetId' => $masterAsset['id'],
-            'sourceInMs' => $startMs,
-            'durationMs' => 15000,
-        ];
-    }
-
-    /**
-     * Build shared body (3s to 15s) - common across all variants
-     */
-    private function buildSharedBody(string $recipeType, array $assetSelections, array $musicCues): array
-    {
-        $segments = [];
-
-        switch ($recipeType) {
-            case 'moving_sleeve':
-                // Show cover with possible animation
-                $coverAsset = $assetSelections['cover'] ?? null;
-                if ($coverAsset) {
-                    $segments[] = [
-                        'assetId' => $coverAsset['id'],
-                        'startMs' => 3000,
-                        'durationMs' => 9000,
-                        'fit' => 'contain',
-                    ];
-                }
-                break;
-
-            case 'music_video_ab':
-            case 'personal_commentary':
-                // Use main video content
-                $videoAsset = $assetSelections['music_video'] ?? null;
-                if ($videoAsset) {
-                    $segments[] = [
-                        'assetId' => $videoAsset['id'],
-                        'sourceInMs' => ($musicCues['chorus_start_ms'] ?? 41000),
-                        'startMs' => 3000,
-                        'durationMs' => 9000,
-                        'fit' => 'cover',
-                    ];
-                }
-                break;
-
-            case 'demo_to_final':
-                // Show master/final version
-                $coverAsset = $assetSelections['cover'] ?? null;
-                if ($coverAsset) {
-                    $segments[] = [
-                        'assetId' => $coverAsset['id'],
-                        'startMs' => 3000,
-                        'durationMs' => 9000,
-                        'fit' => 'contain',
-                    ];
-                }
-                break;
-
-            default:
-                // Default: show cover
-                $coverAsset = $assetSelections['cover'] ?? null;
-                if ($coverAsset) {
-                    $segments[] = [
-                        'assetId' => $coverAsset['id'],
-                        'startMs' => 3000,
-                        'durationMs' => 9000,
-                        'fit' => 'contain',
-                    ];
-                }
-        }
-
-        // Add CTA in last 3 seconds
-        return [
-            'startMs' => 3000,
-            'endMs' => 15000,
-            'segments' => $segments,
-            'cta' => [
-                'text' => 'Listen now',
-                'startMs' => 12000,
-                'destinationId' => 'hub_release_' . ($assetSelections['release_id'] ?? 1),
-            ],
-        ];
-    }
-
-    /**
-     * Build A/B variant openings (0s to 3s)
-     */
-    private function buildVariants(string $recipeType, array $assetSelections): array
-    {
-        $variants = [];
-
-        switch ($recipeType) {
-            case 'moving_sleeve':
-                // Variant A: Cover only
-                // Variant B: Cover with animated background
-                $coverAsset = $assetSelections['cover'] ?? null;
-                if ($coverAsset) {
-                    $variants[] = [
-                        'id' => 'A',
-                        'opening' => [
-                            'assetId' => $coverAsset['id'],
-                            'startMs' => 0,
-                            'durationMs' => 3000,
-                            'fit' => 'contain',
-                        ],
-                    ];
-                    $variants[] = [
-                        'id' => 'B',
-                        'opening' => [
-                            'assetId' => $coverAsset['id'],
-                            'startMs' => 0,
-                            'durationMs' => 3000,
-                            'fit' => 'contain',
-                            'effect' => 'zoom_slow',
-                        ],
-                    ];
-                }
-                break;
-
-            case 'music_video_ab':
-                // Variant A: Setup scene
-                // Variant B: Reveal scene
-                $videoAsset = $assetSelections['music_video'] ?? null;
-                if ($videoAsset) {
-                    $variants[] = [
-                        'id' => 'A',
-                        'opening' => [
-                            'assetId' => $videoAsset['id'],
-                            'sourceInMs' => 38000, // Setup
-                            'startMs' => 0,
-                            'durationMs' => 3000,
-                            'fit' => 'cover',
-                        ],
-                    ];
-                    $variants[] = [
-                        'id' => 'B',
-                        'opening' => [
-                            'assetId' => $videoAsset['id'],
-                            'sourceInMs' => 45000, // Reveal (~7s later)
-                            'startMs' => 0,
-                            'durationMs' => 3000,
-                            'fit' => 'cover',
-                        ],
-                    ];
-                }
-                break;
-
-            case 'phone_montage':
-                // Different phone clips
-                $phoneAsset = $assetSelections['phone_clip'] ?? null;
-                if ($phoneAsset) {
-                    $variants[] = [
-                        'id' => 'A',
-                        'opening' => [
-                            'assetId' => $phoneAsset['id'],
-                            'sourceInMs' => 0,
-                            'startMs' => 0,
-                            'durationMs' => 3000,
-                            'fit' => 'cover',
-                        ],
-                    ];
-                    $variants[] = [
-                        'id' => 'B',
-                        'opening' => [
-                            'assetId' => $phoneAsset['id'],
-                            'sourceInMs' => 5000,
-                            'startMs' => 0,
-                            'durationMs' => 3000,
-                            'fit' => 'cover',
-                        ],
-                    ];
-                }
-                break;
-
-            default:
-                // Default fallback: use cover or first available video
-                $asset = $assetSelections['cover'] ?? $assetSelections['music_video'] ?? null;
-                if ($asset) {
-                    $variants[] = [
-                        'id' => 'A',
-                        'opening' => [
-                            'assetId' => $asset['id'],
-                            'startMs' => 0,
-                            'durationMs' => 3000,
-                            'fit' => 'contain',
-                        ],
-                    ];
-                    $variants[] = [
-                        'id' => 'B',
-                        'opening' => [
-                            'assetId' => $asset['id'],
-                            'startMs' => 0,
-                            'durationMs' => 3000,
-                            'fit' => 'contain',
-                            'effect' => 'fade_in',
-                        ],
-                    ];
-                }
-        }
-
-        return $variants;
     }
 
     /**

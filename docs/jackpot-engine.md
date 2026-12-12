@@ -1,5 +1,7 @@
 # Jackpot Engine — engineering research and build plan
 
+For current behavior, limits and verification see the [standalone demo contract](../JACKPOT_DEMO_README.md). The research and proposed APIs below are not a list of shipped features.
+
 Research snapshot: 12 December 2026. This is a proposed design for Sleeve, aligned with the master plan's Laravel + Inertia/Vue 3 + PostgreSQL 17 + local filesystem storage + native FFmpeg stack. Provider capabilities and advertised USD prices were checked against first-party documentation; quality and remote latency require actual paid evaluation. No provider keys or unpublished artist files were used in this research.
 
 ## 1. Product and architecture

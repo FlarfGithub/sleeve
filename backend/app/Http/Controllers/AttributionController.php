@@ -15,11 +15,22 @@ class AttributionController extends Controller
     {
         $data = $request->validate([
             'project_id' => 'required|integer|exists:jackpot_projects,id',
-            'variant_id' => 'required|string',
+            'variant_id' => 'required|string|max:32',
             'destination_type' => 'required|string|in:release_hub,ticket_page,artist_site',
             'destination_id' => 'nullable|integer',
         ]);
 
+        $release = DB::table('releases')->join('jackpot_projects', 'releases.id', '=', 'jackpot_projects.release_id')
+            ->where('jackpot_projects.id', $data['project_id'])->select('releases.*')->firstOrFail();
+        $target = match ($data['destination_type']) {
+            'release_hub' => $release->id,
+            'artist_site' => $release->artist_id,
+            'ticket_page' => DB::table('events')->where('artist_id', $release->artist_id)
+                ->when(isset($data['destination_id']), fn ($q) => $q->where('id', $data['destination_id']))
+                ->orderBy('id')->value('id'),
+        };
+        abort_if(!$target || (isset($data['destination_id']) && (int) $data['destination_id'] !== $target),
+            422, 'Destinația nu aparține acestei lansări.');
         $opaqueId = Str::random(16);
 
         $linkId = DB::table('campaign_links')->insertGetId([
@@ -27,14 +38,14 @@ class AttributionController extends Controller
             'variant_id' => $data['variant_id'],
             'opaque_id' => $opaqueId,
             'destination_type' => $data['destination_type'],
-            'destination_id' => $data['destination_id'] ?? null,
+            'destination_id' => $target,
             'created_at' => now(),
             'updated_at' => now(),
         ]);
 
         return response()->json([
             'link_id' => $linkId,
-            'short_url' => url("/r/{$opaqueId}"),
+            'short_url' => route('campaign.redirect', $opaqueId),
             'opaque_id' => $opaqueId,
         ], 201);
     }
@@ -52,32 +63,33 @@ class AttributionController extends Controller
             abort(404, 'Link not found');
         }
 
-        // Record visit event
-        $eventId = Str::uuid();
-        
         DB::table('campaign_events')->insert([
             'campaign_link_id' => $link->id,
             'event_type' => 'visit',
-            'event_id' => $eventId,
-            'event_data' => json_encode([
-                'user_agent' => $request->userAgent(),
-                'ip' => $request->ip(),
-                'referrer' => $request->header('referer'),
-            ]),
+            'event_id' => (string) Str::uuid(),
             'event_time' => now(),
             'created_at' => now(),
             'updated_at' => now(),
         ]);
 
-        // Determine destination URL
-        $destinationUrl = match ($link->destination_type) {
-            'release_hub' => url("/hub/release/{$link->destination_id}"),
-            'ticket_page' => url("/tickets/event/{$link->destination_id}"),
-            'artist_site' => url("/artist/{$link->destination_id}"),
-            default => url('/'),
-        };
+        return redirect()->route('campaign.landing', $opaqueId);
+    }
 
-        return redirect($destinationUrl);
+    public function landing(string $opaqueId)
+    {
+        $link = DB::table('campaign_links as l')
+            ->join('jackpot_projects as p', 'p.id', '=', 'l.project_id')
+            ->join('releases as r', 'r.id', '=', 'p.release_id')
+            ->join('artists as a', 'a.id', '=', 'r.artist_id')
+            ->select('l.*', 'r.title', 'r.artist_id', 'a.name', 'a.bio')
+            ->where('l.opaque_id', $opaqueId)->firstOrFail();
+        $event = DB::table('events')->where('artist_id', $link->artist_id)
+            ->when($link->destination_type === 'ticket_page' && $link->destination_id,
+                fn ($q) => $q->where('id', $link->destination_id))
+            ->orderBy('id')->first();
+        $tiers = $event ? DB::table('ticket_tiers')->where('event_id', $event->id)->orderBy('id')->get() : [];
+
+        return response()->view('campaign', compact('link', 'event', 'tiers'))->header('Cache-Control', 'no-store');
     }
 
     /**
@@ -87,7 +99,7 @@ class AttributionController extends Controller
     {
         $data = $request->validate([
             'opaque_id' => 'required|string|size:16',
-            'event_type' => 'required|string|in:play_start,play_3s,play_chorus,click_cta,reservation',
+            'event_type' => 'required|string|in:play_start,play_3s,play_chorus,click_cta',
             'event_data' => 'array',
         ]);
 

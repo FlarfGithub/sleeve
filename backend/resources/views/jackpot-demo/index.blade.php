@@ -152,7 +152,7 @@
             <h2>📋 Quick Start</h2>
             <ol style="line-height: 2; padding-left: 20px;">
                 <li>Upload your <strong>master audio</strong> (MP3/WAV) and <strong>cover image</strong> (JPG/PNG)</li>
-                <li>Optional: Add music video or voice notes</li>
+                <li>Optional: Add a music video</li>
                 <li>Select a <strong>recipe type</strong> and configure timing</li>
                 <li>Click <strong>Generate Jackpot</strong> to create A/B variants</li>
                 <li>Monitor progress and download final MP4s</li>
@@ -183,7 +183,8 @@
                 <input type="file" id="videoFile" accept="video/*">
             </div>
 
-            <button onclick="uploadAssets()">📤 Upload Assets</button>
+            <label><input type="checkbox" id="rightsConsent" required> I have permission to use all selected files.</label>
+            <button id="uploadButton" onclick="uploadAssets()">📤 Upload Assets</button>
             
             <div id="uploadStatus" class="hidden"></div>
             <div id="assetsList"></div>
@@ -196,20 +197,15 @@
             <div class="form-group">
                 <label>Recipe Type</label>
                 <select id="recipeType">
-                    <option value="moving_sleeve">Moving Sleeve - Cover with lyric reveal</option>
+                    <option value="moving_sleeve">Moving Sleeve - Cover and zoom openings</option>
                     <option value="music_video_ab">Music Video A/B - Different opening scenes</option>
-                    <option value="behind_the_line">Behind the Line - Voice note opening</option>
-                    <option value="demo_to_final">Demo to Final - Early demo to final cut</option>
-                    <option value="personal_commentary">Personal Commentary - Artist commentary</option>
-                    <option value="phone_montage">Phone Montage - Phone clips with beat sync</option>
-                    <option value="fan_invitation">Fan Invitation - Event invitation</option>
                 </select>
             </div>
 
             <div class="form-group">
                 <label>Chorus Start Time (ms)</label>
-                <input type="number" id="chorusStart" value="38000" step="100">
-                <small style="color: #888;">Timing where chorus begins (default: 38000ms = 38s)</small>
+                <input type="number" id="chorusStart" min="0" placeholder="Automatic" step="1">
+                <small style="color: #888;">Leave blank for 38 seconds when it fits, otherwise 0.</small>
             </div>
 
             <div class="form-group">
@@ -222,7 +218,11 @@
                 <input type="number" id="coverAssetId" value="" placeholder="From upload step">
             </div>
 
-            <button onclick="generateJackpot()">🎬 Generate Jackpot</button>
+            <div class="form-group">
+                <label for="videoAssetId">Music Video Asset ID</label>
+                <input type="number" id="videoAssetId" min="1" placeholder="Required for Music Video A/B">
+            </div>
+            <button id="generateButton" onclick="generateJackpot()">🎬 Generate Jackpot</button>
             
             <div id="generateStatus" class="hidden"></div>
             <div id="projectInfo"></div>
@@ -257,8 +257,21 @@
     </div>
 
     <script>
-        const API_URL = '{{ $apiUrl }}';
+        const byId = id => document.getElementById(id);
+        let timer;
         let uploadedAssets = {};
+
+        async function request(path, options = {}) {
+            const response = await fetch('/api/v1' + path, {
+                ...options,
+                headers: { Accept: 'application/json', ...options.headers }
+            });
+            const data = await response.json().catch(() => null);
+            if (!response.ok || !data) {
+                throw new Error(data?.message || data?.error || `Unexpected response (HTTP ${response.status})`);
+            }
+            return data;
+        }
 
         function log(message, type = 'info') {
             const console = document.getElementById('debugConsole');
@@ -279,75 +292,57 @@
             document.getElementById('debugConsole').textContent = '';
         }
 
+        const roles = { master: 'master', cover: 'cover', music_video: 'video' };
+
+        function resetAssets() {
+            uploadedAssets = {};
+            byId('assetsList').replaceChildren();
+            byId('uploadStatus').textContent = '';
+            for (const field of Object.values(roles)) byId(field + 'AssetId').value = '';
+        }
+
+        for (const id of ['releaseId', 'masterFile', 'coverFile', 'videoFile']) {
+            byId(id).addEventListener('change', () => {
+                resetAssets();
+                byId('rightsConsent').checked = false;
+            });
+        }
+
         async function uploadAssets() {
-            const releaseId = document.getElementById('releaseId').value;
-            const masterFile = document.getElementById('masterFile').files[0];
-            const coverFile = document.getElementById('coverFile').files[0];
-            const videoFile = document.getElementById('videoFile').files[0];
-
-            if (!masterFile || !coverFile) {
-                showStatus('uploadStatus', 'Please select master audio and cover image', 'error');
-                return;
+            const releaseId = byId('releaseId').value;
+            const files = Object.entries(roles).map(([role, field]) => [role, byId(field + 'File').files[0]]);
+            if (!byId('rightsConsent').checked) {
+                return showStatus('uploadStatus', 'Confirm permission before uploading.', 'error');
             }
-
-            showStatus('uploadStatus', 'Uploading assets...', 'info');
-            log('Starting asset upload...');
-
+            if (!files[0][1] || !files[1][1]) {
+                return showStatus('uploadStatus', 'Select master audio and a cover.', 'error');
+            }
+            resetAssets();
+            const controls = ['masterFile', 'coverFile', 'videoFile', 'releaseId', 'rightsConsent', 'uploadButton', 'generateButton'];
+            controls.forEach(id => byId(id).disabled = true);
             try {
-                // Upload master
-                const masterData = new FormData();
-                masterData.append('file', masterFile);
-                masterData.append('role', 'master');
-                masterData.append('rights_consent', 'true');
-
-                const masterRes = await fetch(`${API_URL}/api/v1/releases/${releaseId}/assets`, {
-                    method: 'POST',
-                    body: masterData,
-                    headers: { 'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content }
-                });
-                const masterResult = await masterRes.json();
-                log(`Master uploaded: ID ${masterResult.asset_id}`, 'success');
-                uploadedAssets.master = masterResult;
-                document.getElementById('masterAssetId').value = masterResult.asset_id;
-
-                // Upload cover
-                const coverData = new FormData();
-                coverData.append('file', coverFile);
-                coverData.append('role', 'cover');
-                coverData.append('rights_consent', 'true');
-
-                const coverRes = await fetch(`${API_URL}/api/v1/releases/${releaseId}/assets`, {
-                    method: 'POST',
-                    body: coverData,
-                    headers: { 'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content }
-                });
-                const coverResult = await coverRes.json();
-                log(`Cover uploaded: ID ${coverResult.asset_id}`, 'success');
-                uploadedAssets.cover = coverResult;
-                document.getElementById('coverAssetId').value = coverResult.asset_id;
-
-                // Upload video if provided
-                if (videoFile) {
-                    const videoData = new FormData();
-                    videoData.append('file', videoFile);
-                    videoData.append('role', 'music_video');
-                    videoData.append('rights_consent', 'true');
-
-                    const videoRes = await fetch(`${API_URL}/api/v1/releases/${releaseId}/assets`, {
-                        method: 'POST',
-                        body: videoData,
-                        headers: { 'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content }
-                    });
-                    const videoResult = await videoRes.json();
-                    log(`Video uploaded: ID ${videoResult.asset_id}`, 'success');
-                    uploadedAssets.video = videoResult;
+                for (const [role, file] of files) {
+                    if (!file) continue;
+                    showStatus('uploadStatus', `Uploading ${role}...`);
+                    const body = new FormData();
+                    body.append('file', file);
+                    body.append('role', role);
+                    body.append('rights_consent', '1');
+                    const asset = await request(`/releases/${releaseId}/assets`, { method: 'POST', body });
+                    if (!asset.asset_id) throw new Error(`Missing ${role} asset ID`);
+                    uploadedAssets[role] = asset;
                 }
-
-                showStatus('uploadStatus', '✅ All assets uploaded successfully!', 'success');
+                for (const [role, asset] of Object.entries(uploadedAssets)) {
+                    byId(roles[role] + 'AssetId').value = asset.asset_id;
+                }
                 displayAssets();
+                showStatus('uploadStatus', 'Assets uploaded.', 'success');
             } catch (error) {
-                log(`Upload error: ${error.message}`, 'error');
+                resetAssets();
                 showStatus('uploadStatus', `Upload failed: ${error.message}`, 'error');
+                log(error.message, 'error');
+            } finally {
+                controls.forEach(id => byId(id).disabled = false);
             }
         }
 
@@ -356,107 +351,73 @@
                 <div class="card" style="margin-top: 15px;">
                     <h3>${role.toUpperCase()}</h3>
                     <p><strong>Asset ID:</strong> ${asset.asset_id}</p>
-                    <p><strong>Size:</strong> ${asset.metadata?.duration_ms ? `${asset.metadata.duration_ms}ms` : 'N/A'}</p>
+                    <p><strong>Duration:</strong> ${asset.metadata?.duration_ms ? `${asset.metadata.duration_ms}ms` : 'N/A'}</p>
                 </div>
             `).join('');
             document.getElementById('assetsList').innerHTML = `<div class="grid" style="margin-top: 20px;">${html}</div>`;
         }
 
         async function generateJackpot() {
-            const releaseId = document.getElementById('releaseId').value;
-            const recipeType = document.getElementById('recipeType').value;
-            const chorusStart = parseInt(document.getElementById('chorusStart').value);
-            const masterAssetId = parseInt(document.getElementById('masterAssetId').value);
-            const coverAssetId = parseInt(document.getElementById('coverAssetId').value);
-
-            if (!masterAssetId || !coverAssetId) {
-                showStatus('generateStatus', 'Please upload assets first', 'error');
-                return;
+            const releaseId = byId('releaseId').value;
+            const recipe = byId('recipeType').value;
+            const cue = byId('chorusStart').value;
+            const selections = {};
+            for (const [role, field] of Object.entries(roles)) {
+                const id = Number(byId(field + 'AssetId').value);
+                if (id) selections[role] = { id };
             }
-
-            showStatus('generateStatus', 'Generating Jackpot project...', 'info');
-            log(`Generating ${recipeType} project...`);
-
-            const payload = {
-                recipe_type: recipeType,
-                asset_selections: {
-                    master: { id: masterAssetId },
-                    cover: { id: coverAssetId }
-                },
-                music_cues: {
-                    chorus_start_ms: chorusStart
-                },
-                captions: [
-                    { text: "Listen now", startMs: 4000, endMs: 6000, source: "artist" }
-                ]
-            };
-
+            if (!selections.master || !selections.cover || (recipe === 'music_video_ab' && !selections.music_video)) {
+                return showStatus('generateStatus', 'Select the required assets for this recipe.', 'error');
+            }
+            const payload = { recipe_type: recipe, asset_selections: selections };
+            if (cue !== '') payload.music_cues = { chorus_start_ms: Number(cue) };
+            clearTimeout(timer);
+            for (const id of ['projectInfo', 'statusDisplay', 'jobsDisplay', 'resultsDisplay']) byId(id).replaceChildren();
+            byId('projectId').value = '';
+            byId('generateButton').disabled = true;
+            showStatus('generateStatus', 'Generating project...');
             try {
-                const response = await fetch(`${API_URL}/api/v1/releases/${releaseId}/jackpot`, {
-                    method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json',
-                        'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content
-                    },
-                    body: JSON.stringify(payload)
+                const result = await request(`/releases/${releaseId}/jackpot`, {
+                    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload)
                 });
-
-                const result = await response.json();
-                log(`Project created: ID ${result.project_id}`, 'success');
-                log(`Timeline ID: ${result.timeline_id}`);
-                log(`Render jobs: ${result.render_jobs.length}`);
-                
-                document.getElementById('projectId').value = result.project_id;
-                showStatus('generateStatus', '✅ Jackpot project created! Rendering started...', 'success');
-                
-                displayProjectInfo(result);
-                
-                // Start polling for status
-                setTimeout(() => checkStatus(), 2000);
-                
+                if (!result.project_id || !result.render_jobs?.length) throw new Error('Invalid project response');
+                byId('projectId').value = result.project_id;
+                showStatus('generateStatus', `Project ${result.project_id}, timeline ${result.timeline_id}`);
+                await checkStatus();
             } catch (error) {
-                log(`Generation error: ${error.message}`, 'error');
                 showStatus('generateStatus', `Generation failed: ${error.message}`, 'error');
+                log(error.message, 'error');
+            } finally {
+                byId('generateButton').disabled = false;
             }
-        }
-
-        function displayProjectInfo(project) {
-            const html = `
-                <div class="card" style="margin-top: 15px;">
-                    <h3>Project Created</h3>
-                    <p><strong>Project ID:</strong> ${project.project_id}</p>
-                    <p><strong>Timeline ID:</strong> ${project.timeline_id}</p>
-                    <p><strong>Render Jobs:</strong> ${project.render_jobs.length}</p>
-                    ${project.render_jobs.map(job => `
-                        <span class="badge ${job.status}">${job.variant_id}: ${job.status}</span>
-                    `).join('')}
-                </div>
-            `;
-            document.getElementById('projectInfo').innerHTML = html;
         }
 
         async function checkStatus() {
-            const projectId = document.getElementById('projectId').value;
-            if (!projectId) {
-                showStatus('statusDisplay', 'Please generate a project first', 'warning');
-                return;
-            }
-
+            clearTimeout(timer);
+            const id = byId('projectId').value;
+            if (!id) return showStatus('statusDisplay', 'Enter a project ID.', 'warning');
             try {
-                const response = await fetch(`${API_URL}/api/v1/jackpot/${projectId}`);
-                const data = await response.json();
-                
-                log(`Status check: ${data.variants.length} variants`);
+                const data = await request(`/jackpot/${id}`);
+                if (id !== byId('projectId').value) return;
+                showStatus('statusDisplay', `Project ${id}: ${data.status}`, data.status === 'failed' ? 'error' : 'info');
                 displayStatus(data);
-                
-                // Continue polling if any job is still running
-                const hasRunning = data.variants.some(v => v.status === 'running' || v.status === 'queued');
-                if (hasRunning) {
-                    setTimeout(() => checkStatus(), 3000);
+                if (data.variants.some(v => ['queued', 'running'].includes(v.status))) {
+                    timer = setTimeout(checkStatus, 3000);
                 }
-                
             } catch (error) {
-                log(`Status check error: ${error.message}`, 'error');
+                byId('jobsDisplay').replaceChildren();
+                byId('resultsDisplay').replaceChildren();
+                showStatus('statusDisplay', `Status check failed: ${error.message}`, 'error');
+                log(error.message, 'error');
+            }
+        }
+
+        async function retryVariant(projectId, variantId) {
+            try {
+                await request(`/jackpot/${projectId}/variants/${variantId}/render`, { method: 'POST' });
+                await checkStatus();
+            } catch (error) {
+                showStatus('statusDisplay', `Retry failed: ${error.message}`, 'error');
             }
         }
 
@@ -473,54 +434,24 @@
                         <p>${variant.progress_percent}% complete</p>
                     ` : ''}
                     
-                    ${variant.status === 'completed' && variant.export_url ? `
-                        <p style="margin-top: 10px;"><strong>Duration:</strong> ${variant.duration_ms}ms</p>
-                        <button onclick="window.open('${variant.export_url}')" style="margin-top: 10px;">
-                            📥 Download MP4
-                        </button>
-                        ${variant.poster_url ? `
-                            <img src="${variant.poster_url}" class="video-preview" alt="Preview">
-                        ` : ''}
+                    ${variant.status === 'failed' ? `
+                        <button onclick="retryVariant(${data.project_id}, '${variant.variant_id}')">Retry render</button>
                     ` : ''}
                 </div>
             `).join('');
-            
-            document.getElementById('jobsDisplay').innerHTML = html;
-            
-            // Update results display
-            const completedVariants = data.variants.filter(v => v.status === 'completed');
-            if (completedVariants.length > 0) {
-                displayResults(completedVariants);
-            }
+            byId('jobsDisplay').innerHTML = html;
+            const completed = data.variants.filter(v => v.status === 'completed' && v.export_url);
+            byId('resultsDisplay').innerHTML = `<div class="grid">${completed.map(variant => `
+                <div class="card">
+                    <h3>Variant ${variant.variant_id} (${variant.duration_ms / 1000}s)</h3>
+                    <video controls playsinline preload="metadata" class="video-preview"
+                        poster="${variant.poster_url || ''}" src="${variant.export_url}"></video>
+                    <p><a style="color: #92ccff" href="${variant.export_url}" download>Download MP4</a></p>
+                </div>
+            `).join('')}</div>`;
         }
 
-        function displayResults(variants) {
-            const html = `
-                <div class="status success">
-                    ✅ ${variants.length} variant(s) completed and ready for download!
-                </div>
-                <div class="grid">
-                    ${variants.map(variant => `
-                        <div class="card">
-                            <h3>Variant ${variant.variant_id}</h3>
-                            ${variant.poster_url ? `
-                                <img src="${variant.poster_url}" class="video-preview" alt="Variant ${variant.variant_id}">
-                            ` : ''}
-                            <p style="margin-top: 10px;"><strong>Duration:</strong> ${(variant.duration_ms / 1000).toFixed(1)}s</p>
-                            <button onclick="window.open('${variant.export_url}')" style="width: 100%; margin-top: 10px;">
-                                📥 Download Variant ${variant.variant_id}
-                            </button>
-                        </div>
-                    `).join('')}
-                </div>
-            `;
-            document.getElementById('resultsDisplay').innerHTML = html;
-        }
-
-        // Initialize
         log('Jackpot Engine Demo initialized');
-        log(`API URL: ${API_URL}`);
-        log('Ready to upload assets...');
     </script>
 </body>
 </html>

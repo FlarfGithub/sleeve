@@ -9,7 +9,7 @@ use Illuminate\Mail\Mailables\Content;
 use Illuminate\Mail\Mailables\Envelope;
 use Illuminate\Queue\SerializesModels;
 
-class EmailVerificationMail extends Mailable
+class EmailVerificationMail extends Mailable implements \Illuminate\Contracts\Queue\ShouldBeEncrypted
 {
     use Queueable, SerializesModels;
 
@@ -27,7 +27,7 @@ class EmailVerificationMail extends Mailable
 
     public function content(): Content
     {
-        $verificationUrl = config('app.frontend_url') . '/verify-email?token=' . $this->token;
+        $verificationUrl = rtrim(config('app.frontend_url'), '/').'/#verify-email?token='.$this->token;
 
         return new Content(
             view: 'emails.verify-email',

@@ -49,4 +49,7 @@ Route::prefix('v1')->group(function () {
 });
 
 // Attribution redirect (short URL)
-Route::get('/r/{opaqueId}', [AttributionController::class, 'redirect']);
+Route::get('/r/{opaqueId}', [AttributionController::class, 'redirect'])->middleware('throttle:90,1');
+
+require __DIR__.'/auth.php';
+require __DIR__.'/albums.php';

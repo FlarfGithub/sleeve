@@ -3,9 +3,9 @@
 namespace App\Http\Controllers;
 
 use App\Services\Media\AssetIngestService;
+use App\Services\Media\PrivateMediaUrl;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Storage;
 
 class AssetController extends Controller
 {
@@ -17,7 +17,7 @@ class AssetController extends Controller
         $data = $request->validate([
             'file' => 'required|file|max:512000', // 500MB
             'role' => 'required|string|in:master,cover,voice_note,early_demo,music_video,bts,phone_clip,original',
-            'rights_consent' => 'boolean',
+            'rights_consent' => 'required|accepted',
         ]);
 
         $release = DB::table('releases')->where('id', $releaseId)->first();
@@ -34,24 +34,24 @@ class AssetController extends Controller
                 $release->artist_id,
                 $releaseId,
                 $data['role'],
-                $data['rights_consent'] ?? false
+                true
             );
 
             // Generate proxy for video assets
-            if ($result['metadata']['width'] ?? false) {
+            if ($data['role'] === 'music_video' || in_array($data['role'], ['phone_clip', 'bts'])) {
                 try {
                     $proxyKey = $ingestService->generateProxy($result['asset_id']);
-                    $result['proxy_url'] = $proxyKey ? Storage::disk('local')->url($proxyKey) : null;
+                    $result['proxy_url'] = $proxyKey ? PrivateMediaUrl::forPath($proxyKey) : null;
                 } catch (\Exception $e) {
                     // Proxy generation failed, but asset is uploaded
-                    $result['proxy_error'] = $e->getMessage();
+                    report($e);
                 }
             }
 
             return response()->json([
                 'asset_id' => $result['asset_id'],
                 'existed' => $result['existed'],
-                'url' => Storage::disk('local')->url($result['object_key']),
+                'url' => PrivateMediaUrl::forPath($result['object_key']),
                 'metadata' => $result['metadata'] ?? [],
                 'proxy_url' => $result['proxy_url'] ?? null,
             ], $result['existed'] ? 200 : 201);
@@ -59,7 +59,7 @@ class AssetController extends Controller
         } catch (\Exception $e) {
             return response()->json([
                 'error' => 'Asset upload failed',
-                'message' => $e->getMessage(),
+                'message' => get_class($e) === \RuntimeException::class ? $e->getMessage() : 'Unable to process this file.',
             ], 422);
         }
     }
@@ -82,7 +82,7 @@ class AssetController extends Controller
                     'width' => $asset->width,
                     'height' => $asset->height,
                     'orientation' => $asset->orientation,
-                    'url' => Storage::disk('local')->url($asset->object_key),
+                    'url' => PrivateMediaUrl::forPath($asset->object_key),
                     'created_at' => $asset->created_at,
                 ];
             });

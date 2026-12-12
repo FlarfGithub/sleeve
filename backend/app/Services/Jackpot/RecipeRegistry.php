@@ -98,6 +98,7 @@ class RecipeRegistry
     {
         $roles = \DB::table('media_assets')
             ->where('release_id', $releaseId)
+            ->where('rights_consent', true)
             ->pluck('role')
             ->unique()
             ->toArray();

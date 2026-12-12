@@ -304,3 +304,6 @@ input {
     padding: 16px;
   }
 }
+.engine-links { display: flex; flex-wrap: wrap; gap: 1.25rem; margin: 0 0 1.25rem; }
+.engine-links a { display: inline-flex; align-items: center; gap: .5rem; padding: .4rem 0; font-weight: 700; color: inherit; }
+.engine-links a:hover, .engine-links a:focus-visible { text-decoration: underline; text-underline-offset: .25rem; }

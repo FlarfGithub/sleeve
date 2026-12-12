@@ -95,11 +95,23 @@ class DemoController extends Controller
     {
         $data = $request->validate([
             'tierId' => 'required|integer|exists:ticket_tiers,id',
-            'sourceVideoId' => 'nullable|integer|exists:jackpot_videos,id',
+            'sourceVideoId' => 'nullable|integer|exists:jackpot_videos,id|prohibits:campaignId',
+            'campaignId' => 'nullable|string|size:16|exists:campaign_links,opaque_id',
         ]);
         DB::transaction(function () use ($data) {
-            $event = DB::table('events')
-                ->orderBy('id')
+            $link = null;
+            $events = DB::table('events');
+            if (isset($data['campaignId'])) {
+                $link = DB::table('campaign_links as l')
+                    ->join('jackpot_projects as p', 'p.id', '=', 'l.project_id')
+                    ->join('releases as r', 'r.id', '=', 'p.release_id')
+                    ->where('l.opaque_id', $data['campaignId'])->select('l.*', 'r.artist_id')->firstOrFail();
+                $events->where('artist_id', $link->artist_id);
+                if ($link->destination_type === 'ticket_page' && $link->destination_id) {
+                    $events->where('id', $link->destination_id);
+                }
+            }
+            $event = $events->orderBy('id')
                 ->lockForUpdate()
                 ->firstOrFail();
             abort_if($event->status === 'cancelled', 409, 'Concert anulat.');
@@ -114,12 +126,23 @@ class DemoController extends Controller
                 409,
                 'Categoria este epuizată.',
             );
-            DB::table('tickets')->insert([
+            $ticketId = DB::table('tickets')->insertGetId([
                 'ticket_tier_id' => $tier->id,
                 'source_video_id' => $data['sourceVideoId'] ?? null,
                 'qr_hash' => Str::random(64),
                 'created_at' => now(),
             ]);
+            if ($link) {
+                DB::table('campaign_events')->insert([
+                    'campaign_link_id' => $link->id,
+                    'event_type' => 'reservation',
+                    'event_id' => 'ticket:'.$ticketId,
+                    'event_data' => json_encode(['ticket_id' => $ticketId]),
+                    'event_time' => now(),
+                    'created_at' => now(),
+                    'updated_at' => now(),
+                ]);
+            }
             $funded = $event->current_funded_eur + $tier->price_eur;
             DB::table('events')
                 ->where('id', $event->id)

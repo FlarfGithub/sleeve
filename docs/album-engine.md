@@ -1,0 +1,53 @@
+# Album Engine
+
+`GET /album-demo` opens the standalone editor. It does not need Vue, Vite, a worker or an object store. **Ready** records a private approval, not a public release or a distribution job. Albums and their ordered tracks are separate from the public demo's ownerless releases and Jackpot assets.
+
+## Try it locally
+
+With Composer dependencies installed and a working Laravel app key, run from `backend/`:
+
+```sh
+DB_CONNECTION=sqlite DB_DATABASE=:memory: DB_URL= SESSION_DRIVER=array CACHE_STORE=array php -S 127.0.0.1:8097 -t public public/index.php
+```
+
+Open http://127.0.0.1:8097/album-demo on localhost or use HTTPS with your existing server. This command is for browser-local mode only; no migrations or account required.
+
+1. Enter a title, artist and release date. Select **Create album**.
+2. Choose a square JPG/PNG (300-5000 pixels, up to 10 MiB). Add two or more MP3, WAV or FLAC files. The picker accepts multiple files; each successful addition is saved independently.
+3. Rename, reorder with the arrows, or remove tracks. Play a track to listen in sequence. Use **Save details** after editing album fields. The selector reopens saved albums.
+4. Check the preview and running time. Confirm rights and select **Mark ready to publish**. Editing resets approval.
+
+Local albums and files stay in IndexedDB in this browser profile on this origin, not in an account. Anyone sharing the profile can see them. Browser quota and codec support apply. Delete albums in the editor or clear site data. Switching modes does not copy albums.
+
+## Live API
+
+Use a configured Laravel instance with the Sanctum token and album migrations applied to the intended environment. The editor's **Connect API** uses the existing same-origin Sleeve login (`auth_token`), never a user selector or demo identity. A client can instead use `Authorization: Bearer <Sanctum token>` and `Accept: application/json` directly. There is no anonymous album endpoint. Use HTTPS outside localhost.
+
+`backend/routes/albums.php` is included from `routes/api.php`. All routes below are relative to `/api/v1/albums` and use `auth:sanctum`. JSON unless marked multipart. Owner and status are server-controlled. Unauthenticated requests return 401, missing or foreign resources 404, invalid inputs 422 with `errors`.
+
+| Method | Path | Contract |
+| --- | --- | --- |
+| GET | `/` | Owner's summaries under `data`, most recently edited first |
+| POST | `/` | `title`, `artist` (1-160 characters), optional `release_date` (`YYYY-MM-DD`); 201 |
+| GET, PATCH, DELETE | `/{album}` | Preview, partial metadata update, or delete with files (204) |
+| POST, GET | `/{album}/cover` | Multipart `cover` replaces artwork; GET returns private image |
+| POST | `/{album}/tracks` | Multipart `title` and `audio`; appends one track (201) |
+| PATCH, DELETE | `/{album}/tracks/{track}` | Rename with `title`, or delete and compact positions |
+| PUT | `/{album}/tracks/order` | `{"track_ids":[3,1,2]}`: every current integer track ID exactly once |
+| GET | `/{album}/tracks/{track}/audio` | Private audio, supports byte ranges |
+| GET | `/{album}/preview` | Fresh ordered preview and validation issues |
+| POST | `/{album}/ready` | `{"rights_consent":true}`; rechecks release date, cover, at least two tracks and file presence |
+
+Detail and successful writes other than album deletion return `id`, `title`, `artist`, `release_date`, `status` (`draft` or `ready`), `has_cover`, `duration_ms`, `issues` and `tracks` (ID, title, one-based `position`, `duration_ms`). An empty `issues` means the content checks passed; approval still needs consent. Request media separately with the bearer header, not URL parameters. The editor uses temporary blob URLs.
+
+Live uploads use PHP fileinfo and GD plus `ffprobe` on PATH. Audio: at most 50 tracks, 200 MiB and one hour each. PHP `upload_max_filesize`, `post_max_size` and reverse proxy body limits can be lower. Use Laravel's private `local` disk; never expose `storage/app/private` via a web symlink. No MinIO or external inference.
+
+## Isolated verification
+
+From `backend/` with no cached production configuration:
+
+```sh
+APP_ENV=testing DB_CONNECTION=sqlite DB_DATABASE=:memory: DB_URL= SESSION_DRIVER=array CACHE_STORE=array QUEUE_CONNECTION=sync vendor/bin/phpunit --do-not-cache-result tests/Feature/AlbumEngineTest.php
+```
+
+The suite uses a fake local disk, generated WAV and image files, an in-memory database, the real route registration and a Sanctum token. No seeding of a developer database is required.

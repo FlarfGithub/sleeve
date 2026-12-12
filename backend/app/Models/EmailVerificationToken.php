@@ -7,6 +7,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class EmailVerificationToken extends Model
 {
+    protected $hidden = ['token'];
+
     protected $fillable = [
         'user_id',
         'token',

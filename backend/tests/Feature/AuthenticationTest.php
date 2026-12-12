@@ -1,0 +1,125 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Mail\EmailVerificationMail;
+use App\Mail\PasswordResetMail;
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Mail;
+use PragmaRX\Google2FA\Google2FA;
+use Tests\TestCase;
+
+class AuthenticationTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private const LOGIN = ['email'=>'Artist@Example.org','password'=>'A-Bright#Song43','captcha_token'=>'test'];
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        config(['services.hcaptcha.secret'=>'fixture','services.hcaptcha.site_key'=>'site','app.frontend_url'=>'https://studio.example']);
+        Mail::fake();
+        Http::preventStrayRequests();
+        Http::fake(['https://api.hcaptcha.com/siteverify'=>Http::response(['success'=>true]),'https://api.pwnedpasswords.com/*'=>Http::response('')]);
+    }
+
+    public function test_registration_verification_and_bearer_lifecycle(): void
+    {
+        $this->postJson('/api/auth/register', self::LOGIN + ['name'=>'Ana','terms_accepted'=>true,'password_confirmation'=>self::LOGIN['password']])->assertCreated()->assertJsonMissingPath('token');
+        $user = User::sole();
+        $this->assertSame('artist@example.org',$user->email);
+        $this->assertNotNull($user->password_changed_at);
+        $this->assertTrue(Hash::check(self::LOGIN['password'],$user->password));
+        $this->postJson('/api/auth/login',self::LOGIN)->assertUnprocessable();
+        $mail = Mail::queued(EmailVerificationMail::class)->sole();
+        $mail->assertSeeInHtml('https://studio.example/#verify-email?token='.$mail->token);
+        $this->assertDatabaseMissing('email_verification_tokens',['token'=>$mail->token]);
+        $this->postJson('/api/auth/verify-email',['token'=>$mail->token])->assertOk();
+        $this->postJson('/api/auth/verify-email',['token'=>$mail->token])->assertUnprocessable();
+        $this->assertNotNull($user->refresh()->email_verified_at);
+        $token=$this->postJson('/api/auth/login',self::LOGIN)->assertOk()->assertJsonPath('user.email_verified',true)->assertJsonMissingPath('user.password')->json('token');
+        $this->assertNotNull($user->tokens()->sole()->expires_at);
+        $this->assertNotNull($user->refresh()->last_login_at);
+        $this->getJson('/api/auth/me')->assertUnauthorized();
+        $this->withToken($token)->getJson('/api/auth/me')->assertOk()->assertJsonPath('user.id',$user->id);
+        Auth::forgetGuards();
+        $this->postJson('/api/auth/logout')->assertOk();
+        Auth::forgetGuards();
+        $this->getJson('/api/auth/me')->assertUnauthorized();
+    }
+
+    private function artist():User {
+        return User::factory()->create(['email'=>'artist@example.org','password'=>self::LOGIN['password']]);
+    }
+
+    public function test_captcha_fails_closed_and_only_site_key_is_public(): void {
+        $this->getJson('/api/auth/captcha')->assertExactJson(['site_key'=>'site']);
+        config(['services.hcaptcha.secret'=>null]);
+        foreach (['register','login','forgot-password','resend-verification'] as $path) {
+            $this->postJson('/api/auth/'.$path,self::LOGIN)->assertStatus(503);
+        }
+        Http::assertNothingSent();
+    }
+
+    public function test_reset_expires_is_single_use_and_revokes_tokens(): void {
+        $user=$this->artist();
+        $user->createToken('old');
+        $path='/api/auth/forgot-password';
+        $response=$this->postJson($path,self::LOGIN)->assertOk()->json();
+        $this->postJson($path,['email'=>'anonymous@example.org']+self::LOGIN)->assertExactJson($response);
+        $mail=Mail::queued(PasswordResetMail::class)->sole();
+        $mail->assertSeeInHtml('https://studio.example/#reset-password?token='.$mail->token);
+        $this->assertDatabaseMissing('password_reset_tokens',['token'=>$mail->token]);
+        $this->travel(16)->minutes();
+        $data=['email'=>$user->email,'password'=>'SecureNew!246','password_confirmation'=>'SecureNew!246'];
+        $this->postJson('/api/auth/reset-password',$data+['token'=>$mail->token])->assertUnprocessable();
+        $this->postJson($path,self::LOGIN)->assertOk();
+        $data['token']=Mail::queued(PasswordResetMail::class)->last()->token;
+        $this->postJson('/api/auth/reset-password',$data)->assertOk();
+        $this->postJson('/api/auth/reset-password',$data)->assertUnprocessable();
+        $this->assertTrue(Hash::check($data['password'],$user->refresh()->password));
+        $this->assertDatabaseCount('personal_access_tokens',0);
+    }
+
+    public function test_change_checks_current_password_and_revokes_other_sessions_and_links():void {
+        $user=$this->artist();
+        $this->postJson('/api/auth/forgot-password',self::LOGIN)->assertOk();
+        $user->createToken('old');
+        $this->withToken($user->createToken('current')->plainTextToken);
+        $data=['password'=>'SecureNew!246','password_confirmation'=>'SecureNew!246'];
+        $this->postJson('/api/auth/change-password',['current_password'=>'incorrect']+$data)->assertUnprocessable();
+        $this->postJson('/api/auth/change-password',['current_password'=>self::LOGIN['password']]+$data)->assertOk();
+        $this->assertDatabaseCount('password_reset_tokens',0);
+        $this->assertSame('current',$user->tokens()->sole()->name);
+    }
+
+    public function test_second_factor_requires_confirmation_and_recovery_codes_are_single_use():void {
+        $user=$this->artist();
+        $this->withToken($user->createToken('current')->plainTextToken);
+        $this->postJson('/api/auth/2fa/enable')->assertUnprocessable();
+        $secret=$this->postJson('/api/auth/2fa/enable',['password'=>self::LOGIN['password']])->assertOk()->json('secret');
+        $this->assertNotSame($secret,$user->twoFactorSecret->encrypted_secret);
+        $otp=app(Google2FA::class)->getCurrentOtp($secret);
+        $codes=$this->postJson('/api/auth/2fa/confirm',['code'=>$otp])->assertOk()->json('recovery_codes');
+        $this->assertCount(10,$codes);
+        $this->assertTrue($user->refresh()->two_factor_enabled);
+        $this->assertNotContains($codes[0],$user->twoFactorSecret->recovery_codes);
+        Auth::forgetGuards();
+        $this->withoutToken();
+        $challenge=$this->postJson('/api/auth/login',self::LOGIN)->assertOk()->assertJsonPath('requires_2fa',true)->assertJsonMissingPath('token')->json('temp_token');
+        $verify='/api/auth/verify-2fa';
+        $this->postJson($verify,['temp_token'=>$challenge,'code'=>$otp])->assertUnprocessable();
+        $this->postJson($verify,['temp_token'=>$challenge,'code'=>$codes[0]])->assertOk()->assertJsonStructure(['token']);
+        $this->postJson($verify,['temp_token'=>$challenge,'code'=>$codes[1]])->assertUnprocessable();
+        $again=$this->postJson('/api/auth/login',self::LOGIN)->assertOk()->json('temp_token');
+        $this->postJson($verify,['temp_token'=>$again,'code'=>$codes[0]])->assertUnprocessable();
+        $this->travel(6)->minutes();
+        $this->postJson($verify,['temp_token'=>$again,'code'=>$codes[1]])->assertUnprocessable();
+    }
+
+}

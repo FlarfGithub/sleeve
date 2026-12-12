@@ -25,179 +25,84 @@ export interface RegisterData {
   captcha_token: string;
 }
 
-export interface ApiError {
-  message: string;
-  errors?: Record<string, string[]>;
-}
+type Message = { message: string };
+type Session = { user: User; token: string };
+type Challenge = { requires_2fa: true; temp_token: string };
+type Codes = { recovery_codes: string[] };
+const key = 'auth_token';
 
 class ApiClient {
-  private baseUrl = '/api';
-  private token: string | null = null;
-
-  constructor() {
-    // Load token from localStorage on init
-    this.token = localStorage.getItem('auth_token');
+  getToken() {
+    return sessionStorage.getItem(key) ?? localStorage.getItem(key);
   }
 
-  setToken(token: string) {
-    this.token = token;
-    localStorage.setItem('auth_token', token);
+  private setToken(token: string, remember = false) {
+    this.clearToken();
+    (remember ? localStorage : sessionStorage).setItem(key, token);
   }
 
   clearToken() {
-    this.token = null;
-    localStorage.removeItem('auth_token');
+    sessionStorage.removeItem(key);
+    localStorage.removeItem(key);
   }
 
-  private async request<T>(endpoint: string, options?: RequestInit): Promise<T> {
-    const headers: HeadersInit = {
-      'Content-Type': 'application/json',
-      'Accept': 'application/json',
-      ...(this.token && { 'Authorization': `Bearer ${this.token}` }),
-      ...options?.headers,
-    };
-
-    const response = await fetch(`${this.baseUrl}${endpoint}`, {
-      ...options,
-      headers,
+  private async request<T>(path: string, body?: object, authenticated = false): Promise<T> {
+    const token = authenticated ? this.getToken() : null;
+    const headers = new Headers({ Accept: 'application/json' });
+    if (body) headers.set('Content-Type', 'application/json');
+    if (token) headers.set('Authorization', `Bearer ${token}`);
+    const response = await fetch(`/api/auth/${path}`, {
+      headers, method: body ? 'POST' : 'GET', body: JSON.stringify(body),
+      credentials: 'omit', cache: 'no-store', redirect: 'error', signal: AbortSignal.timeout(45000),
     });
-
-    // Handle 401 Unauthorized
-    if (response.status === 401) {
+    if (token && [401,403].includes(response.status) && token === this.getToken()) {
       this.clearToken();
-      window.location.href = '/login';
-      throw new Error('Unauthorized');
+      throw new Error('Sesiunea nu mai este validă. Autentifică-te din nou.');
     }
-
-    const data = await response.json();
-
-    if (!response.ok) {
-      const error: ApiError = {
-        message: data.message || 'An error occurred',
-        errors: data.errors,
-      };
-      throw error;
-    }
-
+    const data = await response.json().catch(() => null);
+    if (response.status === 429) throw new Error('Prea multe încercări. Încearcă mai târziu.');
+    if (!data || response.status >= 500 && response.status !== 503) throw new Error('Server indisponibil. Încearcă din nou.');
+    if (!response.ok) throw new Error(data.message || 'Cererea nu a putut fi procesată.');
     return data;
   }
 
-  // Auth methods
-  async register(data: RegisterData): Promise<{ user: User; message: string }> {
-    return this.request('/auth/register', {
-      method: 'POST',
-      body: JSON.stringify(data),
-    });
+  captcha() { return this.request<{site_key:string}>('captcha'); }
+  register(data: RegisterData) { return this.request<Message>('register', data); }
+  async login(data: LoginCredentials) {
+    const result = await this.request<Session | Challenge>('login', data);
+    if ('token' in result) this.setToken(result.token, data.remember);
+    return result;
   }
-
-  async login(data: LoginCredentials): Promise<{ user: User; token: string; message: string } | { requires_2fa: true; temp_token: string }> {
-    const response = await this.request<any>('/auth/login', {
-      method: 'POST',
-      body: JSON.stringify(data),
-    });
-
-    if (response.token) {
-      this.setToken(response.token);
-    }
-
-    return response;
+  async verify2FA(temp_token: string, code: string, remember = false) {
+    const result = await this.request<Session>('verify-2fa', {temp_token, code});
+    this.setToken(result.token, remember);
+    return result;
   }
-
-  async verify2FA(tempToken: string, code: string): Promise<{ user: User; token: string; message: string }> {
-    const response = await this.request<{ user: User; token: string; message: string }>('/auth/verify-2fa', {
-      method: 'POST',
-      body: JSON.stringify({ temp_token: tempToken, code }),
-    });
-
-    if (response.token) {
-      this.setToken(response.token);
-    }
-
-    return response;
+  verifyEmail(token: string) { return this.request<Message>('verify-email', {token}); }
+  resendVerification(email: string, captcha_token: string) {
+    return this.request<Message>('resend-verification', {email, captcha_token});
   }
-
-  async verifyEmail(token: string): Promise<{ user: User; message: string }> {
-    return this.request('/auth/verify-email', {
-      method: 'POST',
-      body: JSON.stringify({ token }),
-    });
+  forgotPassword(email: string, captcha_token: string) {
+    return this.request<Message>('forgot-password', {email, captcha_token});
   }
-
-  async resendVerification(email: string): Promise<{ message: string }> {
-    return this.request('/auth/resend-verification', {
-      method: 'POST',
-      body: JSON.stringify({ email }),
-    });
+  resetPassword(token: string, email: string, password: string, password_confirmation: string) {
+    return this.request<Message>('reset-password', {token, email, password, password_confirmation});
   }
-
-  async forgotPassword(email: string, captchaToken: string): Promise<{ message: string }> {
-    return this.request('/auth/forgot-password', {
-      method: 'POST',
-      body: JSON.stringify({ email, captcha_token: captchaToken }),
-    });
+  me() { return this.request<{user:User}>('me', undefined, true); }
+  async logout() {
+    try { await this.request<Message>('logout', {}, true); }
+    finally { this.clearToken(); }
   }
-
-  async resetPassword(token: string, email: string, password: string, passwordConfirmation: string): Promise<{ message: string }> {
-    return this.request('/auth/reset-password', {
-      method: 'POST',
-      body: JSON.stringify({
-        token,
-        email,
-        password,
-        password_confirmation: passwordConfirmation,
-      }),
-    });
+  changePassword(current_password: string, password: string, password_confirmation: string) {
+    return this.request<Message>('change-password', {current_password, password, password_confirmation}, true);
   }
-
-  async me(): Promise<{ user: User }> {
-    return this.request('/auth/me');
+  enable2FA(password: string) { return this.request<{secret:string}>('2fa/enable', {password}, true); }
+  confirm2FA(code: string) { return this.request<Codes>('2fa/confirm', {code}, true); }
+  disable2FA(password: string, code: string) {
+    return this.request<Message>('2fa/disable', {password, code}, true);
   }
-
-  async logout(): Promise<{ message: string }> {
-    await this.request('/auth/logout', { method: 'POST' });
-    this.clearToken();
-    return { message: 'Logged out successfully' };
-  }
-
-  async changePassword(currentPassword: string, password: string, passwordConfirmation: string): Promise<{ message: string }> {
-    return this.request('/auth/change-password', {
-      method: 'POST',
-      body: JSON.stringify({
-        current_password: currentPassword,
-        password,
-        password_confirmation: passwordConfirmation,
-      }),
-    });
-  }
-
-  // 2FA methods
-  async enable2FA(): Promise<{ secret: string; qr_code_url: string; message: string }> {
-    return this.request('/auth/2fa/enable', { method: 'POST' });
-  }
-
-  async confirm2FA(code: string): Promise<{ recovery_codes: string[]; message: string }> {
-    return this.request('/auth/2fa/confirm', {
-      method: 'POST',
-      body: JSON.stringify({ code }),
-    });
-  }
-
-  async disable2FA(password: string): Promise<{ message: string }> {
-    return this.request('/auth/2fa/disable', {
-      method: 'POST',
-      body: JSON.stringify({ password }),
-    });
-  }
-
-  async getRecoveryCodes(): Promise<{ recovery_codes: string[]; message: string }> {
-    return this.request('/auth/2fa/recovery-codes');
-  }
-
-  async regenerateRecoveryCodes(password: string): Promise<{ recovery_codes: string[]; message: string }> {
-    return this.request('/auth/2fa/recovery-codes/regenerate', {
-      method: 'POST',
-      body: JSON.stringify({ password }),
-    });
+  regenerateRecoveryCodes(password: string, code: string) {
+    return this.request<Codes>('2fa/recovery-codes/regenerate', {password, code}, true);
   }
 }
 

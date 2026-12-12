@@ -28,7 +28,9 @@ class AssetIngestService
         string $role,
         bool $rightsConsent = false
     ): array {
-        // Validate
+        if (!$rightsConsent) {
+            throw new RuntimeException('Rights consent is required.');
+        }
         if ($file->getSize() > self::MAX_FILE_SIZE) {
             throw new RuntimeException('File exceeds maximum size of 500MB');
         }
@@ -38,15 +40,32 @@ class AssetIngestService
             throw new RuntimeException("Unsupported MIME type: {$mimeType}");
         }
 
+        $type = match ($role) {
+            'master', 'voice_note', 'early_demo' => 'audio/',
+            'cover' => 'image/',
+            'music_video', 'bts', 'phone_clip' => 'video/',
+            default => '',
+        };
+        if (!str_starts_with($mimeType, $type)) {
+            throw new RuntimeException('File type does not match the selected role.');
+        }
+
         // Calculate SHA-256
         $hash = hash_file('sha256', $file->getRealPath());
 
         // Check if asset already exists
         $existing = DB::table('media_assets')->where('sha256', $hash)->first();
         if ($existing) {
+            if ($existing->artist_id !== $artistId || $existing->release_id !== $releaseId || $existing->role !== $role) {
+                throw new RuntimeException('File already registered for a different release or role.');
+            }
+            if (!$existing->rights_consent) {
+                DB::table('media_assets')->where('id', $existing->id)->update(['rights_consent' => true, 'updated_at' => now()]);
+            }
             return [
                 'asset_id' => $existing->id,
                 'existed' => true,
+                'metadata' => (array) array_intersect_key((array) $existing, array_flip(['duration_ms', 'width', 'height', 'fps', 'codec', 'orientation'])),
                 'object_key' => $existing->object_key,
             ];
         }
@@ -54,8 +73,14 @@ class AssetIngestService
         // Extract metadata with ffprobe
         $metadata = $this->extractMetadata($file->getRealPath());
 
+        if (($type === 'audio/' && empty($metadata['duration_ms'])) ||
+            (in_array($type, ['image/', 'video/']) && empty($metadata['width'])) ||
+            ($type === 'video/' && empty($metadata['duration_ms']))) {
+            throw new RuntimeException('Missing or invalid media stream.');
+        }
+
         // Generate object key
-        $extension = $file->getClientOriginalExtension() ?: $this->guessExtension($mimeType);
+        $extension = $this->guessExtension($mimeType);
         $objectKey = sprintf(
             'assets/%d/%s/%s.%s',
             $artistId,
@@ -65,12 +90,14 @@ class AssetIngestService
         );
 
         // Upload to storage
-        Storage::disk('local')->putFileAs(
+        if (!Storage::disk('local')->putFileAs(
             dirname($objectKey),
             $file,
             basename($objectKey),
             'private'
-        );
+        )) {
+            throw new RuntimeException('Could not store media.');
+        }
 
         // Create asset record
         $assetId = DB::table('media_assets')->insertGetId([
@@ -109,6 +136,7 @@ class AssetIngestService
         $result = Process::run([
             'ffprobe',
             '-v', 'error',
+            '-protocol_whitelist', 'file',
             '-show_streams',
             '-show_format',
             '-of', 'json',
@@ -116,7 +144,7 @@ class AssetIngestService
         ]);
 
         if (!$result->successful()) {
-            throw new RuntimeException('FFprobe failed: ' . $result->errorOutput());
+            throw new RuntimeException('Unable to read media.');
         }
 
         $data = json_decode($result->output(), true);
@@ -133,12 +161,17 @@ class AssetIngestService
         $audioStream = null;
 
         foreach ($data['streams'] ?? [] as $stream) {
-            if ($stream['codec_type'] === 'video' && !$videoStream) {
+            if ($stream['codec_type'] === 'video' && empty($stream['disposition']['attached_pic']) && !$videoStream) {
                 $videoStream = $stream;
             }
             if ($stream['codec_type'] === 'audio' && !$audioStream) {
                 $audioStream = $stream;
             }
+        }
+
+        $duration = $videoStream['duration'] ?? $audioStream['duration'] ?? null;
+        if (is_numeric($duration)) {
+            $metadata['duration_ms'] = (int) round($duration * 1000);
         }
 
         // Video metadata
@@ -194,7 +227,7 @@ class AssetIngestService
         // Generate 540p proxy with FFmpeg
         $result = Process::run([
             'ffmpeg',
-            '-i', $sourcePath,
+            '-protocol_whitelist', 'file', '-i', $sourcePath,
             '-vf', 'scale=-2:540',
             '-c:v', 'libx264',
             '-preset', 'fast',

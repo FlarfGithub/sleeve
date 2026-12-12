@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ref, onMounted, onUnmounted, toRaw } from "vue";
 import {
+  Disc3,
   AudioLines,
   Clapperboard,
   Globe,
@@ -12,6 +13,7 @@ import Studio from "./screens/Studio.vue";
 import Jackpot from "./screens/Jackpot.vue";
 import Hub from "./screens/Hub.vue";
 import Tickets from "./screens/Tickets.vue";
+import AccountMenu from "./components/auth/AccountMenu.vue";
 import "./style.css";
 
 const props = defineProps<{ initial: State; offline?: boolean }>();
@@ -98,6 +100,7 @@ function reset() {
         </button>
       </nav>
       <div class="flex items-center gap-3">
+        <AccountMenu v-if="!offline" />
         <button v-if="offline" title="Resetează demo" @click="reset">
           <RotateCcw /> Demo local</button
         ><span v-else>API</span><b class="avatar">MV</b>
@@ -114,6 +117,10 @@ function reset() {
         >{{ state.published ? "Publicat în demo" : "Ciornă" }}
       </span>
     </div>
+    <nav v-if="!offline && page === 0" class="engine-links" aria-label="Editoare media">
+      <a href="/album-demo"><Disc3 :size="18" /> Editor album</a>
+      <a href="/jackpot-demo"><Clapperboard :size="18" /> Export video A/B</a>
+    </nav>
     <p role="alert" v-if="error">{{ error }}</p>
     <p v-if="notice" role="status">{{ notice }}</p>
     <KeepAlive
