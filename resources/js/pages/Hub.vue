@@ -4,7 +4,7 @@ import { theme, type Identity } from '../lib/artist';
 import { tr } from '@/lib/i18n';
 import LanguagePicker from '@/components/LanguagePicker.vue';
 type Platform='spotify'|'apple_music'|'youtube_music';
-const props = defineProps<{ identity?: Identity | null; title: string; artist: string; artistUrl: string | null; eventUrl: string | null; releaseType: string; previewUrl: string; streamingLinks: Partial<Record<Platform,string>> }>();
+const props = defineProps<{ identity?: Identity | null; title: string; artist: string; artistUrl: string | null; eventUrl: string | null; eventKind: 'free' | 'ticketed' | null; releaseType: string; previewUrl: string; streamingLinks: Partial<Record<Platform,string>> }>();
 const platforms:{key:Platform;label:string;initial:string}[]=[{key:'spotify',label:'Spotify',initial:'S'},{key:'apple_music',label:'Apple Music',initial:'♪'},{key:'youtube_music',label:'YouTube Music',initial:'▶'}];
 const destinations=computed(()=>platforms.filter(p=>props.streamingLinks?.[p.key]).map(p=>({...p,url:props.streamingLinks[p.key]})));
 const video = ref<HTMLVideoElement | null>(null);
@@ -43,7 +43,9 @@ function releaseLabel(type: string) {
         </button>
         <p v-if="error" role="alert">{{ tr('The preview could not be played. Try refreshing.', 'Fragmentul nu a putut fi redat. Reîncarcă pagina.', 'No se pudo reproducir el avance. Recarga la página.', 'Impossible de lire l’extrait. Rechargez la page.') }}</p>
         <p v-if="props.eventUrl">
-          <a class="artist-link" :href="props.eventUrl">{{ tr('Reserve a free place at the next show', 'Rezervă un loc gratuit la următorul concert', 'Reserva una plaza gratuita para el próximo concierto', 'Réservez une place gratuite au prochain concert') }} ↗</a>
+          <a class="artist-link" :href="props.eventUrl">{{ props.eventKind === 'ticketed'
+            ? tr('See tickets for the next show', 'Vezi biletele pentru următorul concert', 'Ver entradas para el próximo concierto', 'Voir les billets pour le prochain concert')
+            : tr('Reserve a free place at the next show', 'Rezervă un loc gratuit la următorul concert', 'Reserva una plaza gratuita para el próximo concierto', 'Réservez une place gratuite au prochain concert') }} ↗</a>
         </p>
         <nav v-if="destinations.length" class="destinations" :aria-label="tr('Streaming platforms', 'Platforme de streaming', 'Plataformas de streaming', 'Plateformes de streaming')">
           <div class="eyebrow">{{ tr('LISTEN ON YOUR PLATFORM', 'ASCULTĂ PE PLATFORMA TA', 'ESCUCHA EN TU PLATAFORMA', 'ÉCOUTEZ SUR VOTRE PLATEFORME') }}</div>

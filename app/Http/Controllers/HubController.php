@@ -128,8 +128,19 @@ final class HubController extends Controller
     {
         $hub = $this->publicHub($token);
         $event = DB::table('events')->where('artist_id', $hub->artist_id)
-            ->where('status', 'published')->where('is_crowdfunded', false)->whereNotNull('public_token')
-            ->where('event_date', '>=', today()->toDateString())->orderBy('event_date')->orderBy('id')->value('public_token');
+            ->where('status', 'published')->whereNotNull('public_token')
+            ->where('event_date', '>=', today()->toDateString())
+            ->where(function ($query) {
+                $query->where(fn ($q) => $q->where('kind', 'free')->where('is_crowdfunded', false))
+                    ->orWhere('kind', 'confirmed')
+                    ->orWhere(function ($q) {
+                        $q->where('kind', 'proposed')->where(function ($active) {
+                            $active->where('funding_status', 'confirmed')
+                                ->orWhere(fn ($pending) => $pending->where('funding_status', 'proposed')
+                                    ->where('reservation_deadline', '>=', today()->toDateString()));
+                        });
+                    });
+            })->orderBy('event_date')->orderBy('id')->first(['public_token', 'kind']);
         $via = ReleaseCampaign::token($request->query('via'));
         if ($via && !ReleaseCampaign::activeLink($via)->where('h.public_token', $token)->exists()) {
             $via = null;
@@ -137,7 +148,8 @@ final class HubController extends Controller
         return Inertia::render('Hub', ['title' => $hub->title, 'artist' => $hub->artist,
             'identity' => json_decode($hub->visual_identity ?? 'null', true),
             'artistUrl' => $hub->website_token ? route('artist.page', $hub->website_token, false) : null,
-            'eventUrl' => $event ? '/events/'.$event.($via ? '?via='.$via : '') : null,
+            'eventUrl' => $event ? ($event->kind === 'free' ? '/events/' : '/shows/').$event->public_token.($via ? '?via='.$via : '') : null,
+            'eventKind' => $event ? ($event->kind === 'free' ? 'free' : 'ticketed') : null,
             'releaseType' => $hub->release_type, 'previewUrl' => '/hub/'.$token.'/preview',
             'streamingLinks' => (object) $this->streamingLinks($hub->streaming_links)])
             ->toResponse(request())->header('Cache-Control', 'private, no-store');

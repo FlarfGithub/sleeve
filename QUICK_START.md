@@ -36,7 +36,7 @@ Pentru fișiere mari folosește în locul comenzii de mai sus `composer dev:medi
 | Site-ul artistului | `/workspace/artist` |
 | Album în browser | `/album-demo` |
 | Două clipuri MP4 montate local | `/jackpot-demo` |
-| Reclame cu filmări generate prin API fal, dacă au fost importate | `/demo` → Jackpot (vezi `docs/integrations.md`) |
+| Reclame cu filmări generate prin API fal, dacă au fost importate | `/demo` → Jackpot (vezi `docs/demo-ai-video.md`) |
 
 Paginile `/demo`, `/album-demo` și `/jackpot-demo` sunt pentru mediul local sau de test. Separat, `pnpm dev` pornește numai interfața demonstrativă cu date în memorie, nu workspace-ul Laravel.
 

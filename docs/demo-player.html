@@ -206,10 +206,10 @@ dialog button{background:#254675;border-radius:.4em}
 #error{position:absolute;left:5vw;bottom:11%;max-width:70%;z-index:5;padding:.8em 1em;border-radius:.4em;background:#091029;color:#ffd4a6;font-size:max(14px,1.25vw)}
 
 /* A release is the central unit: the interactive scenes share one stage. */
-:is([data-mode="v"],[data-mode="s"],[data-mode="a"],[data-mode="u"],[data-mode="j"],[data-mode="e"],[data-mode="x"],[data-mode="w"],[data-mode="g"],[data-mode="k"],[data-mode="q"]) #copy,
-:is([data-mode="v"],[data-mode="s"],[data-mode="a"],[data-mode="u"],[data-mode="j"],[data-mode="e"],[data-mode="x"],[data-mode="w"],[data-mode="g"],[data-mode="k"],[data-mode="q"]) #visual{opacity:0;pointer-events:none}
+:is([data-mode="v"],[data-mode="s"],[data-mode="a"],[data-mode="u"],[data-mode="j"],[data-mode="e"],[data-mode="i"],[data-mode="x"],[data-mode="w"],[data-mode="g"],[data-mode="k"],[data-mode="q"]) #copy,
+:is([data-mode="v"],[data-mode="s"],[data-mode="a"],[data-mode="u"],[data-mode="j"],[data-mode="e"],[data-mode="i"],[data-mode="x"],[data-mode="w"],[data-mode="g"],[data-mode="k"],[data-mode="q"]) #visual{opacity:0;pointer-events:none}
 #modules{position:absolute;inset:0;z-index:3;display:grid;align-items:center;opacity:0;pointer-events:none;transition:opacity .35s}
-:is([data-mode="v"],[data-mode="s"],[data-mode="a"],[data-mode="u"],[data-mode="j"],[data-mode="e"],[data-mode="x"],[data-mode="w"],[data-mode="g"],[data-mode="k"],[data-mode="q"]) #modules{opacity:1;pointer-events:auto}
+:is([data-mode="v"],[data-mode="s"],[data-mode="a"],[data-mode="u"],[data-mode="j"],[data-mode="e"],[data-mode="i"],[data-mode="x"],[data-mode="w"],[data-mode="g"],[data-mode="k"],[data-mode="q"]) #modules{opacity:1;pointer-events:auto}
 .module-slide{display:grid;grid-template-columns:minmax(0,.88fr) minmax(0,1.12fr);gap:4vw;align-items:center;width:100%;max-height:100%}
 .module-intro h2{font-size:clamp(34px,4.2vw,70px);margin:.23em 0;max-width:12ch;text-wrap:balance}
 .module-intro p{max-width:38ch;font-size:clamp(15px,1.42vw,21px);line-height:1.55}
@@ -331,9 +331,9 @@ dialog button{background:#254675;border-radius:.4em}
   #paper{width:min(100%,var(--film)*1.6)}
   nav{width:100%;justify-content:space-between;gap:0}nav button{padding-inline:.27em}
   #modules{position:absolute;inset:0}
-  :is([data-mode="v"],[data-mode="s"],[data-mode="a"],[data-mode="u"],[data-mode="j"],[data-mode="e"],[data-mode="x"],[data-mode="w"],[data-mode="g"],[data-mode="k"],[data-mode="q"]) section{display:block}
-  :is([data-mode="v"],[data-mode="s"],[data-mode="a"],[data-mode="u"],[data-mode="j"],[data-mode="e"],[data-mode="x"],[data-mode="w"],[data-mode="g"],[data-mode="k"],[data-mode="q"]) :is(#copy,#visual){display:none}
-  :is([data-mode="v"],[data-mode="s"],[data-mode="a"],[data-mode="u"],[data-mode="j"],[data-mode="e"],[data-mode="x"],[data-mode="w"],[data-mode="g"],[data-mode="k"],[data-mode="q"]) #modules{position:relative;inset:auto}
+  :is([data-mode="v"],[data-mode="s"],[data-mode="a"],[data-mode="u"],[data-mode="j"],[data-mode="e"],[data-mode="i"],[data-mode="x"],[data-mode="w"],[data-mode="g"],[data-mode="k"],[data-mode="q"]) section{display:block}
+  :is([data-mode="v"],[data-mode="s"],[data-mode="a"],[data-mode="u"],[data-mode="j"],[data-mode="e"],[data-mode="i"],[data-mode="x"],[data-mode="w"],[data-mode="g"],[data-mode="k"],[data-mode="q"]) :is(#copy,#visual){display:none}
+  :is([data-mode="v"],[data-mode="s"],[data-mode="a"],[data-mode="u"],[data-mode="j"],[data-mode="e"],[data-mode="i"],[data-mode="x"],[data-mode="w"],[data-mode="g"],[data-mode="k"],[data-mode="q"]) #modules{position:relative;inset:auto}
   .module-slide{grid-template-columns:1fr;gap:2svh}
   .module-intro h2{max-width:none;font-size:clamp(32px,8vw,54px)}
   .module-intro p{font-size:15px}
@@ -386,11 +386,11 @@ dialog button{background:#254675;border-radius:.4em}
      <div class="flow"><span>Master + copertă</span><i>→</i><span>Aprobare privată</span><i>→</i><span>Jackpot A/B</span><i>→</i><span>Link de campanie</span><i>→</i><span>Hub + tickets</span></div>
      <div class="feature-grid">
       <div><strong>Audio + Album Engine</strong><small>Mastering FFmpeg cu trei profiluri, fișiere private, copertă, aprobare explicită.</small></div>
-      <div><strong>Distribuție</strong><small>Metadate + stare per magazin; trimitere simulată.</small></div>
-      <div><strong>Jackpot Engine</strong><small>Rețete din asset-uri reale, timeline și MP4 prin FFmpeg local.</small></div>
+      <div><strong>Distribuție</strong><small>Pachete versionate, 40 de destinații selectabile, corecții și status per magazin; livrare simulată.</small></div>
+      <div><strong>Jackpot + AI</strong><small>Rețete video FFmpeg și filmări Kling generate prin fal, montate în două reclame A/B.</small></div>
       <div><strong>Growth & Tickets</strong><small>Hub artist, link atribuit și rezervări de eveniment.</small></div>
      </div>
-     <p class="state-line">Fluxul există în module distincte: artistul aprobă materialele, le importă explicit în Jackpot, creează variante de reclamă și poate conecta fiecare variantă la o pagină de fan. Publicarea automată la DSP și social media rămâne planificată.</p>
+     <p class="state-line">În aplicația actuală: autentificare → album și mastering aprobate → pachet de distribuție simulat → import explicit în Jackpot → reclame A/B locale sau cu cadre generate prin AI → publicarea separată a unui preview în Hub → link de campanie și rezervare. Distribuția și postarea automată pe platforme rămân viitoare.</p>
     </div>
    </article>
    <article class="module-slide" data-scene="s" hidden>
@@ -480,7 +480,7 @@ dialog button{background:#254675;border-radius:.4em}
      <h2>Două reclame.<br>Același release.</h2>
      <p>Reclame verticale editate efectiv: patru scene, tăieturi pe timeline, titluri animate, prezentarea artistei și CTA. Varianta A deschide cu single-ul; B testează un hook de descoperire. Redă ambele montaje cu sunet.</p>
      <div class="evidence-steps"><div><strong>0–3 s</strong><small>Hook A/B + text animat · 90 cadre</small></div><div><strong>3–15 s</strong><small>3 scene comune + același master audio</small></div><div><strong>9:16 MP4</strong><small>H.264 + AAC · 720 × 1280 · 30 fps</small></div></div>
-     <p class="module-note">Exporturi video reale din asset-urile demo cu rendererul local FFmpeg. Planificarea AI, randarea prin API și publicarea automată rămân pași separați ai workflow-ului.</p>
+     <p class="module-note">Aceste două montaje sunt produse local din asset-uri, fără video generat de AI. Pe slide-ul următor sunt două reclame distincte care folosesc filmare generată efectiv prin fal/Kling și asamblată de Jackpot.</p>
     </div>
     <div class="module-card stack">
      <div class="scene-top"><span class="tag">Output / music_video_ab</span><span class="pill good">Două MP4 randate</span></div>
@@ -491,11 +491,30 @@ dialog button{background:#254675;border-radius:.4em}
      <div class="row"><button id="ad-play-a" class="primary">▶ Redă A</button><button id="ad-play-b" class="primary">▶ Redă B</button><button id="ad-stop">■ Oprește</button></div>
      <p id="ad-state" class="state-line" role="status">Alege A sau B. Audio-ul aparține clipului selectat; muzica de fundal rămâne oprită.</p>
      <div class="code-flow">POST /api/demo/v1/releases/{id}/assets → POST /api/demo/v1/releases/{id}/jackpot → 202 + jobId → GET /api/demo/v1/jobs/{jobId} → MP4 A/B</div>
-     <button id="ad-campaign">Următorul pas: linkul de campanie →</button>
+     <button id="ad-campaign">Vezi varianta cu AI generativ →</button>
+    </div>
+   </article>
+   <article class="module-slide" data-scene="i" hidden>
+    <div class="module-intro"><span class="tag">07 / Jackpot × fal · AI video real</span>
+     <h2>AI produce cadrele.<br>Jackpot face montajul.</h2>
+     <p>Din trei imagini de referință, Kling v3 a generat două intro-uri de câte 3 secunde și un cadru video comun de 12 secunde. Jackpot a montat două reclame verticale cu intro A/B diferit, corp comun și aceeași piesă.</p>
+     <div class="evidence-steps"><div><strong>3 surse AI</strong><small>fal / Kling v3 image-to-video · request-uri confirmate</small></div><div><strong>2 × 15 s</strong><small>A/B 1080 × 1920 · 30 fps · H.264 + AAC</small></div><div><strong>Montaj real</strong><small>3 s hook alternativ + 12 s corp comun + audio</small></div></div>
+     <p class="module-note">Filmarea AI este deja generată și importată în backend, cu request ID și SHA-256. Aceste fișiere sunt exporturile reale; butoanele redau local, fără un nou apel plătit către API. Costul și generarea la cerere depind de provider.</p>
+    </div>
+    <div class="module-card stack">
+     <div class="scene-top"><span class="tag">Mira Vale · Unde scurte / AI creative A/B</span><span class="pill good">fal READY → Jackpot MP4</span></div>
+     <div class="ad-preview">
+      <figure><video id="ai-example-a" src="../demo-assets/jackpot-ai-A.mp4" preload="metadata" playsinline aria-label="Reclamă A: intro generat Kling, corp AI comun, montaj Jackpot"></video><figcaption>A · Portret cinematic<small>Intro AI A → corp video AI comun</small></figcaption></figure>
+      <figure><video id="ai-example-b" src="../demo-assets/jackpot-ai-B.mp4" preload="metadata" playsinline aria-label="Reclamă B: intro generat Kling, corp AI comun, montaj Jackpot"></video><figcaption>B · Alt unghi, același release<small>Intro AI B → corp video AI comun</small></figcaption></figure>
+     </div>
+     <div class="row"><button id="ai-play-a" class="primary">▶ Redă AI A</button><button id="ai-play-b" class="primary">▶ Redă AI B</button><button id="ai-stop">■ Oprește</button></div>
+     <p id="ai-state" class="state-line" role="status">Alege A sau B și compară două exporturi Jackpot cu secvențe video generate de AI. Muzica de fundal se oprește aici.</p>
+     <div class="code-flow">Imagine de referință → fal Kling v3 (A / B / body) → import privat cu hash → Jackpot FFmpeg → MP4 A/B → Hub + campanie</div>
+     <button id="ai-campaign">Continuă către artist site și campanii →</button>
     </div>
    </article>
    <article class="module-slide" data-scene="w" hidden>
-    <div class="module-intro"><span class="tag">07 / Site-ul artistului + merch</span>
+    <div class="module-intro"><span class="tag">08 / Site-ul artistului + merch</span>
      <h2>Un spațiu care aparține artistului.</h2>
      <p>Un hub public construit din release, copertă și identitatea artistului. Schimbă acțiunea principală și produsul fără să reconstruiești pagina.</p>
      <p class="module-note">Publicarea hubului și legăturile către streaming există în aplicație. Previzualizarea de produs, personalizarea avansată și tipărirea sunt direcții de produs.</p>
@@ -510,7 +529,7 @@ dialog button{background:#254675;border-radius:.4em}
     </div>
    </article>
    <article class="module-slide" data-scene="g" hidden>
-    <div class="module-intro"><span class="tag">08 / Growth · campanii și promo kit</span>
+    <div class="module-intro"><span class="tag">09 / Growth · campanii și promo kit</span>
      <h2>Ce postezi după release?</h2>
      <p>Din același material, Sleeve propune povești diferite: o notă vocală, un demo timpuriu sau un clip oficial. Fiecare variantă poate trimite către același hub printr-un link măsurabil.</p>
      <p class="module-note">Rețetele de mai jos sunt drafturi locale; procesarea generică de voice notes, curator matching și publicarea automată în platforme sunt pe roadmap.</p>
@@ -527,7 +546,7 @@ dialog button{background:#254675;border-radius:.4em}
     </div>
    </article>
    <article class="module-slide" data-scene="x" hidden>
-    <div class="module-intro"><span class="tag">09 / Link → hub → fan → tickets</span>
+    <div class="module-intro"><span class="tag">10 / Link → hub → fan → tickets</span>
      <h2>După clip, începe relația.</h2>
      <p>Fanii ajung în hubul artistei printr-un link cu variantă. Urmărim separat vizite și rezervări; pe site apar muzica, merch-ul și concertul.</p>
      <p class="module-note">Mai jos: simulare locală cu date fictive. În aplicație, linkurile /r/ și rezervările de evenimente gratuite au flux propriu.</p>
@@ -541,7 +560,7 @@ dialog button{background:#254675;border-radius:.4em}
     </div>
    </article>
    <article class="module-slide" data-scene="k" hidden>
-    <div class="module-intro"><span class="tag">09 / Sleeve Tickets · cerere și finanțare</span>
+    <div class="module-intro"><span class="tag">11 / Sleeve Tickets · cerere și finanțare</span>
      <h2>Din orașele fanilor, într-un concert.</h2>
      <p>Artistul vede unde există interes și poate calcula cât ar aduce tipurile de bilete înainte să confirme un eveniment.</p>
      <p class="module-note">Evenimentele și rezervările de bilete gratuite au flux real în aplicație. Prețurile, pragul de finanțare, Early Bird și VIP de aici sunt simulări fără plăți.</p>
@@ -557,7 +576,7 @@ dialog button{background:#254675;border-radius:.4em}
     </div>
    </article>
    <article class="module-slide" data-scene="q" hidden>
-    <div class="module-intro"><span class="tag">10 / Harta produsului · acum → următorul pas</span>
+    <div class="module-intro"><span class="tag">12 / Harta produsului · acum → următorul pas</span>
      <h2>O platformă. Un release aprobat.</h2>
      <p>Sleeve leagă creația, distribuția, campania și relația cu fanii. Statusul fiecărei funcții reflectă implementarea, simularea locală sau obiectivul de produs.</p>
      <p class="module-note">Aplicația existentă rulează Laravel + Inertia, Vue și FFmpeg. Integrările cu servicii externe necesită infrastructură, conturi și acordul artistului.</p>
@@ -566,13 +585,13 @@ dialog button{background:#254675;border-radius:.4em}
      <div class="scene-top"><span class="tag">Capabilități Sleeve</span><span class="pill">Legendă verificabilă</span></div>
      <div class="roadmap-list">
       <div><span><strong>Identitate + Studio + Album Engine</strong><small>Autentificare, fișiere private, editare copertă, aprobare, versiuni</small></span><span class="pill good">Implementat</span></div>
-      <div><span><strong>Release + distribuție</strong><small>Validări și statusuri de destinație; livrare DSP numai simulată</small></span><span class="pill">Mixt</span></div>
-      <div><span><strong>Mastering real + Jackpot Engine</strong><small>Pipeline FFmpeg cu 3 mastere, analiză și aprobare privată; video MP4 A/B real. Rețetele AI avansate sunt viitoare.</small></span><span class="pill good">Implementat + extinderi</span></div>
+      <div><span><strong>Release + distribuție</strong><small>Pachete versionate, 40 destinații demo, validări și corecții per magazin; livrare DSP simulată</small></span><span class="pill">Mixt</span></div>
+      <div><span><strong>Mastering + Jackpot Engine + AI video</strong><small>3 profiluri FFmpeg și aprobare WAV; MP4 A/B; 3 secvențe Kling v3 importate și montate prin Jackpot în două reclame reale</small></span><span class="pill good">Demo real</span></div>
       <div><span><strong>Site + campanie</strong><small>Hub public, linkuri atribuite, player și evenimente gratuite; social autopost viitor</small></span><span class="pill">Mixt</span></div>
       <div><span><strong>Merch + promo + Tickets extins</strong><small>Print fulfillment, curator matching, paid tiers, finanțare, plăți</small></span><span class="pill">Planificat</span></div>
-      <div><span><strong>Servicii AI și parteneri</strong><small>Gateway și mock-uri locale existente; execuție externă condiționată de provider</small></span><span class="pill">Mixt</span></div>
+      <div><span><strong>Servicii AI și parteneri</strong><small>fal: cover-draft, fill, transcribe, plan, video analysis și demo-video; integrarea video fal a produs deja asset-uri reale. Alte fluxuri necesită provider, acord și cost.</small></span><span class="pill">Mixt</span></div>
      </div>
-     <p class="state-line">Viziunea completă: pregătești masterul și coperta → aprobi și livrezi release-ul → transformi asset-uri, videoclipuri, voice notes și demo-uri în campanii A/B → atragi fani pe propriul site → vinzi merch și bilete, vezi conversiile și planifici show-uri. Urmează conectarea livrării DSP, automatizarea AI/social, analytics de platformă, print-on-demand și plăți reale.</p>
+     <p class="state-line">Viziunea completă: master și copertă → aprobare privată → distribuție → Jackpot cu asset-uri sau video AI → variante de reclamă măsurabile → site-ul artistului → comunitate, merch și concerte. Următorii pași: DSP real, autopost social, rețete AI pentru voice notes și versiuni demo, analytics externe, print-on-demand și bilete plătite.</p>
     </div>
    </article>
   </div>
@@ -620,6 +639,7 @@ dialog button{background:#254675;border-radius:.4em}
    <button data-key="u" title="Release și distribuție simulată">U</button>
    <button data-key="j" title="Jackpot engine live">J</button>
    <button data-key="e" title="Reclame MP4 A/B reale">E</button>
+   <button data-key="i" title="Reclame Jackpot cu video AI real">AI</button>
    <button data-key="w" title="Site artist și merch">W</button>
    <button data-key="g" title="Growth și promo">G</button>
    <button data-key="x" title="Fan hub, campanie și tickets">X</button>
@@ -634,9 +654,9 @@ dialog button{background:#254675;border-radius:.4em}
 </main>
 <dialog>
  <strong>Ghidul demo-ului</strong>
- <p>Parcurgere: V · viziune; S · mastering FFmpeg real și spectru live; A · copertă; U · release; J · compozitor Jackpot; E · reclame MP4 A/B reale; W · site/merch; G · promovare; X · campanii și rezervări; K · bilete și finanțare simulată; Q · implementări și roadmap; 5 · final.</p>
+ <p>Parcurgere: V · viziune; S · mastering FFmpeg real și spectru live; A · copertă; U · release; J · compozitor Jackpot; E · reclame locale MP4 A/B; AI · reclame cu filmări generate Kling; W · site/merch; G · promovare; X · campanii și rezervări; K · bilete și finanțare simulată; Q · implementări și roadmap; 5 · final.</p>
  <p>R pornește turul vizual automat. ← și → schimbă scena. În S, apasă ▶ Ascultă pentru spectrul real. În A și U, aprobă și importă explicit. În J, compune și exportă WebM. În W, G și K, schimbă parametrii pentru simulări interactive.</p>
- <p>E prezintă cele două exporturi MP4 A/B locale și butoanele lor de redare. Sunt randate în prealabil prin FFmpeg; demo-ul compoziției live din J exportă WebM. Pentru variantele MP4 sunt disponibile și 450 de cadre la 30 fps. T și D sunt scurtături opționale pentru prezentarea echipei.</p>
+ <p>E prezintă două exporturi FFmpeg locale, iar AI prezintă două reclame generate pornind de la filmări reale fal/Kling și montate de Jackpot. În ambele scene poți reda A/B. Compozitorul din J exportă WebM. T și D sunt scurtături opționale pentru echipă.</p>
  <p>Coloana sonoră pornește după primul clic sau prima tastă de navigare, doar pe scenele fără audiție dedicată. M și butonul ♫ comută muzica și efectele. C ascunde comenzile, F comută ecranul complet, H deschide ajutorul. Esc oprește turul. La schimbarea filei, muzica se suspendă.</p>
  <form method="dialog"><button>Înapoi la player</button></form>
 </dialog>
@@ -646,8 +666,8 @@ const stage = $('main');
 const [a,b] = document.querySelectorAll('video');
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
 const frames = ['../demo-assets/before.png','../demo-assets/after.png'];
-const order = ['v','s','a','u','j','e','w','g','x','k','q','5'];
-const interactiveModes = new Set(['v','s','a','u','j','e','w','g','x','k','q']);
+const order = ['v','s','a','u','j','e','i','w','g','x','k','q','5'];
+const interactiveModes = new Set(['v','s','a','u','j','e','i','w','g','x','k','q']);
 const shortcuts = new Set([...order.map(item=>item[0]),'t','d']);
 let mode, step = 0, running = false, measuring = false, muted = false, end = 3;
 let tick = 0, epoch = 0, tour = 0, visualTime = 0;
@@ -895,6 +915,7 @@ function show(next,index=0) {
   if (previous==='s' && next!=='s') pauseMasterAudio();
   if (previous==='j' && next!=='j') stopJackScene();
   if (previous==='e' && next!=='e') stopAdExamples();
+  if (previous==='i' && next!=='i') stopAiExamples();
   mode = next;
   step = index;
   syncPresentationSound(previous,next);
@@ -979,7 +1000,7 @@ function startTour() {
   show('v');
   const events=[
     [10500,()=>show('s')],[23000,()=>show('a')],[36000,()=>show('u')],
-    [47500,()=>show('j')],[61000,()=>show('e')],[78000,()=>show('w')],
+    [47500,()=>show('j')],[61000,()=>show('e')],[70000,()=>show('i')],[84000,()=>show('w')],
     [88000,()=>show('g')],[98000,()=>show('x')],[108000,()=>show('k')],
     [118000,()=>show('q')],[129000,()=>show('5')],[134000,cancelTour]
   ];
@@ -1092,7 +1113,7 @@ function syncPresentationSound(previous,next){
   if(!soundUnlocked)return;
   const allowed=!muted&&!document.hidden;
   fadeAmbient(allowed&&ambientScenes.has(next)?.105:0);
-  if(previous&&previous!==next&&allowed&&!['s','j','1','2','3'].includes(next))transitionSound();
+  if(previous&&previous!==next&&allowed&&!['s','j','e','i','1','2','3'].includes(next))transitionSound();
 }
 function unlockPresentationSound(){
   if(soundUnlocked||muted)return;
@@ -1112,7 +1133,7 @@ function togglePresentationSound(){
 $('#sound-toggle').addEventListener('click',()=>togglePresentationSound());
 // Small feedback for the visual interactions, avoiding the critical audio/video demos.
 $('#modules').addEventListener('click',event=>{
-  if(['s','j','e'].includes(mode)||!event.target.closest('button'))return;
+  if(['s','j','e','i'].includes(mode)||!event.target.closest('button'))return;
   transitionSound();
 });
 const treatments={
@@ -1486,10 +1507,37 @@ $('#ad-play-a').addEventListener('click',()=>playAdExample('A'));
 $('#ad-play-b').addEventListener('click',()=>playAdExample('B'));
 $('#ad-stop').addEventListener('click',stopAdExamples);
 $('#jack-examples').addEventListener('click',()=>show('e'));
-$('#ad-campaign').addEventListener('click',()=>show('x'));
+$('#ad-campaign').addEventListener('click',()=>show('i'));
 for(const [variant,video] of Object.entries(adExamples)){
   video.addEventListener('ended',()=>{$('#ad-state').textContent='Varianta '+variant+' încheiată. Compară acum și cealaltă introducere.'});
   video.addEventListener('error',()=>{$('#ad-state').textContent='Nu s-a putut încărca MP4 '+variant+'. Verifică sursa exportului.'});
+}
+
+// Completed, imported fal/Kling video footage compiled by Jackpot; never submits an AI request.
+const aiExamples={A:$('#ai-example-a'),B:$('#ai-example-b')};
+function stopAiExamples(){
+  for(const video of Object.values(aiExamples)){
+    video.pause();
+    try{video.currentTime=0}catch{}
+  }
+  $('#ai-state').textContent='Exporturi AI + Jackpot existente. Selectează o variantă pentru a o reda.';
+}
+async function playAiExample(variant){
+  stopAiExamples();
+  if(mode!=='i')return;
+  const active=aiExamples[variant];
+  active.muted=muted;
+  $('#ai-state').textContent='Redare AI '+variant+' · intro Kling 3 s + corp comun Kling 12 s · audio montat de Jackpot.';
+  try{await active.play()}
+  catch(error){$('#ai-state').textContent='Nu se poate reda fișierul AI MP4: '+error.message}
+}
+$('#ai-play-a').addEventListener('click',()=>playAiExample('A'));
+$('#ai-play-b').addEventListener('click',()=>playAiExample('B'));
+$('#ai-stop').addEventListener('click',stopAiExamples);
+$('#ai-campaign').addEventListener('click',()=>show('w'));
+for(const [variant,video] of Object.entries(aiExamples)){
+  video.addEventListener('ended',()=>{$('#ai-state').textContent='AI '+variant+' s-a încheiat. Compară celălalt hook.'});
+  video.addEventListener('error',()=>{$('#ai-state').textContent='Fișierul jackpot-ai-'+variant+'.mp4 lipsește. Deschide pachetul HTML regenerat.'});
 }
 
 const tierPrice={early:40,general:65,vip:120};

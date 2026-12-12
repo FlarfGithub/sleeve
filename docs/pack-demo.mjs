@@ -41,7 +41,16 @@ if (process.argv.includes('--verify')) {
   a.frames.slice(90).forEach((frame,i) => {
     assert.equal(frame,b.frames[i+90], 'A/B bodies differ at frame ' + (i+90));
   });
-  console.log(`Verified 3 mastered audio previews, 24 s source, two 15 s exports, ${differentHooks}/90 different hook frames, 360 identical body frames and matching audio.`);
+  for (const variant of ['A','B']) {
+    const file = local('../demo-assets/jackpot-ai-' + variant + '.mp4');
+    const {streams} = probe(file);
+    const video = streams.find(s => s.codec_type === 'video');
+    const audio = streams.find(s => s.codec_type === 'audio');
+    assert.equal(video.r_frame_rate,'30/1', 'AI render frame rate: '+variant);
+    assert.equal(Number(video.duration),15, 'AI render duration: '+variant);
+    assert.equal(Number(audio.duration),15, 'AI audio duration: '+variant);
+  }
+  console.log(`Verified 3 mastered audio previews, 24 s source, two 15 s local exports, ${differentHooks}/90 different hook frames, 360 identical body frames and matching audio; both real AI/Jackpot ads contain 15 s video and audio at 30 fps.`);
 }
 
 const read = path => readFileSync(new URL(path, import.meta.url));

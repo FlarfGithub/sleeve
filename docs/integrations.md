@@ -59,24 +59,7 @@ Rezultatul trebuie să indice `provider=mock` și `COMPLETED`. Nu este o imagine
 
 `/demo` diferențiază compoziția locală de materialele generate efectiv. Modul `fal` folosește **Kling v3 Standard Image-to-Video**: două introduceri distincte de **3 s** și un corp comun generat de **12 s**, montate local cu aceeași piesă într-un A/B de 15 s, 9:16. Fiecare sursă reală are request ID fal, hash SHA-256 și MP4 privat în `demo_ai_videos`. O generare goală/mock nu poate fi adăugată în galeria AI.
 
-După ce configurezi `SLEEVE_AI_MODE=fal` și `FAL_KEY` numai în `.env` al Laravel și ai acord pentru cele trei apeluri plătite, rulează din rădăcina aplicației:
-
-```sh
-php artisan migrate
-php artisan sleeve:demo-video submit --live --slot=A --image=resources/js/assets/mira.webp --prompt="Cinematic close-up of this original artist sleeve. Slow push-in, blue spotlight moving across the cover, slight camera motion, preserve the original artist's features. No overlaid text. Portrait 9:16."
-php artisan sleeve:demo-video submit --live --slot=B --image=resources/js/assets/mira.webp --prompt="Cinematic lateral camera slide around this original artist sleeve. Deep indigo light, moving reflections and subtle parallax, preserve the original artist's features. No overlaid text. Portrait 9:16."
-php artisan sleeve:demo-video submit --live --slot=body --image=resources/js/assets/coast.webp --prompt="Continuous cinematic 12-second slow camera glide over the original dark blue ocean image, gentle moving waves and reflected light, no cuts, no text or added logos. Portrait 9:16."
-```
-
-După finalizarea celor trei cereri la furnizor, importă exact rezultatele înregistrate și montează reclamele:
-
-```sh
-php artisan sleeve:demo-video sync --slot=A
-php artisan sleeve:demo-video sync --slot=B
-php artisan sleeve:demo-video sync --slot=body
-php artisan sleeve:demo-video render
-php artisan sleeve:demo-video status
-```
+Pentru materialele 9:16, prompturile editoriale, comenzile exacte de generare, import și montaj, vezi [ghidul video AI pentru demo](demo-ai-video.md). Cele trei cadre de referință folosesc portrete fictive și marea din demo; CLI-ul le selectează automat pentru sloturile `A`, `B` și `body`. Nu retrimite un slot aflat deja în coadă la fal.
 
 `sync` se poate relua când cererea este încă în coadă; nu trimite o nouă comandă `submit` pentru aceeași cerere. MP4-urile apar în `/demo` numai după import și randare; ruta media funcționează doar în `local`/`testing`. La tariful afișat de fal pentru generarea fără audio ($0.084/secundă), aceste **18 secunde** au un cost estimat de **$1.51**, înaintea eventualelor taxe sau reluări. Un API key lipsă înseamnă **zero clipuri AI generate**, indiferent câte MP4-uri locale există.
 

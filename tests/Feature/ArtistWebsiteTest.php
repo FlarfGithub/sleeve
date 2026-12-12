@@ -145,6 +145,50 @@ final class ArtistWebsiteTest extends TestCase
         $this->assertSame($identity, $this->page($hub)->json('props.identity'));
     }
 
+    public function test_hub_to_vip_reservation_keeps_campaign_and_confirms_the_show_once(): void
+    {
+        $owner = User::factory()->create();
+        $fan = User::factory()->create();
+        $this->actingAs($owner);
+        [$release, $hub] = $this->hub('VIP release');
+        $job = DB::table('release_hubs')->where('release_id', $release)->value('render_job_id');
+        $timeline = DB::table('render_jobs')->where('id', $job)->value('timeline_id');
+        DB::table('media_exports')->insert(['timeline_id' => $timeline, 'render_job_id' => $job,
+            'variant_id' => 'A', 'export_url' => 'exports/fixture.mp4', 'duration_ms' => 15000, 'file_size_bytes' => 123]);
+        $campaign = $this->postJson('/api/v1/releases/'.$release.'/campaign-links', ['job_id' => $job])->assertOk()->json('url');
+        $via = basename($campaign);
+        $id = $this->postJson('/api/v1/shows', ['title' => 'VIP night', 'city' => 'Cluj', 'venue' => 'Hall',
+            'date' => now()->addWeek()->toDateString(), 'kind' => 'proposed', 'fixed_costs' => 100,
+            'deadline' => now()->addDays(3)->toDateString(),
+            'perks' => [['name' => 'Soundcheck', 'capacity' => 1]],
+            'tiers' => [['name' => 'VIP', 'price' => 150, 'capacity' => 1, 'perk_cost' => 10,
+                'perk' => 0, 'includes' => ['Soundcheck']]]])->assertCreated()->json('id');
+        $show = $this->postJson('/api/v1/shows/'.$id.'/publish', self::CONSENT)->assertOk()->json('url');
+        $this->page($hub)->assertJsonPath('props.eventUrl', $show)->assertJsonPath('props.eventKind', 'ticketed');
+        $this->app['auth']->guard()->logout();
+        $this->get($campaign)->assertRedirect($hub.'?via='.$via);
+        $this->page($hub.'?via='.$via)->assertJsonPath('props.eventUrl', $show.'?via='.$via);
+        $this->page($show.'?via='.$via)->assertJsonPath('props.via', $via)
+            ->assertJsonPath('props.show.tiers.0.available', 1)->assertJsonPath('props.show.funding', 'proposed');
+        $this->get($show.'/access?via='.$via)->assertRedirect('/login')
+            ->assertSessionHas('ticket.return', $show.'?via='.$via);
+        $reservation = '/api/v1/show-reservations/'.basename($show);
+        $booking = ['tier' => DB::table('ticket_tiers')->where('event_id', $id)->value('id'), 'quantity' => 1, 'via' => $via];
+        $this->postJson($reservation, $booking)->assertUnauthorized();
+        $this->actingAs($fan)->postJson($reservation, $booking)->assertOk()
+            ->assertJsonPath('passes.0.tier', 'VIP')->assertJsonPath('passes.0.status', 'confirmed');
+        $this->postJson($reservation, $booking)->assertOk()->assertJsonCount(1, 'passes');
+        $this->assertDatabaseCount('reservations', 1);
+        $this->assertDatabaseHas('events', ['id' => $id, 'funding_status' => 'confirmed', 'contribution_cents' => 13500]);
+        $this->assertDatabaseHas('ticket_tiers', ['event_id' => $id, 'sold_count' => 1]);
+        $this->assertDatabaseHas('show_perks', ['event_id' => $id, 'used' => 1]);
+        $this->page($show.'?via='.$via)->assertJsonPath('props.show.funding', 'confirmed')
+            ->assertJsonPath('props.passes.0.status', 'confirmed');
+        $this->assertSame(1, DB::table('campaign_events')->where('event_type', 'reservation')->count());
+        $this->actingAs($owner)->getJson('/api/v1/releases/'.$release.'/hub')->assertOk()
+            ->assertJsonPath('links.0.visits', 1)->assertJsonPath('links.0.reservations', 1);
+    }
+
     private function event(string $title): array
     {
         $id = $this->postJson('/api/v1/events', ['title' => $title, 'city' => 'Cluj', 'venue' => 'Hall',
