@@ -26,7 +26,7 @@ use Inertia\Inertia;
 
 $marketing = fn (string $section) => Inertia::render('Marketing', [
     'section' => $section,
-    'workspaceUrl' => auth()->check() ? (auth()->user()->hasVerifiedEmail() ? '/workspace' : '/verify-email') : null,
+    'workspaceUrl' => auth()->check() ? (auth()->user()->emailVerificationSatisfied() ? '/workspace' : '/verify-email') : null,
     'demoAvailable' => app()->environment(['local', 'testing']),
 ])->toResponse(request())->header('Cache-Control', 'private, no-store');
 

@@ -77,4 +77,9 @@ class User extends Authenticatable implements MustVerifyEmail
     {
         return $this->email_verified_at !== null;
     }
+
+    public function emailVerificationSatisfied(): bool
+    {
+        return ! config('auth.email_verification_required') || $this->hasVerifiedEmail();
+    }
 }

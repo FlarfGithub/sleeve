@@ -5,11 +5,13 @@ namespace Tests\Feature;
 use App\Mail\EmailVerificationMail;
 use App\Mail\PasswordResetMail;
 use App\Models\User;
+use Illuminate\Auth\Notifications\VerifyEmail;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\URL;
 use PragmaRX\Google2FA\Google2FA;
 use Tests\TestCase;
@@ -37,7 +39,7 @@ class AuthenticationTest extends TestCase
         $this->assertNotNull($user->password_changed_at);
         $this->assertTrue(Hash::check(self::LOGIN['password'],$user->password));
         $this->postJson('/api/token/auth/login',self::LOGIN)->assertUnprocessable();
-        $mail = Mail::queued(EmailVerificationMail::class)->sole();
+        $mail = Mail::sent(EmailVerificationMail::class)->sole();
         $mail->assertSeeInHtml('https://studio.example/#verify-email?token='.$mail->token);
         $this->assertDatabaseMissing('email_verification_tokens',['token'=>$mail->token]);
         $this->postJson('/api/token/auth/verify-email',['token'=>$mail->token])->assertOk();
@@ -52,6 +54,95 @@ class AuthenticationTest extends TestCase
         $this->postJson('/api/token/auth/logout')->assertOk();
         Auth::forgetGuards();
         $this->getJson('/api/token/auth/me')->assertUnauthorized();
+    }
+
+    public function test_token_registration_resend_sends_a_fresh_verification_mail(): void
+    {
+        $this->postJson('/api/token/auth/register', self::LOGIN + [
+            'name' => 'Ana',
+            'terms_accepted' => true,
+            'password_confirmation' => self::LOGIN['password'],
+        ])->assertCreated();
+
+        $firstMail = Mail::sent(EmailVerificationMail::class)->sole();
+        $this->postJson('/api/token/auth/resend-verification', [
+            'email' => 'artist@example.org',
+            'captcha_token' => 'test',
+        ])->assertOk();
+
+        $mails = Mail::sent(EmailVerificationMail::class);
+        $this->assertCount(2, $mails);
+        $secondMail = $mails->last();
+
+        $this->postJson('/api/token/auth/verify-email', ['token' => $firstMail->token])->assertUnprocessable();
+        $this->postJson('/api/token/auth/verify-email', ['token' => $secondMail->token])->assertOk();
+    }
+
+    public function test_web_registration_sends_a_working_signed_verification_link(): void
+    {
+        Notification::fake();
+
+        $this->postJson('/api/auth/register', self::LOGIN + [
+            'name' => 'Ana',
+            'password_confirmation' => self::LOGIN['password'],
+            'terms_accepted' => true,
+        ])->assertOk()->assertJsonPath('redirect', '/verify-email');
+
+        $user = User::sole();
+        $verificationUrl = null;
+        Notification::assertSentTo($user, VerifyEmail::class, function ($notification) use ($user, &$verificationUrl) {
+            $verificationUrl = $notification->toMail($user)->actionUrl;
+
+            return true;
+        });
+
+        $this->assertIsString($verificationUrl);
+        $this->get($verificationUrl)->assertRedirect('/workspace');
+        $this->assertTrue($user->refresh()->hasVerifiedEmail());
+    }
+
+    public function test_email_verification_can_be_disabled_without_removing_verification_flow(): void
+    {
+        config(['auth.email_verification_required' => false]);
+        Notification::fake();
+
+        $this->postJson('/api/auth/register', self::LOGIN + [
+            'name' => 'Ana',
+            'password_confirmation' => self::LOGIN['password'],
+            'terms_accepted' => true,
+        ])->assertOk()->assertJsonPath('redirect', '/workspace');
+
+        $webUser = User::where('email', 'artist@example.org')->firstOrFail();
+        $this->assertNull($webUser->email_verified_at);
+        Notification::assertNothingSent();
+        $this->get('/workspace')->assertOk();
+
+        $verificationUrl = URL::temporarySignedRoute('verification.verify', now()->addMinutes(30), [
+            'id' => $webUser->id,
+            'hash' => sha1($webUser->email),
+        ]);
+        $this->get($verificationUrl)->assertRedirect('/workspace');
+        $this->assertNotNull($webUser->fresh()->email_verified_at);
+        $this->postJson('/api/auth/logout')->assertOk();
+        Auth::forgetGuards();
+
+        $credentials = self::LOGIN;
+        $credentials['email'] = 'token@example.org';
+        $this->postJson('/api/token/auth/register', $credentials + [
+            'name' => 'Token Artist',
+            'terms_accepted' => true,
+            'password_confirmation' => self::LOGIN['password'],
+        ])->assertCreated();
+
+        $tokenUser = User::where('email', 'token@example.org')->firstOrFail();
+        $this->assertDatabaseMissing('email_verification_tokens', ['user_id' => $tokenUser->id]);
+        $this->assertNull($tokenUser->email_verified_at);
+        $this->assertFalse($tokenUser->email_verified);
+        Mail::assertNothingOutgoing();
+
+        $token = $this->postJson('/api/token/auth/login', $credentials)->assertOk()->json('token');
+        $this->withToken($token)->getJson('/api/token/auth/me')
+            ->assertOk()->assertJsonPath('user.email_verified', false);
     }
 
     private function artist():User {

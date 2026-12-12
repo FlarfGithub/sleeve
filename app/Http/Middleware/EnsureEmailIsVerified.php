@@ -13,7 +13,7 @@ class EnsureEmailIsVerified
      */
     public function handle(Request $request, Closure $next): Response
     {
-        if (!$request->user() || !$request->user()->email_verified) {
+        if (!$request->user() || !$request->user()->emailVerificationSatisfied()) {
             return response()->json([
                 'message' => 'Adresa de email nu este verificată.',
                 'email_verified' => false,

@@ -29,7 +29,7 @@ php artisan optimize
 
 ## Variabile
 
-`APP_ENV=production`, `APP_DEBUG=false`, `APP_URL`, `FRONTEND_URL` (aceeași origine HTTPS), `SESSION_SECURE_COOKIE=true`, `MAIL_*`, `HCAPTCHA_SITE_KEY`, `HCAPTCHA_SECRET`, `HCAPTCHA_ALLOW_LOCAL_BYPASS=false`. Autorizează hostname-ul Cloud și domeniul final în hCaptcha. Păstrează cheia `APP_KEY` existentă la redeploy; pentru un mediu nou generează una proprie și salveaz-o în environment. Nu utiliza cheia sau tokenul publicate anterior în exemplul din repository.
+`APP_ENV=production`, `APP_DEBUG=false`, `APP_URL`, `FRONTEND_URL` (aceeași origine HTTPS), `SESSION_SECURE_COOKIE=true`, `MAIL_*`, `EMAIL_VERIFICATION_REQUIRED=false` (temporar; setează `true` pentru a reactiva verificarea), `HCAPTCHA_SITE_KEY`, `HCAPTCHA_SECRET`, `HCAPTCHA_ALLOW_LOCAL_BYPASS=false`. Autorizează hostname-ul Cloud și domeniul final în hCaptcha. Păstrează cheia `APP_KEY` existentă la redeploy; pentru un mediu nou generează una proprie și salveaz-o în environment. Nu utiliza cheia sau tokenul publicate anterior în exemplul din repository.
 
 AI: `SLEEVE_AI_MODE=fal`, `FAL_KEY`, `SLEEVE_AI_ACCESS_TOKEN` privat și aleator, `SLEEVE_AI_FALLBACK=error`. `GEMINI_API_KEY` și `GROQ_API_KEY` activează furnizorii respectivi. Configurarea cheilor nu verifică disponibilitatea modelelor sau quota; operațiile plătite necesită acord explicit în interfață. `php artisan config:clear` reîncarcă variabilele local; Cloud regenerează cache-ul în deploy command.
 

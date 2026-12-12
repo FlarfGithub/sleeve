@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Middleware\CloudHealthTrustHosts;
+use App\Http\Middleware\RequireEmailVerification;
 use App\Http\Middleware\SecurityHeaders;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -19,6 +20,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->append(SecurityHeaders::class);
         $middleware->web(append: [Inertia\Middleware::class]);
         $middleware->redirectUsersTo('/workspace');
+        $middleware->alias(['verified' => RequireEmailVerification::class]);
         $middleware->trustHosts(at: fn () => app()->environment(['local', 'testing']) ? ['^localhost$', '^127\.0\.0\.1$'] : ['^'.preg_quote(parse_url(config('app.url'), PHP_URL_HOST) ?: 'localhost', '/').'$'], subdomains: false);
         $middleware->replace(
             TrustHosts::class,
