@@ -156,11 +156,13 @@ class DemoController extends Controller
                 ]);
             }
             $funded = $event->current_funded_eur + $tier->price_eur;
+            $feeCents = (int) DB::table('ticket_tiers')->where('event_id', $event->id)
+                ->selectRaw('coalesce(sum(sold_count * platform_fee_cents), 0) as total')->value('total');
             DB::table('events')
                 ->where('id', $event->id)
                 ->update([
                     'current_funded_eur' => $funded,
-                    'status' => $funded >= $event->target_budget_eur
+                    'status' => $funded * 100 - $feeCents >= $event->target_budget_eur * 100
                             ? 'confirmed'
                             : $event->status,
                 ]);

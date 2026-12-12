@@ -92,6 +92,7 @@ async function setImage(file: File) {
   const url = URL.createObjectURL(file);
   const img = new Image();
   img.src = url;
+  const previousReady = draft.artworkReady;
   draft.artworkReady = false;
   reading.value = true;
   try {
@@ -107,7 +108,7 @@ async function setImage(file: File) {
     revoke(url);
     artError.value = true;
   } finally {
-    draft.artworkReady = true;
+    draft.artworkReady = artError.value ? previousReady : true;
     reading.value = false;
   }
 }
@@ -326,7 +327,7 @@ function publish() {
               </p>
             </div>
           </fieldset>
-          <p v-if="!valid" class="problem" role="alert">
+          <p v-if="!data.published && !valid" class="problem" role="alert">
             {{ tr(
               'Check the track, cover, title, artist and date. Choose at least one platform.',
               'Verifică piesa, coperta, titlul, artistul și data. Alege cel puțin o platformă.',
@@ -352,9 +353,10 @@ function publish() {
           <Button
             v-else
             size="lg"
-            form="metadata"
-            type="submit"
-            :disabled="busy || !valid"
+            :form="data.published ? undefined : 'metadata'"
+            :type="data.published ? 'button' : 'submit'"
+            :disabled="busy || (!data.published && !valid)"
+            @click="data.published && emit('go', 1)"
             >{{ data.published ? tr(
               'Open Jackpot',
               'Deschide Jackpot',

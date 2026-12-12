@@ -124,10 +124,10 @@ const seats = computed(() =>
         </div>
         <p class="hint mt-5">
           {{ tr(
-            `Confirmation depends on gross revenue. The balance accounts for the fee and the ${euro(data.event.target)} venue budget.`,
-            `Confirmarea depinde de încasările brute. Soldul include comisionul și bugetul sălii de ${euro(data.event.target)}.`,
-            `La confirmación depende de los ingresos brutos. El saldo incluye la comisión y el presupuesto de la sala de ${euro(data.event.target)}.`,
-            `La confirmation dépend des recettes brutes. Le solde tient compte de la commission et du budget de la salle de ${euro(data.event.target)}.`,
+            `Confirmation requires net income after the 5% fee to cover the ${euro(data.event.target)} venue budget. Payments are simulated.`,
+            `Concertul se confirmă când netul după comisionul de 5% acoperă bugetul sălii de ${euro(data.event.target)}. Plățile sunt simulate.`,
+            `La confirmación requiere ingresos netos después de la comisión del 5 % para cubrir el presupuesto de ${euro(data.event.target)}. Los pagos son simulados.`,
+            `La confirmation exige un revenu net après la commission de 5 % couvrant le budget de ${euro(data.event.target)}. Les paiements sont simulés.`,
           ) }}
         </p>
       </div>

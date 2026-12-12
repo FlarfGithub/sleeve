@@ -188,7 +188,7 @@ const steps = computed(() => [
           /></span>
           <strong>{{ funded }}%</strong
           ><span class="hint"
-            >{{ euro(data.event.funded) }} {{ tr('of', 'din', 'de', 'sur') }} {{ euro(data.event.target) }}</span
+            >{{ euro(amounts(data.event).net) }} {{ tr('net of', 'net din', 'net de', 'net sur') }} {{ euro(data.event.target) }}</span
           >
           <svg
             viewBox="0 0 72 72"

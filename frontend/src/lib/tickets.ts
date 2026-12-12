@@ -17,6 +17,6 @@ export function amounts(event: Concert) {
     net,
     balance: Math.round((net - event.target) * 100) / 100,
     percent:
-      event.target > 0 ? Math.floor((event.funded / event.target) * 100) : 0,
+      event.target > 0 ? Math.floor((net / event.target) * 100) : 0,
   };
 }

@@ -6,7 +6,7 @@
     {"id":1,"label":"A","hook":"Era să tai versul ăsta din refren.","retained":82,"chorus":64,"clicks":218},
     {"id":2,"label":"B","hook":"București, ora 03:17.","retained":51,"chorus":32,"clicks":94}
   ],
-  "event":{"city":"București","venue":"Club Atlas","date":"2027-02-19","target":1000,"funded":940,"fees":47,"status":"proposed"},
+  "event":{"city":"București","venue":"Club Atlas","date":"2027-02-19","target":940,"funded":940,"fees":47,"status":"proposed"},
   "tiers":[
     {"id":1,"name":"Early Bird","price":15,"capacity":16,"sold":16},
     {"id":2,"name":"General","price":25,"capacity":40,"sold":28},

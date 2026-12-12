@@ -40,7 +40,8 @@ export function mock(initial: State): Store {
         const e = state.event;
         e.funded += tier.price;
         e.fees = Math.round((e.fees + tier.price * 0.05) * 100) / 100;
-        if (e.funded >= e.target) e.status = "confirmed";
+        if (Math.round((e.funded - e.fees) * 100) >= e.target * 100)
+          e.status = "confirmed";
       }
       return structuredClone(state);
     },

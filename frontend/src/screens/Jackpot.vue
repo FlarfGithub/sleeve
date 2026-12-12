@@ -407,7 +407,7 @@ onBeforeUnmount(() => {
           >
           <Button
             class="bg-white text-navy hover:bg-ice-blue"
-            @click="$emit('go', 2, variant.id)"
+            @click="$emit('go', 4, variant.id)"
             >{{ tr('View artist page', 'Vezi pagina artistei', 'Ver página del artista', 'Voir la page de l’artiste') }} <ArrowUpRight
           /></Button>
         </div>

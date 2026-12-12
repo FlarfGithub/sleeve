@@ -33,7 +33,7 @@ const percent = computed(() => amounts(props.event).percent);
     >
     <div class="between mt-8">
       <strong class="text-2xl tracking-tight">{{ percent }}%</strong
-      ><span>{{ euro(event.funded) }} {{ tr('of', 'din', 'de', 'sur') }} {{ euro(event.target) }}</span>
+      ><span>{{ euro(amounts(event).net) }} {{ tr('net of', 'net din', 'net de', 'net sur') }} {{ euro(event.target) }}</span>
     </div>
     <Progress
       class="mt-2 bg-white/25"

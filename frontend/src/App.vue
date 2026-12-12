@@ -2,6 +2,7 @@
 import { tr } from "@/lib/i18n";
 import LanguagePicker from "@/components/LanguagePicker.vue";
 import { demoError, euro } from "@/lib/demoCopy";
+import { amounts } from "@/lib/tickets";
 import {
   ref,
   computed,
@@ -291,7 +292,7 @@ async function send(action: Action) {
                   >
                   <DropdownMenuItem @select="go(3)"
                     ><Ticket />{{ state.event.venue }} ·
-                    {{ euro(state.event.funded) }} {{ tr('of', 'din', 'de', 'sur') }} {{ euro(state.event.target) }}</DropdownMenuItem
+                    {{ euro(amounts(state.event).net) }} {{ tr('net of', 'net din', 'net de', 'net sur') }} {{ euro(state.event.target) }}</DropdownMenuItem
                   >
                 </DropdownMenuContent>
               </DropdownMenu>

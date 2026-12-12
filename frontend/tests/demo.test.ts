@@ -27,26 +27,36 @@ test("Duplicate requests count once, GA keeps the event proposed", async () => {
   assert.equal(state.event.fees, 48.25);
 });
 
-test("Ticket totals separate gross confirmation, payout and venue costs", async () => {
+test("Ticket confirmation and funding use net revenue after fees", async () => {
   const store = mock(demo);
   assert.deepEqual(amounts(demo.event), {
     net: 893,
-    balance: -107,
-    percent: 94,
+    balance: -47,
+    percent: 95,
   });
   const { event } = await store.send({
     path: "reservations",
     tierId: 3,
     sourceVideoId: 2,
   });
-  assert.deepEqual(amounts(event), { net: 950, balance: -50, percent: 100 });
+  assert.deepEqual(amounts(event), { net: 950, balance: 10, percent: 101 });
   const extra = await store.send({ path: "reservations", tierId: 2 });
   assert.deepEqual(amounts(extra.event), {
     net: 973.75,
-    balance: -26.25,
-    percent: 102,
+    balance: 33.75,
+    percent: 103,
   });
   assert.equal(extra.event.status, "confirmed");
+});
+
+test("Gross funding alone does not confirm a concert", async () => {
+  const fixture = structuredClone(demo);
+  fixture.event.target = 980;
+  const state = await mock(fixture).send({ path: "reservations", tierId: 3 });
+  assert.equal(state.event.funded, 1000);
+  assert.equal(state.event.fees, 50);
+  assert.equal(state.event.status, "proposed");
+  assert.equal(amounts(state.event).balance, -30);
 });
 
 test("Demand rows include new cities and sort by fan count", async () => {
