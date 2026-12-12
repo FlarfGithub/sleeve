@@ -22,6 +22,36 @@ class AlbumEngineTest extends TestCase
 
     }
 
+    public function test_assisted_cover_reopens_with_private_original_layers_and_direct_upload_clears_them(): void
+    {
+        $this->actingAs($owner = User::factory()->create());
+        $base = '/api/workspace/albums';
+        $id = $this->postJson($base, ['title'=>'Ferry', 'artist'=>'Mira'])->assertCreated()->json('id');
+        $url = "$base/$id";
+        $photo = UploadedFile::fake()->image('portrait.jpg', 800, 600);
+        $this->postJson("$url/cover", ['cover'=>UploadedFile::fake()->image('final.png',640,640),'photo'=>$photo])
+            ->assertUnprocessable()->assertJsonValidationErrors('design');
+        $source = hash_file('sha256', $photo->getRealPath());
+        $logo = UploadedFile::fake()->image('logo.png', 160, 120);
+        $mark = hash_file('sha256', $logo->getRealPath());
+        $design = ['version'=>1,'grid'=>'flyer','typography'=>'type','background'=>'#112233','ink'=>'#ffffff',
+            'showType'=>true,'grain'=>24,'focalX'=>0.7,'focalY'=>0.5,'titleOffset'=>0];
+        $this->post("$url/cover", ['cover'=>UploadedFile::fake()->image('sleeve.png',1600,1600),
+            'design'=>json_encode($design), 'photo'=>$photo, 'logo'=>$logo])->assertOk()->assertJsonPath('cover_design.layout.grid','flyer');
+        $this->getJson($url)->assertJsonPath('cover_design.layout.focalX',0.7)
+            ->assertJsonPath('cover_design.has_photo',true)->assertJsonPath('cover_design.has_logo',true)
+            ->assertJsonMissingPath('cover_design.photo_path');
+        $layer = $this->get("$url/cover/layers/photo")->assertOk();
+        $this->assertSame($source, hash_file('sha256', $layer->baseResponse->getFile()->getPathname()));
+        $logoLayer = $this->get("$url/cover/layers/logo")->assertOk();
+        $this->assertSame($mark, hash_file('sha256', $logoLayer->baseResponse->getFile()->getPathname()));
+        $this->actingAs(User::factory()->create())->get("$url/cover/layers/photo")->assertNotFound();
+        $this->actingAs($owner)->post("$url/cover", ['cover'=>UploadedFile::fake()->image('final.png',640,640)])->assertOk()
+            ->assertJsonPath('cover_design',null);
+        $this->get("$url/cover/layers/photo")->assertNotFound();
+        $this->assertCount(1, Storage::disk('local')->allFiles("albums/$id"));
+    }
+
     public function test_album_cover_ai_is_private_and_mock_never_calls_a_provider(): void
     {
         \Illuminate\Support\Facades\Http::fake();

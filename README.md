@@ -32,7 +32,7 @@ The active AI gateway uses mock mode by default and optionally fal. The provider
 
 ## Development
 
-Laravel + Inertia, Vue 3/TypeScript + Tailwind, PostgreSQL 17, private local storage, FFmpeg and Docker Compose. WaveSurfer powers audio playback. The connected Album Engine offers a Canvas cover editor with local presets, square PNG export and optional fal backgrounds. Persisted layers and masked edits are planned; see the [album guide](docs/album-engine.md).
+Laravel + Inertia, Vue 3/TypeScript + Tailwind, PostgreSQL 17, private local storage, FFmpeg and Docker Compose. WaveSurfer powers audio playback. The connected Album Engine offers a Canvas cover editor with local presets, square PNG export and optional fal backgrounds. Saved designs retain editable layers; masked edits and revision history are planned; see the [album guide](docs/album-engine.md).
 
 **flarf (flarf0039) administers the `main` branch.**
 

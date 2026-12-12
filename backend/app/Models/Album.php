@@ -13,6 +13,13 @@ class Album extends Model
 
     protected $fillable = ['title', 'artist', 'release_date'];
 
+    protected $casts = ['cover_design' => 'array'];
+
+    public function coverFiles(): array
+    {
+        return array_values(array_filter([$this->cover_path, $this->cover_design['photo'] ?? null, $this->cover_design['logo'] ?? null]));
+    }
+
     public function tracks(): HasMany
     {
         return $this->hasMany(AlbumTrack::class)->orderBy('position');
@@ -48,6 +55,11 @@ class Album extends Model
         return [
             'status' => $issues || ! $this->ready_at ? 'draft' : 'ready',
             'has_cover' => $hasCover,
+            'cover_design' => $this->cover_design ? [
+                'layout' => $this->cover_design['layout'],
+                'has_photo' => isset($this->cover_design['photo']),
+                'has_logo' => isset($this->cover_design['logo']),
+            ] : null,
             'distribution' => \App\Services\SimulatedDistribution::receipt($this->demo_distributed_at),
             'tracks' => $this->tracks->toArray(),
             'duration_ms' => $this->tracks->sum('duration_ms'),

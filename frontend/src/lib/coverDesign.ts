@@ -11,6 +11,9 @@ export type Design = {
   grid: Preset; typography: Preset; background: string; ink: string; showType: boolean;
   grain: number; focalX: number; focalY: number; titleOffset: number;
 };
+export type CoverDocument = { layout: Design & { version: 1 }; has_photo: boolean; has_logo: boolean };
+export type CoverDraft = { layout: CoverDocument['layout']; photo?: Blob; logo?: Blob };
+
 export function preset(id: Preset): Design {
   const { background, ink, grain, showType } = templates[id];
   return { grid: id, typography: id, background, ink, grain, showType, focalX: .5, focalY: .5, titleOffset: 0 };

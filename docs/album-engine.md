@@ -12,9 +12,11 @@ From a selected release in `/workspace`, choose **Import from Album Engine**. `P
 
 ## Artwork in the connected workspace
 
-Save album details first. **Upload finished cover** stores the original JPG/PNG bytes and shows the full cover and a 64 px proof; approval is still a separate step. **Make it with Sleeve** gives three coded compositions and a blank canvas. Try another typography, move the title, change ink and grain, or adjust the image crop. An optional original logo is composited last, at a fixed placement and aspect ratio, independently of grain and typography. The editor flags a title that does not fit and low-resolution imagery. Download or explicitly save the 1600 × 1600 PNG. Saving replaces the private cover and resets readiness. Draft layers, source images and preset choices are temporary; the saved PNG is the only persisted artwork from this route.
+For an existing install, apply `php artisan migrate` from `backend/` before opening the editor. The new migration adds a nullable layout document without rewriting existing covers.
 
-The optional **AI background · fal** sends only the entered text brief after explicit consent. Set `SLEEVE_AI_MODE=fal`, include `fal` in `SLEEVE_AI_WORKSPACE_PROVIDERS`, and configure `FAL_KEY` server-side. The latest job ID is scoped to the album and owner, and can be checked for up to one hour. A result is a candidate: choose **Use background** and then **Save as album cover**. The browser must be able to load the fal image with CORS to draw it on an exportable canvas. If this fails or the provider is disabled, use a local image or the presets. In `mock`, no remote image is generated. Neither a photo nor a logo is sent to fal. References, masks and saved layer revisions are not part of this demo implementation.
+Save album details first. **Upload finished cover** stores the original JPG/PNG bytes and shows the full cover and a 64 px proof; approval is still a separate step. **Make it with Sleeve** gives three coded compositions and a blank canvas. Try another typography, move the title, change ink and grain, or adjust the image crop. An optional original logo is composited last, at a fixed placement and aspect ratio, independently of grain and typography. The editor flags a title that does not fit and low-resolution imagery. Download or explicitly save the 1600 × 1600 PNG. Saving replaces the private cover and resets readiness. Saving also records the versioned layout and original photo/logo bytes in private storage. Reopen **Make it with Sleeve** after refresh to resume the saved design. Unsaved edits are temporary; replacing the cover with a finished file discards the prior editable design.
+
+The optional **AI background · fal** sends only the entered text brief after explicit consent. Set `SLEEVE_AI_MODE=fal`, include `fal` in `SLEEVE_AI_WORKSPACE_PROVIDERS`, and configure `FAL_KEY` server-side. The latest job ID is scoped to the album and owner, and can be checked for up to one hour. A result is a candidate: choose **Use background** and then **Save as album cover**. The browser must be able to load the fal image with CORS to draw it on an exportable canvas. If this fails or the provider is disabled, use a local image or the presets. In `mock`, no remote image is generated. Neither a photo nor a logo is sent to fal. References, masks and historical approved revisions are not part of this demo implementation.
 
 ## Standalone editor
 
@@ -50,7 +52,8 @@ Use a configured Laravel instance with the Sanctum token and album migrations ap
 | GET | `/` | Owner's summaries under `data`, most recently edited first |
 | POST | `/` | `title`, `artist` (1-160 characters), optional `release_date` (`YYYY-MM-DD`); 201 |
 | GET, PATCH, DELETE | `/{album}` | Preview, partial metadata update, or delete with files (204) |
-| POST, GET | `/{album}/cover` | Multipart `cover` replaces artwork; GET returns private image |
+| POST, GET | `/{album}/cover` | Multipart `cover` replaces artwork. Assisted saves add JSON `design` (schema version 1) and optional `photo`/`logo`. GET returns the private square export. |
+| GET | `/{album}/cover/layers/{layer}` | Private original `photo` or `logo` from the current saved design. |
 | POST | `/{album}/tracks` | Multipart `title`, `audio`, optional UUID `upload_id`. Appends one track (201). Replaying the same ID on the same album while the track exists returns the current album (200) without changing approval or track order. |
 | PATCH, DELETE | `/{album}/tracks/{track}` | Rename with `title`, or delete and compact positions |
 | PUT | `/{album}/tracks/order` | `{"track_ids":[3,1,2]}`: every current integer track ID exactly once |

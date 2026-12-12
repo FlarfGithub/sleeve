@@ -93,7 +93,7 @@ class AlbumController
     {
         DB::transaction(function () use ($request, $album) {
             $record = $this->owned($request)->lockForUpdate()->findOrFail($album);
-            $paths = $record->tracks->pluck('audio_path')->push($record->cover_path)->filter()->all();
+            $paths = $record->tracks->pluck('audio_path')->merge($record->coverFiles())->all();
             $record->delete();
             DB::afterCommit(fn () => Storage::disk('local')->delete($paths));
         });
@@ -104,19 +104,64 @@ class AlbumController
     public function uploadCover(Request $request, int $album): array
     {
         $this->owned($request)->findOrFail($album);
-        $file = $request->validate([
+        $input = $request->validate([
             'cover' => 'required|file|max:10240|mimetypes:image/jpeg,image/png|dimensions:ratio=1/1,min_width=300,max_width=5000',
-        ])['cover'];
-        if (! @imagecreatefromstring($file->get())) {
-            throw ValidationException::withMessages(['cover' => 'Unreadable cover image.']);
+            'design' => 'required_with:photo,logo|filled|json|max:2048',
+            'photo' => 'file|max:10240|mimetypes:image/jpeg,image/png,image/webp|dimensions:max_width=6000,max_height=6000',
+            'logo' => 'file|max:10240|mimetypes:image/jpeg,image/png|dimensions:max_width=6000,max_height=6000',
+        ]);
+        $design = null;
+        if (isset($input['design'])) {
+            $design = \Illuminate\Support\Facades\Validator::make(['layout' => json_decode($input['design'], true)], [
+                'layout' => 'required|array:version,grid,typography,background,ink,showType,grain,focalX,focalY,titleOffset',
+                'layout.version' => 'required|integer|in:1',
+                'layout.grid' => 'required|in:portrait,flyer,type,blank',
+                'layout.typography' => 'required|in:portrait,flyer,type,blank',
+                'layout.background' => 'required|regex:/^#[0-9a-fA-F]{6}$/D',
+                'layout.ink' => 'required|regex:/^#[0-9a-fA-F]{6}$/D',
+                'layout.showType' => 'required|boolean',
+                'layout.grain' => 'required|integer|between:0,70',
+                'layout.focalX' => 'required|numeric|between:0,1',
+                'layout.focalY' => 'required|numeric|between:0,1',
+                'layout.titleOffset' => 'required|numeric|between:-0.07,0.07',
+            ])->validate();
+            $size = getimagesize($input['cover']->getRealPath());
+            if ($input['cover']->getMimeType() !== 'image/png' || $size[0] !== 1600 || $size[1] !== 1600) {
+                throw ValidationException::withMessages(['cover' => 'Use the 1600 × 1600 PNG export for an assisted design.']);
+            }
+        }
+        foreach (['cover', 'photo', 'logo'] as $layer) {
+            if (isset($input[$layer]) && ! @imagecreatefromstring($input[$layer]->get())) {
+                throw ValidationException::withMessages([$layer => 'Unreadable cover image.']);
+            }
         }
 
-        return $this->change($request, $album, function (Album $record, string $path) {
-            if ($old = $record->cover_path) {
-                DB::afterCommit(fn () => Storage::disk('local')->delete($old));
+        $stored = [];
+        try {
+            foreach (['photo', 'logo'] as $layer) {
+                if (isset($input[$layer])) {
+                    $path = $input[$layer]->store("albums/$album", 'local');
+                    abort_unless($path, 503, 'Could not save the artwork layer.');
+                    $stored[$layer] = $path;
+                }
             }
-            $record->cover_path = $path;
-        }, $file);
+            return $this->change($request, $album, function (Album $record, string $path) use ($design, $stored) {
+                $old = $record->coverFiles();
+                DB::afterCommit(fn () => Storage::disk('local')->delete($old));
+                $record->cover_path = $path;
+                $record->cover_design = $design === null ? null : $design + $stored;
+            }, $input['cover']);
+        } catch (Throwable $e) {
+            Storage::disk('local')->delete(array_values($stored));
+            throw $e;
+        }
+    }
+
+    public function coverLayer(Request $request, int $album, string $layer): BinaryFileResponse
+    {
+        $record = $this->owned($request)->findOrFail($album);
+
+        return $this->media->send($record->cover_design[$layer] ?? null);
     }
 
     public function cover(Request $request, int $album): BinaryFileResponse

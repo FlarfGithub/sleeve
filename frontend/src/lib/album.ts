@@ -1,3 +1,4 @@
+import type { CoverDocument } from "./coverDesign";
 import type { Distribution } from "./distribution";
 export type Details = { title: string; artist: string; release_date: string | null };
 export type Summary = Details & { id: number; status: "draft" | "ready" };
@@ -5,6 +6,7 @@ export type Track = { id: number; position: number; title: string; duration_ms: 
 export type Album = Summary & {
   tracks: Track[];
   has_cover: boolean;
+  cover_design?: CoverDocument | null;
   issues: Record<string, string>;
   duration_ms: number;
   distribution: Distribution;

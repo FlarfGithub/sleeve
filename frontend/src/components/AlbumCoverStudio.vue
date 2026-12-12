@@ -1,14 +1,16 @@
 <script setup lang="ts">
 import { computed, onMounted, onBeforeUnmount, ref, shallowRef, watchEffect } from 'vue';
 import { Download, Save, Sparkles, Undo2 } from '@lucide/vue';
-import { draw, outputSize, preset, templates, type Preset } from '@/lib/coverDesign';
+import { draw, outputSize, preset, templates, type Preset, type CoverDocument, type CoverDraft } from '@/lib/coverDesign';
 import { request } from '@/lib/session';
 import type { AiOptions, AiResult } from '@/lib/workspaceAi';
 
-const props = defineProps<{ endpoint: string; title: string; artist: string; disabled: boolean }>();
-const emit = defineEmits<{ save: [Blob] }>();
+const props = defineProps<{ endpoint: string; title: string; artist: string; disabled: boolean; saved?: CoverDocument | null }>();
+const emit = defineEmits<{ save: [Blob, CoverDraft] }>();
 const names: Record<Preset, string> = { portrait: 'Documentary portrait', flyer: 'Photocopied flyer', type: 'Typography-led', blank: 'Blank canvas' };
-const design = ref(preset('portrait'));
+const design = ref(props.saved ? { ...props.saved.layout } : preset('portrait'));
+const layers: Pick<CoverDraft, 'photo' | 'logo'> = {};
+const restoreFailed = ref(false);
 const undo = shallowRef<typeof design.value>();
 const photo = shallowRef<HTMLImageElement>();
 const logo = shallowRef<HTMLImageElement>();
@@ -26,7 +28,7 @@ const aiBusy = ref(false);
 const job = ref<string>();
 const candidate = ref('');
 const aiStatus = ref('');
-const canExport = computed(() => !props.disabled && !loading.value && !exporting.value && report.value.fits && (design.value.showType || photo.value || logo.value));
+const canExport = computed(() => !props.disabled && !restoreFailed.value && !loading.value && !exporting.value && report.value.fits && (design.value.showType || photo.value || logo.value));
 let alive = true;
 onBeforeUnmount(() => { alive = false; });
 
@@ -59,24 +61,57 @@ async function localImage(event: Event, layer: 'photo' | 'logo') {
     error.value = 'Choose a JPG or PNG up to 10 MB.';
     return;
   }
-  const url = URL.createObjectURL(file);
-  await setImage(url, layer);
-  URL.revokeObjectURL(url);
+  loading.value = true;
+  try { await installLayer(file, layer); }
+  catch { error.value = 'Could not read the layer. The current design is unchanged.'; }
+  finally { loading.value = false; }
 }
-async function setImage(url: string, layer: 'photo' | 'logo', remote = false) {
+
+async function installLayer(blob: Blob, layer: 'photo' | 'logo') {
+  if (!['image/png','image/jpeg','image/webp'].includes(blob.type) || blob.size > 10 * 1024 * 1024) throw new Error('Invalid layer.');
+  const url = URL.createObjectURL(blob);
+  try {
+    const image = new Image();
+    image.src = url;
+    await image.decode();
+    if (Math.max(image.naturalWidth,image.naturalHeight) > 6000) throw new Error('Image dimensions exceed 6000 px.');
+    if (!alive) return;
+    layers[layer] = blob;
+    (layer === 'photo' ? photo : logo).value = image;
+  } finally { URL.revokeObjectURL(url); }
+}
+
+function removeLayer(layer: 'photo' | 'logo') {
+  delete layers[layer];
+  (layer === 'photo' ? photo : logo).value = undefined;
+}
+
+async function downloadLayer(url: string, layer: 'photo' | 'logo') {
+  const response = await fetch(url, { credentials: 'same-origin', redirect: 'error', cache: 'no-store', referrerPolicy: 'no-referrer', signal: AbortSignal.timeout(15000) });
+  if (!response.ok) throw new Error('Layer unavailable.');
+  if (Number(response.headers.get('Content-Length')) > 10 * 1024 * 1024) throw new Error('Layer exceeds 10 MB.');
+  await installLayer(await response.blob(), layer);
+}
+
+async function restoreLayers() {
+  if (!props.saved || loading.value) return;
+  loading.value = true;
+  restoreFailed.value = false;
+  try {
+    for (const layer of ['photo', 'logo'] as const) {
+      if (props.saved[`has_${layer}`]) await downloadLayer(`${props.endpoint}/cover/layers/${layer}`, layer);
+    }
+  } catch { restoreFailed.value = true; }
+  finally { loading.value = false; }
+}
+
+async function useCandidate() {
   if (loading.value) return;
   loading.value = true;
   error.value = '';
-  const image = new Image();
-  if (remote) { image.crossOrigin = 'anonymous'; image.referrerPolicy = 'no-referrer'; }
-  image.src = url;
-  try {
-    await image.decode();
-    if (Math.max(image.naturalWidth,image.naturalHeight) > 6000) throw new Error('Image dimensions must be at most 6000 px per side.');
-    if (alive) (layer === 'photo' ? photo : logo).value = image;
-  } catch (e) {
-    error.value = remote ? 'Could not load the fal image into the editor. The current design is unchanged.' : (e instanceof Error ? e.message : 'Unreadable image.');
-  } finally { loading.value = false; }
+  try { await downloadLayer(candidate.value, 'photo'); }
+  catch { error.value = 'Could not load the fal image. The current design is unchanged.'; }
+  finally { loading.value = false; }
 }
 
 async function exportPng(save: boolean) {
@@ -92,7 +127,7 @@ async function exportPng(save: boolean) {
     const blob = await new Promise<Blob | null>(resolve => canvas.toBlob(resolve, 'image/png'));
     if (!blob) throw new Error('PNG export failed.');
     if (!alive) return;
-    if (save) emit('save', blob);
+    if (save) emit('save', blob, { layout: { ...design.value, version: 1 }, ...layers });
     else {
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
@@ -106,11 +141,11 @@ async function exportPng(save: boolean) {
 async function options() {
   aiError.value = '';
   try {
-    ai.value = await request<AiOptions>(props.endpoint);
+    ai.value = await request<AiOptions>(`${props.endpoint}/ai`);
     job.value = ai.value.coverId;
   } catch { aiError.value = 'AI settings unavailable. Local editing still works.'; }
 }
-onMounted(options);
+onMounted(() => { void options(); void restoreLayers(); });
 async function callAi() {
   if (aiBusy.value || ai.value?.mode !== 'live' || !ai.value.actions['cover-draft'] || !consent.value) return;
   if (!job.value && !prompt.value.trim()) return;
@@ -119,7 +154,7 @@ async function callAi() {
   consent.value = false;
   aiError.value = '';
   try {
-    const response = await request<AiResult>(`${props.endpoint}/cover-draft${checking ? `/${job.value}` : ''}`, 'POST',
+    const response = await request<AiResult>(`${props.endpoint}/ai/cover-draft${checking ? `/${job.value}` : ''}`, 'POST',
       checking ? {consent:true} : {consent:true, prompt: `${prompt.value.trim()}\nSquare album illustration. No text, typography or logo.`});
     if (response.requestId) job.value = response.requestId;
     aiStatus.value = ({ IN_QUEUE: 'Queued', IN_PROGRESS: 'Generating', FAILED: 'Generation failed', COMPLETED: 'Candidate ready' })[response.status];
@@ -132,7 +167,8 @@ async function callAi() {
 <template>
   <section class="studio" aria-label="Make it with Sleeve">
     <div class="proofs"><canvas ref="proof" width="480" height="480" aria-label="Square cover proof" role="img" /><canvas ref="thumbnail" width="64" height="64" aria-label="64 pixel thumbnail" role="img" /></div>
-    <fieldset :disabled="disabled || exporting">
+    <p v-if="restoreFailed" role="alert">Could not reopen the saved layers. <button type="button" @click="restoreLayers">Retry</button></p>
+    <fieldset :disabled="disabled || exporting || loading || restoreFailed">
       <legend>Composition proposals</legend>
       <div class="actions">
         <button v-for="(_, key) in templates" :key="key" type="button" :aria-pressed="design.grid === key" @click="choose(key)">{{ names[key] }}</button>
@@ -151,8 +187,8 @@ async function callAi() {
         <label v-if="photo">Vertical crop <input type="range" min="0" max="1" step=".01" v-model.number="design.focalY" /></label>
       </div>
       <div class="actions">
-        <button v-if="photo" type="button" :disabled="loading" @click="photo = undefined">Remove image</button>
-        <button v-if="logo" type="button" :disabled="loading" @click="logo = undefined">Remove logo</button>
+        <button v-if="photo" type="button" :disabled="loading" @click="removeLayer('photo')">Remove image</button>
+        <button v-if="logo" type="button" :disabled="loading" @click="removeLayer('logo')">Remove logo</button>
       </div>
       <details>
         <summary><Sparkles :size="16" /> AI background · fal</summary>
@@ -169,7 +205,7 @@ async function callAi() {
           <p v-if="aiStatus" role="status">{{ aiStatus }}</p>
           <template v-if="candidate">
             <img class="candidate" :src="candidate" alt="fal candidate background" referrerpolicy="no-referrer" />
-            <button type="button" :disabled="loading" @click="setImage(candidate, 'photo', true)">Use background</button>
+            <button type="button" :disabled="loading" @click="useCandidate">Use background</button>
           </template>
         </template>
         <button v-else-if="aiError" type="button" @click="options">Retry AI settings</button>
@@ -182,7 +218,7 @@ async function callAi() {
         <button type="button" :disabled="!canExport" @click="exportPng(true)"><Save :size="16" /> Save as album cover</button>
       </div>
     </fieldset>
-    <small>Only the square PNG is saved to the album. Editor layers are temporary in this demo.</small>
+
   </section>
 </template>
 
