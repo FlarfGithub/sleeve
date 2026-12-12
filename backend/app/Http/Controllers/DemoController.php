@@ -1,0 +1,136 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
+
+class DemoController extends Controller
+{
+    public function state(): array
+    {
+        $release = DB::table('releases')->orderBy('id')->firstOrFail();
+        $event = DB::table('events')->orderBy('id')->firstOrFail();
+        $tiers = DB::table('ticket_tiers')
+            ->where('event_id', $event->id)
+            ->orderBy('id')
+            ->get();
+
+        return [
+            'artist' => DB::table('artists')
+                ->where('id', $release->artist_id)
+                ->value('name'),
+            'title' => $release->title,
+            'published' => (bool) $release->published,
+            'variants' => DB::table('jackpot_videos')
+                ->where('release_id', $release->id)
+                ->orderBy('id')
+                ->get([
+                    'id',
+                    'ab_test_group as label',
+                    'hook_description as hook',
+                    'retained_3s as retained',
+                    'chorus_retained as chorus',
+                    'release_page_clicks as clicks',
+                ])
+                ->all(),
+            'event' => [
+                'city' => $event->city,
+                'venue' => $event->venue_name,
+                'date' => $event->event_date,
+                'target' => $event->target_budget_eur,
+                'funded' => $event->current_funded_eur,
+                'fees' => $tiers->sum(
+                    fn ($t) => $t->sold_count * $t->platform_fee_cents,
+                ) / 100,
+                'status' => $event->status,
+            ],
+            'tiers' => $tiers
+                ->map(
+                    fn ($t) => [
+                        'id' => $t->id,
+                        'name' => $t->name,
+                        'price' => $t->price_eur,
+                        'capacity' => $t->total_capacity,
+                        'sold' => $t->sold_count,
+                    ],
+                )
+                ->all(),
+            'demands' => DB::table('show_demands')
+                ->where('artist_id', $release->artist_id)
+                ->groupBy('city')
+                ->orderByDesc('total')
+                ->selectRaw('city,count(*) as total')
+                ->pluck('total', 'city')
+                ->all(),
+        ];
+    }
+
+    public function publish(): array
+    {
+        DB::table('releases')
+            ->where('id', DB::table('releases')->min('id'))
+            ->update(['published' => true]);
+
+        return $this->state();
+    }
+
+    public function demand(Request $request): array
+    {
+        $data = $request->validate([
+            'city' => 'required|string|max:80',
+            'email' => 'required|email|max:254',
+        ]);
+        DB::table('show_demands')->insertOrIgnore([
+            'artist_id' => DB::table('artists')->min('id'),
+            'city' => Str::title($data['city']),
+            'fan_email' => Str::lower($data['email']),
+        ]);
+
+        return $this->state();
+    }
+
+    public function reserve(Request $request): array
+    {
+        $data = $request->validate([
+            'tierId' => 'required|integer|exists:ticket_tiers,id',
+            'sourceVideoId' => 'nullable|integer|exists:jackpot_videos,id',
+        ]);
+        DB::transaction(function () use ($data) {
+            $event = DB::table('events')
+                ->orderBy('id')
+                ->lockForUpdate()
+                ->firstOrFail();
+            abort_if($event->status === 'cancelled', 409, 'Concert anulat.');
+            $query = DB::table('ticket_tiers')
+                ->where('event_id', $event->id)
+                ->where('id', $data['tierId']);
+            $tier = $query->firstOrFail();
+            abort_unless(
+                $query
+                    ->whereColumn('sold_count', '<', 'total_capacity')
+                    ->increment('sold_count'),
+                409,
+                'Categoria este epuizată.',
+            );
+            DB::table('tickets')->insert([
+                'ticket_tier_id' => $tier->id,
+                'source_video_id' => $data['sourceVideoId'] ?? null,
+                'qr_hash' => Str::random(64),
+                'created_at' => now(),
+            ]);
+            $funded = $event->current_funded_eur + $tier->price_eur;
+            DB::table('events')
+                ->where('id', $event->id)
+                ->update([
+                    'current_funded_eur' => $funded,
+                    'status' => $funded >= $event->target_budget_eur
+                            ? 'confirmed'
+                            : $event->status,
+                ]);
+        });
+
+        return $this->state();
+    }
+}

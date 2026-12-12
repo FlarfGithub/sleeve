@@ -1,0 +1,23 @@
+import { defineConfig } from "vite";
+import vue from "@vitejs/plugin-vue";
+import tailwind from "@tailwindcss/vite";
+import { resolve } from "node:path";
+
+export default defineConfig(({ mode }) => ({
+  plugins: [vue(), tailwind()],
+  server: {
+    fs: { allow: [resolve("."), resolve("../contracts")] },
+    proxy: { "/api": process.env.SLEEVE_API || "http://127.0.0.1:8000" },
+  },
+  ...(mode === "inertia"
+    ? {
+        base: "/build/",
+        build: {
+          outDir: "../backend/public/build",
+          emptyOutDir: true,
+          manifest: "manifest.json",
+          rollupOptions: { input: "src/inertia.ts" },
+        },
+      }
+    : {}),
+}));

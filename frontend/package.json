@@ -1,0 +1,29 @@
+{
+  "name": "sleeve-ui",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vue-tsc --noEmit && vite build",
+    "build:inertia": "vue-tsc --noEmit && vite build --mode inertia",
+    "preview": "vite preview",
+    "test": "node --test tests/*.test.ts",
+    "dev:api": "vite --mode api"
+  },
+  "dependencies": {
+    "@fontsource-variable/manrope": "^5.3.2",
+    "@inertiajs/vue3": "^3.11.0",
+    "@lucide/vue": "^1.90.0",
+    "vue": "^3.5.47",
+    "wavesurfer.js": "^8.1.2"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "^4.3.5",
+    "@types/node": "^26.6.12",
+    "@vitejs/plugin-vue": "^6.1.1",
+    "tailwindcss": "^4.3.5",
+    "typescript": "5.9.3",
+    "vite": "^8.4.2",
+    "vue-tsc": "^3.4.1"
+  }
+}
