@@ -346,7 +346,7 @@ onBeforeUnmount(reset);
           </button>
         </template>
       </div>
-      <div class="credit">© <a href="https://www.geonames.org/">GeoNames</a> · <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a> · Natural Earth</div>
+      <div class="credit"><a href="https://earthdata.nasa.gov/gibs/">NASA EOSDIS GIBS · Blue Marble</a> · <a href="https://www.geonames.org/">GeoNames</a> · <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a> · Natural Earth</div>
       <div class="credit"><a href="https://openfreemap.org/">OpenFreeMap</a> · © OpenMapTiles · © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> · <a href="https://registry.opendata.aws/terrain-tiles/">AWS Terrain Tiles</a></div>
     </section>
   </main>

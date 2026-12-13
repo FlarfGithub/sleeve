@@ -1,7 +1,6 @@
 import { AmbientLight, DirectionalLight, Mesh, MeshPhongMaterial, OrthographicCamera,
   Scene, SphereGeometry, SRGBColorSpace, TextureLoader, WebGLRenderer } from 'three';
 import earthUrl from '@/assets/ticket-earth.webp';
-import heightUrl from '@/assets/ticket-height.png';
 import type { WorldRenderer } from './ticketCamera';
 
 export function createRenderer(canvas: HTMLCanvasElement, lite: boolean, refresh: () => void, failed: () => void): WorldRenderer {
@@ -13,11 +12,9 @@ export function createRenderer(canvas: HTMLCanvasElement, lite: boolean, refresh
   const texture = new TextureLoader().load(earthUrl, refresh, undefined, failed);
   texture.colorSpace = SRGBColorSpace;
   texture.anisotropy = Math.min(renderer.capabilities.getMaxAnisotropy(), lite ? 2 : 16);
-  const relief = new TextureLoader().load(heightUrl, refresh);
   const segments = lite ? 128 : 256;
   const earth = new Mesh(new SphereGeometry(1, segments, segments / 2), new MeshPhongMaterial({
     map: texture, shininess: 16, specular: 0x173746,
-    bumpMap: relief, bumpScale: .026,
   }));
   const sun = new DirectionalLight(0xffffff, 3.3);
   sun.position.set(-3, 4, 5);
@@ -37,7 +34,7 @@ export function createRenderer(canvas: HTMLCanvasElement, lite: boolean, refresh
     },
     dispose() {
       canvas.removeEventListener('webglcontextlost',failed);
-      texture.dispose(); relief.dispose(); earth.geometry.dispose(); earth.material.dispose(); renderer.dispose();
+      texture.dispose(); earth.geometry.dispose(); earth.material.dispose(); renderer.dispose();
       renderer.forceContextLoss();
     },
   };
