@@ -37,7 +37,13 @@ $marketing = fn (string $section, array $extra = []) => Inertia::render('Marketi
 
 Route::get('/', function (Request $request) use ($marketing) {
     $userAgent = $request->userAgent() ?? '';
-    if (str_contains($userAgent, 'SleeveDesktop/') || str_contains($userAgent, 'SleeveAndroid/')) {
+    $normalizedUserAgent = strtolower($userAgent);
+    $isAndroidWebView = str_contains($normalizedUserAgent, 'android')
+        && (str_contains($normalizedUserAgent, '; wv') || str_contains($normalizedUserAgent, 'version/4.0'));
+    $isElectron = str_contains($normalizedUserAgent, 'electron/');
+    $isSleeveApp = str_contains($userAgent, 'SleeveDesktop/') || str_contains($userAgent, 'SleeveAndroid/');
+
+    if ($isSleeveApp || $isElectron || $isAndroidWebView) {
         return redirect('/workspace')->header('Cache-Control', 'private, no-store');
     }
 

@@ -1,6 +1,6 @@
 # Sleeve Studio native builds
 
-The Android app opens the [Sleeve workspace](https://sleeve-production-fwm9xb.laravel.cloud/workspace) directly; the iOS app opens the production site. The production site also redirects the current Android APK and Electron clients from `/` to `/workspace`, so an APK does not need rebuilding for this navigation change once the site update is deployed. Both use the existing web sign-in, require an internet connection and have sessions separate from the browser. Use the site in the browser for downloads that require an authenticated session; the native builds do not transfer their session to the browser.
+The Android app opens the [Sleeve workspace](https://sleeve-production-fwm9xb.laravel.cloud/workspace) directly; the iOS app opens the production site. The production site redirects Android WebViews and Electron clients from `/` to `/workspace`, including existing builds without Sleeve-specific user-agent tags, once the site update is deployed. Both use the existing web sign-in, require an internet connection and have sessions separate from the browser. Use the site in the browser for downloads that require an authenticated session; the native builds do not transfer their session to the browser.
 
 ## Android
 
