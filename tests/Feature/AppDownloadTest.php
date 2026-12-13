@@ -16,8 +16,8 @@ final class AppDownloadTest extends TestCase
         $disk = Storage::fake('installers');
         config(['downloads.directory' => $disk->path('')]);
         $headers = ['X-Inertia' => 'true', 'X-Inertia-Version' => (string) app(Middleware::class)->version(request())];
-        $this->get('/', $headers)->assertOk()->assertJsonCount(4, 'props.downloads');
-        $this->get('/downloads/android')->assertNotFound();
+        $this->get('/', $headers)->assertOk()->assertJsonCount(5, 'props.downloads');
+        $this->get('/downloads/android')->assertRedirect(config('downloads.packages.android.url'));
         $disk->put('other.zip', 'unlisted');
         $this->get('/downloads/other.zip')->assertNotFound();
         foreach (['linux-deb', 'linux-rpm'] as $format) {
