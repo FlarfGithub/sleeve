@@ -10,6 +10,8 @@
 | `/shows/{token}` | Fani | Vezi prețurile finale. Pentru rezervare intri în cont și urmezi regulile de verificare ale aplicației. |
 | `/tickets/demo` | Local și teste | Alegi „Ultimul bilet VIP”, compari variantele A/B, rezervi și poți relua demonstrația. |
 
+Din harta publică, **Deschide Studio** duce la `/workspace`, iar **Artiști** duce la `/tickets/artist`.
+
 Profilul din `artists` trebuie să aparțină contului curent. Conturile fără profil sunt îndrumate către `/workspace/artist`. Un artist își poate gestiona doar propriile concerte. Cererile pe orașe provin din blocul publicat al site-ului artistului și sunt grupate fără a trimite adresele de email în panou.
 
 ## De la clip la bilet

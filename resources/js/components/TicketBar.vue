@@ -10,6 +10,7 @@ defineProps<{ demo?:boolean; preview?:boolean; artist?:boolean }>()
     <nav>
       <a v-if="demo && !preview" href="/tickets/demo"><Play :size="15"/> Demo</a>
       <a v-if="preview || artist" href="/tickets"><Earth :size="17"/> {{ tr('Map','Hartă','Mapa','Carte') }}</a>
+      <a v-if="!artist" class="studio" href="/workspace"><AudioLines :size="18"/>{{ tr('Open Studio','Deschide Studio','Abrir Studio','Ouvrir Studio') }}</a>
       <a class="studio" :href="artist ? '/workspace' : '/tickets/artist'"><AudioLines :size="18"/>{{ artist ? 'Studio' : tr('Artists','Artiști','Artistas','Artistes') }}</a>
       <LanguagePicker />
     </nav>
