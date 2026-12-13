@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="referrer" content="no-referrer">
+<link rel="icon" type="image/png" sizes="192x192" href="/icons/sleeve-192.png">
 <title>{{ $link->name }} | Sleeve</title>
 @include('theme')
 <style>

@@ -6,6 +6,7 @@
 <meta name="csrf-token" content="{{ csrf_token() }}">
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#151515">
+<link rel="icon" type="image/png" sizes="192x192" href="/icons/sleeve-192.png">
 <link rel="manifest" href="/sleeve.webmanifest">
 <link rel="apple-touch-icon" href="/icons/sleeve-180.png">
 <title>Sleeve Studio</title>

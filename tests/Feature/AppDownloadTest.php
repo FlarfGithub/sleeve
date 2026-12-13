@@ -11,6 +11,13 @@ final class AppDownloadTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_main_web_page_declares_the_sleeve_favicon(): void
+    {
+        $this->get('/')
+            ->assertOk()
+            ->assertSee('<link rel="icon" type="image/png" sizes="192x192" href="/icons/sleeve-192.png">', false);
+    }
+
     public function test_native_apps_are_redirected_to_the_workspace_without_changing_the_web_landing_page(): void
     {
         $nativeUserAgents = [
