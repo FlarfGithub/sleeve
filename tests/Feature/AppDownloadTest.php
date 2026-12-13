@@ -11,6 +11,16 @@ final class AppDownloadTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_native_apps_are_redirected_to_the_workspace_without_changing_the_web_landing_page(): void
+    {
+        foreach (['SleeveDesktop/0.2.1', 'SleeveAndroid/1'] as $userAgent) {
+            $this->withHeaders(['User-Agent' => $userAgent])
+                ->get('/')
+                ->assertRedirect('/workspace')
+                ->assertHeader('Cache-Control', 'no-store, private');
+        }
+    }
+
     public function test_home_lists_only_installers_that_can_be_downloaded(): void
     {
         $disk = Storage::fake('installers');

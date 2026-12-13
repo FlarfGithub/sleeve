@@ -35,10 +35,17 @@ $marketing = fn (string $section, array $extra = []) => Inertia::render('Marketi
     'workspaceUrl' => auth()->check() ? (auth()->user()->emailVerificationSatisfied() ? '/workspace' : '/verify-email') : null,
 ])->toResponse(request())->header('Cache-Control', 'private, no-store');
 
-Route::get('/', fn () => $marketing('home', [
-    'downloads' => AppDownloadController::packages(),
-    'appVersion' => config('downloads.version'),
-]));
+Route::get('/', function (Request $request) use ($marketing) {
+    $userAgent = $request->userAgent() ?? '';
+    if (str_contains($userAgent, 'SleeveDesktop/') || str_contains($userAgent, 'SleeveAndroid/')) {
+        return redirect('/workspace')->header('Cache-Control', 'private, no-store');
+    }
+
+    return $marketing('home', [
+        'downloads' => AppDownloadController::packages(),
+        'appVersion' => config('downloads.version'),
+    ]);
+});
 Route::get('/downloads/{platform}', AppDownloadController::class)
     ->whereIn('platform', array_keys(config('downloads.packages')))->name('app.download');
 Route::get('/highlights', [HubController::class, 'highlights'])->middleware('throttle:45,1,highlights:');

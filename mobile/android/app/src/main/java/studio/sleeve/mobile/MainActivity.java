@@ -24,7 +24,7 @@ import java.util.Arrays;
 
 public class MainActivity extends Activity {
     private static final String HOST = "sleeve-production-fwm9xb.laravel.cloud";
-    private static final String HOME = "https://" + HOST + "/";
+    private static final String HOME = "https://" + HOST + "/workspace";
     private static final int PICK_FILES = 1;
 
     private WebView webView;

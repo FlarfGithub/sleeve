@@ -1,6 +1,6 @@
 # Sleeve Studio native builds
 
-Both apps open [Sleeve Studio on Laravel Cloud](https://sleeve-production-fwm9xb.laravel.cloud/) and use the existing web sign-in. An internet connection is required. The native apps have sessions separate from the browser. Use the site in the browser for downloads that require an authenticated session; the native builds do not transfer their session to the browser.
+The Android app opens the [Sleeve workspace](https://sleeve-production-fwm9xb.laravel.cloud/workspace) directly; the iOS app opens the production site. The production site also redirects the current Android APK and Electron clients from `/` to `/workspace`, so an APK does not need rebuilding for this navigation change once the site update is deployed. Both use the existing web sign-in, require an internet connection and have sessions separate from the browser. Use the site in the browser for downloads that require an authenticated session; the native builds do not transfer their session to the browser.
 
 ## Android
 
@@ -13,7 +13,7 @@ adb install -r mobile/android/app/build/outputs/apk/debug/app-debug.apk
 
 This produces a debug-signed APK for Android 8 or newer. For Google Play, configure upload signing in Android Studio and generate a signed Android App Bundle.
 
-For the landing page, run `gradle -p mobile/android :app:assemblePrototype :app:lintPrototype`. The build uses release settings and the local debug signing key. It generates `mobile/android/app/build/outputs/apk/prototype/app-prototype.apk`. Keep the same signing key for in-place updates. The APK opens the production website in Android WebView. See [the download directory instructions](../QUICK_START.md) for deployment.
+To build the prototype APK, run `gradle -p mobile/android :app:assemblePrototype :app:lintPrototype`. The build uses release settings and the local debug signing key. It generates `mobile/android/app/build/outputs/apk/prototype/app-prototype.apk`. Keep the same signing key for in-place updates. The APK opens the production workspace in Android WebView. See [the download directory instructions](../QUICK_START.md) for deployment.
 
 ## iOS
 
