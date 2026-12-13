@@ -64,7 +64,7 @@ Alege Glob, 2D, Regiune sau Oraș din dreapta sus. Harta 2D funcționează local
 
 ## Sleeve Studio pe desktop și telefon
 
-Pe pagina principală, `/#downloads` prezintă pachetele de prototip disponibile. Rutele `/downloads/android`, `/downloads/linux`, `/downloads/windows`, `/downloads/linux-deb` și `/downloads/linux-rpm` trimit fișierele complete cu suport pentru reluare. Aplicațiile instalate deschid site-ul de producție și ascund aceste butoane.
+Pe pagina principală, `/#downloads` prezintă pachetele de prototip disponibile. Rutele `/downloads/android`, `/downloads/linux`, `/downloads/windows`, `/downloads/linux-deb` și `/downloads/linux-rpm` trimit fișierele complete cu suport pentru reluare. Pachetele desktop folosesc linkurile GitHub Releases din `config/downloads.php`; un build local corespunzător din directorul de descărcări are prioritate. Android rămâne disponibil local. Aplicațiile instalate deschid site-ul de producție și ascund aceste butoane.
 
 Buildurile sunt artefacte separate de Git. Pentru publicarea pe alt server, transferă fișierele din `storage/app/downloads` în același director sau într-un volum persistent indicat prin `SLEEVE_DOWNLOAD_DIRECTORY`. Păstrează versiunea și numele din `config/downloads.php`. Pentru a pregăti local versiunea 0.2.1 din buildurile finalizate, rulează în rădăcina proiectului următoarele comenzi.
 

@@ -51,18 +51,18 @@ function size(bytes: number) {
                   <b>{{ formats[pkg.platform].label }}</b>
                   <small>{{ formats[pkg.platform].target }}</small>
                 </span>
-                <small>{{ size(pkg.bytes) }}</small>
+                <small v-if="pkg.bytes">{{ size(pkg.bytes) }}</small>
               </a>
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
         <a v-else class="platform" :href="item.url" download
-          :title="formats[item.platform].target+' · '+formats[item.platform].label+' · '+size(item.bytes)">
+          :title="formats[item.platform].target+' · '+formats[item.platform].label+(item.bytes ? ' · '+size(item.bytes) : '')">
           <component :is="formats[item.platform].icon" :size="20" aria-hidden="true" />
           <span>
             <small>{{ downloadFor }}</small>
             <strong>{{item.name}} <span>{{item.platform === 'android' ? '8+' : 'x64'}}</span></strong>
-            <small>{{formats[item.platform].label}} · {{size(item.bytes)}}</small>
+            <small>{{formats[item.platform].label}}<template v-if="item.bytes"> · {{size(item.bytes)}}</template></small>
           </span>
         </a>
       </template>

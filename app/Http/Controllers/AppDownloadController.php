@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
+use Symfony\Component\HttpFoundation\RedirectResponse;
 
 final class AppDownloadController extends Controller
 {
@@ -21,9 +22,13 @@ final class AppDownloadController extends Controller
         $available = [];
         foreach (config('downloads.packages') as $platform => $package) {
             $file = self::path($platform);
-            if (is_file($file) && is_readable($file) && filesize($file) > 0) {
+            $hasLocalFile = is_file($file) && is_readable($file) && filesize($file) > 0;
+            $remoteUrl = $package['url'] ?? null;
+            $hasRemoteUrl = is_string($remoteUrl) && $remoteUrl !== '';
+
+            if ($hasLocalFile || $hasRemoteUrl) {
                 $available[] = [
-                    'platform' => $platform, 'name' => $package['name'], 'bytes' => filesize($file),
+                    'platform' => $platform, 'name' => $package['name'], 'bytes' => $hasLocalFile ? filesize($file) : 0,
                     'url' => route('app.download', $platform, false),
                 ];
             }
@@ -32,15 +37,21 @@ final class AppDownloadController extends Controller
         return $available;
     }
 
-    public function __invoke(string $platform): BinaryFileResponse
+    public function __invoke(string $platform): BinaryFileResponse|RedirectResponse
     {
         $file = self::path($platform);
-        abort_unless(is_file($file) && is_readable($file) && filesize($file) > 0, 404);
 
-        return response()->download($file, self::filename($platform), [
-            'Content-Type' => config("downloads.packages.$platform.mime"),
-            'X-Content-Type-Options' => 'nosniff',
-            'Cache-Control' => 'private, no-cache',
-        ]);
+        if (is_file($file) && is_readable($file) && filesize($file) > 0) {
+            return response()->download($file, self::filename($platform), [
+                'Content-Type' => config("downloads.packages.$platform.mime"),
+                'X-Content-Type-Options' => 'nosniff',
+                'Cache-Control' => 'private, no-cache',
+            ]);
+        }
+
+        $remoteUrl = config("downloads.packages.$platform.url");
+        abort_unless(is_string($remoteUrl) && $remoteUrl !== '', 404);
+
+        return redirect()->away($remoteUrl);
     }
 }

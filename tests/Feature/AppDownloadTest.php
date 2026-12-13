@@ -16,13 +16,15 @@ final class AppDownloadTest extends TestCase
         $disk = Storage::fake('installers');
         config(['downloads.directory' => $disk->path('')]);
         $headers = ['X-Inertia' => 'true', 'X-Inertia-Version' => (string) app(Middleware::class)->version(request())];
-        $this->get('/', $headers)->assertOk()->assertJsonCount(0, 'props.downloads');
+        $this->get('/', $headers)->assertOk()->assertJsonCount(4, 'props.downloads');
         $this->get('/downloads/android')->assertNotFound();
         $disk->put('other.zip', 'unlisted');
         $this->get('/downloads/other.zip')->assertNotFound();
         foreach (['linux-deb', 'linux-rpm'] as $format) {
-            $this->get("/downloads/$format")->assertNotFound();
+            $this->get("/downloads/$format")->assertRedirect(config("downloads.packages.$format.url"));
         }
+        $this->get('/downloads/linux')->assertRedirect(config('downloads.packages.linux.url'));
+        $this->get('/downloads/windows')->assertRedirect(config('downloads.packages.windows.url'));
         foreach (config('downloads.packages') as $platform => $package) {
             $name = 'Sleeve-Studio-'.config('downloads.version').'-'.$package['suffix'];
             $disk->put($name, '123456789');
