@@ -9,6 +9,8 @@ directories:
   output: release-desktop
 files:
   - desktop/main.cjs
+  - desktop/landing.html
+  - desktop/landing.js
   - dist-desktop/**/*
   - '!node_modules/**/*'
 linux:

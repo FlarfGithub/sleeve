@@ -3,13 +3,14 @@ const path = require('node:path');
 const { pathToFileURL } = require('node:url');
 
 const demo = pathToFileURL(path.join(__dirname, '../dist-desktop/index.html'));
+const landing = pathToFileURL(path.join(__dirname, 'landing.html'));
 const liveSite = new URL('https://sleeve-production-fwm9xb.laravel.cloud/workspace');
 const workspace = new URL('http://127.0.0.1:8000/workspace');
 const mediaWorkspace = new URL('http://127.0.0.1:8010/workspace');
 const sleeveOrigins = new Set([liveSite.origin, workspace.origin, mediaWorkspace.origin]);
 const webPreferences = { nodeIntegration: false, contextIsolation: true, sandbox: true };
 
-function guardNavigation(window) {
+function guardNavigation(window, showDemo) {
   function openExternal(url) {
     if (url.protocol !== 'https:' && url.protocol !== 'http:') return;
     void shell.openExternal(url.href).catch(() => {
@@ -19,7 +20,12 @@ function guardNavigation(window) {
 
   window.webContents.on('will-navigate', (event) => {
     const url = new URL(event.url);
-    if (sleeveOrigins.has(url.origin) || (url.protocol === 'file:' && url.pathname === demo.pathname && !url.host)) return;
+    if (url.protocol === 'sleeve:' && url.hostname === 'offline-demo') {
+      event.preventDefault();
+      showDemo();
+      return;
+    }
+    if (sleeveOrigins.has(url.origin) || (url.protocol === 'file:' && [demo.pathname, landing.pathname].includes(url.pathname) && !url.host)) return;
     event.preventDefault();
     openExternal(url);
   });
@@ -36,7 +42,7 @@ function guardNavigation(window) {
     openExternal(url);
     return { action: 'deny' };
   });
-  window.webContents.on('did-create-window', guardNavigation);
+  window.webContents.on('did-create-window', child => guardNavigation(child, showDemo));
 }
 
 function createWindow() {
@@ -50,7 +56,7 @@ function createWindow() {
     backgroundColor: '#10243d',
     webPreferences,
   });
-  guardNavigation(window);
+  guardNavigation(window, showDemo);
   const contents = window.webContents;
   contents.setUserAgent(contents.getUserAgent() + ' SleeveDesktop/' + app.getVersion());
   contents.on('did-start-loading', () => window.setProgressBar(2));
@@ -105,7 +111,11 @@ function createWindow() {
     { role: 'viewMenu' },
   ]));
 
-  void showSite(liveSite);
+  void window.loadURL(landing.href).catch((error) => {
+    if (error.code !== 'ERR_ABORTED' && !window.isDestroyed()) {
+      dialog.showErrorBox('Could not open Sleeve Studio', 'The desktop start page is missing or could not be loaded.');
+    }
+  });
 }
 
 app.whenReady().then(() => {
