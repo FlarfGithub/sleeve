@@ -4,7 +4,14 @@
 @import "@fontsource/allison/latin-400.css";
 @import "vue-sonner/style.css";
 
+@custom-variant dark (&:where(.dark, .dark *));
+
 :root {
+  --success:#126344;
+  --success-bg:#e2f5eb;
+  --warning:#834913;
+  --warning-bg:#fff3e0;
+  --error-bg:#fff0f2;
   --stage-ink: #071127;
   --stage-blue: #8dcaff;
   --sleeve-ease: cubic-bezier(0.2, 0.8, 0.18, 1);
@@ -13,7 +20,7 @@
   --deep-blue: #173f79;
   --light-blue: #89bdfb;
   --ice-blue: #e9f2ff;
-  --background: #f4f7fc;
+  --background: #f6f7fa;
   --foreground: #10213e;
   --card: #fff;
   --card-foreground: var(--foreground);
@@ -23,12 +30,12 @@
   --primary-foreground: white;
   --secondary: var(--ice-blue);
   --secondary-foreground: var(--deep-blue);
-  --muted: #edf2f9;
-  --muted-foreground: #5e738e;
+  --muted: #eef1f5;
+  --muted-foreground: #50637d;
   --accent: #dfedff;
   --accent-foreground: var(--deep-blue);
   --destructive: #b02842;
-  --border: #dce5f1;
+  --border: #dce2ea;
   --input: #cbd8e9;
   --ring: #3879dc;
   --chart-1: #397cf5;
@@ -47,6 +54,38 @@
   --radius: 0.8rem;
   --rail: clamp(222px, 18vw, 264px);
   --gap: clamp(16px, 1.5vw, 24px);
+}
+:root[data-theme="dark"] {
+  --success:#86e2b2;
+  --success-bg:#143932;
+  --warning:#ffcd85;
+  --warning-bg:#433123;
+  --error-bg:#472536;
+  --navy:#122b47;
+  --deep-blue:#95c5ff;
+  --light-blue:#91c7fa;
+  --ice-blue:#243a55;
+  --background:#101216;
+  --foreground:#f2f4f8;
+  --card:#1a1e25;
+  --card-foreground:#f2f4f8;
+  --popover:#202630;
+  --popover-foreground:#f2f4f8;
+  --primary:#86bfff;
+  --primary-foreground:#091929;
+  --secondary:#223a54;
+  --secondary-foreground:#c8e1ff;
+  --muted:#242a34;
+  --muted-foreground:#b0baca;
+  --accent:#2c4663;
+  --accent-foreground:#dcecff;
+  --border:#343d4a;
+  --input:#4c596b;
+  --ring:#98cbff;
+  --sidebar:#101f33;
+  --sidebar-accent:#28466c;
+  --sidebar-border:#3c5470;
+  --destructive:#ff8194;
 }
 @theme inline {
   --font-sans: "Manrope Variable", sans-serif;
@@ -157,8 +196,15 @@
   [data-slot="dialog-content"] {
     max-height: 90dvh;
     overflow: auto;
-    background: white;
+    background: var(--card);
   }
+}
+@layer components {
+  :is(input, select, textarea) {
+    accent-color: var(--ring);
+  }
+  :is(input, textarea)::placeholder { color: var(--muted-foreground); }
+  option { color: var(--foreground); background: var(--card); }
 }
 @layer components {
   .main-shell {
@@ -214,7 +260,7 @@
     padding: clamp(18px, 1.9vw, 30px);
     border: 1px solid var(--border);
     border-radius: var(--radius-xl);
-    background: white;
+    background: var(--card);
   }
   .panel h2,
   .panel h3,
@@ -276,7 +322,7 @@
     height: 38px;
     background: var(--ice-blue);
     border-radius: 12px;
-    color: #245fc0;
+    color: var(--deep-blue);
   }
   .icon-box svg {
     width: 20px;
@@ -305,7 +351,7 @@
     text-align: center;
     padding: 22px 10px;
     border: 1.5px dashed var(--light-blue);
-    background: #f6faff;
+    background: var(--muted);
     border-radius: var(--radius);
     color: var(--deep-blue);
     font-weight: 750;
@@ -318,7 +364,7 @@
   }
   .problem {
     color: var(--destructive);
-    background: #fff0f2;
+    background: var(--error-bg);
     border-radius: var(--radius);
     padding: 14px 18px;
     font-size: 14px;
@@ -432,10 +478,24 @@
   }
 }
 /* Native same-origin document changes; hash screens keep their media mounted. */
-@view-transition {
-  navigation: auto;
+@keyframes sleeve-page-out {
+  to { opacity:0; transform:translateX(-12px) }
+}
+@keyframes sleeve-page-in {
+  from { opacity:0; transform:translateX(20px) }
 }
 @media (prefers-reduced-motion: no-preference) {
+  ::view-transition-old(root) { animation:sleeve-page-out .18s ease-in both }
+  ::view-transition-new(root) { animation:sleeve-page-in .3s var(--sleeve-ease) both }
+  .sleeve-shell-bar { view-transition-name:studio-navigation }
+  .sleeve-auth-body > main, .sleeve-shell-options, dialog[open] {
+    animation:sleeve-rise .25s var(--sleeve-ease) backwards;
+  }
+  :where(button:enabled, a.button, .sleeve-shell-menu summary) {
+    transition:background-color .18s, color .18s, box-shadow .18s, scale .16s;
+  }
+  :where(button:enabled, a.button, .sleeve-shell-menu summary):active { scale:.97 }
+  :where(#release-ads,#release-import,#release-media,#release-materials,#release-hub,#release-jackpot,#highlights) { scroll-margin-block-start:16px }
   ::view-transition-group(root) {
     animation-duration: 0.24s;
   }

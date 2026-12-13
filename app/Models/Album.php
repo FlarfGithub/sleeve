@@ -11,7 +11,16 @@ class Album extends Model
 {
     public const MAX_TRACKS = 50;
 
-    protected $fillable = ['title', 'artist', 'release_date'];
+    public const TRACK_LIMITS = ['single' => 1, 'ep' => 6, 'album' => self::MAX_TRACKS];
+
+    protected $attributes = ['release_type' => 'album'];
+
+    protected $fillable = ['title', 'artist', 'release_date', 'release_type'];
+
+    public function trackLimit(): int
+    {
+        return self::TRACK_LIMITS[$this->release_type] ?? self::TRACK_LIMITS['album'];
+    }
 
     protected $casts = ['cover_design' => 'array'];
 
@@ -27,7 +36,7 @@ class Album extends Model
 
     public function summary(): array
     {
-        return $this->only(['id', 'title', 'artist', 'release_date']) + [
+        return $this->only(['id', 'title', 'artist', 'release_date', 'release_type']) + [
             'status' => $this->ready_at ? 'ready' : 'draft',
         ];
     }
@@ -43,11 +52,19 @@ class Album extends Model
         if (! $hasCover) {
             $issues['cover'] = 'Add a square cover.';
         }
-        if ($this->tracks->count() < 2) {
+        if ($this->release_type === 'single' && $this->tracks->isEmpty()) {
+            $issues['single_track'] = 'Add one track.';
+        } elseif ($this->release_type !== 'single' && $this->tracks->count() < 2) {
             $issues['tracks'] = 'Add at least two tracks.';
         }
+        if ($this->tracks->count() > $this->trackLimit()) {
+            $issues['track_limit'] = 'Too many tracks for this release type.';
+        }
         foreach ($this->tracks as $track) {
-            if (! $disk->exists($track->audio_path)) {
+            if (in_array($track->master_status, ['queued', 'running', 'failed'], true)) {
+                $issues['master.'.$track->id] = "Finish mastering or choose the original for track {$track->position}.";
+            }
+            if (! $track->audioPath() || ! $disk->exists($track->audioPath())) {
                 $issues['tracks.'.$track->id] = "Audio missing for track {$track->position}.";
             }
         }
@@ -61,7 +78,10 @@ class Album extends Model
                 'has_logo' => isset($this->cover_design['logo']),
             ] : null,
             'distribution' => \App\Services\SimulatedDistribution::receipt($this->demo_distributed_at),
-            'tracks' => $this->tracks->toArray(),
+            'terms' => $this->ready_at ? app(\App\Services\DistributionAllowance::class)->terms($this->user_id, $this->id) : null,
+            'tracks' => $this->tracks->map(fn (AlbumTrack $track) =>
+                $track->toArray() + ['catalog' => $track->catalogFor($this->artist)]
+            )->all(),
             'duration_ms' => $this->tracks->sum('duration_ms'),
             'issues' => $issues,
         ] + $this->summary();

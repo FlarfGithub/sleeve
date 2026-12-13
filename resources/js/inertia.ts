@@ -1,29 +1,41 @@
 import { createInertiaApp } from "@inertiajs/vue3";
 import { createApp, h, defineComponent, type DefineComponent } from "vue";
-import App from "./App.vue";
 import "./style.css";
+import AuthenticatedLayout from './layouts/AuthenticatedLayout.vue';
+import { initTheme } from './lib/themeMode';
+initTheme();
 
-// The hash routes belong to the same workspace. Keep its local media and
-// editor state mounted when Inertia restores a page from browser history.
-const SleevePage: DefineComponent = defineComponent({
-  layout: App,
-  render: () => null,
-});
+// Keep the local demo's hash navigation and editor state mounted across history restores.
+let sleevePage: Promise<DefineComponent> | undefined;
 
 const pages = import.meta.glob<{ default: DefineComponent }>([
   './pages/Albums.vue', './pages/Artist.vue', './pages/ArtistSettings.vue',
   './pages/Workspace.vue', './pages/Marketing.vue', './pages/Auth.vue',
-  './pages/DistributionWorkspace.vue',
+  './pages/Promotion.vue',
+  './pages/DistributionWorkspace.vue', './pages/Royalties.vue',
   './pages/Hub.vue', './pages/PublicEvent.vue', './pages/TicketsWorkspace.vue',
-  './pages/ShowsWorkspace.vue', './pages/PublicShow.vue', './pages/SiteBuilder.vue', './pages/MerchWorkspace.vue',
+  './pages/TicketPlanet.vue', './pages/ShowsWorkspace.vue', './pages/PublicShow.vue', './pages/SiteBuilder.vue', './pages/MerchWorkspace.vue',
+  './pages/Account.vue', './pages/Subscription.vue',
+]);
+
+const authenticatedPages = new Set([
+  'Workspace', 'Albums', 'DistributionWorkspace', 'Royalties', 'ArtistSettings', 'Promotion',
+  'TicketsWorkspace', 'SiteBuilder', 'MerchWorkspace', 'Account', 'Subscription',
 ]);
 
 createInertiaApp({
   resolve: async (name) => {
-    if (name === 'Sleeve') return SleevePage;
+    if (name === 'Sleeve') {
+      sleevePage ??= import('./App.vue').then(({ default: layout }) =>
+        defineComponent({ layout, render: () => null }),
+      );
+      return sleevePage;
+    }
     const load = pages[`./pages/${name}.vue`];
     if (!load) throw new Error('Unknown page: ' + name);
-    return (await load()).default;
+    const page = (await load()).default;
+    if (authenticatedPages.has(name)) page.layout = AuthenticatedLayout;
+    return page;
   },
   setup({ el, App, props, plugin }) {
     createApp({ render: () => h(App, props) })

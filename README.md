@@ -32,7 +32,7 @@ The active AI gateway uses mock mode by default and optionally fal. The provider
 
 ## Development
 
-Laravel + Inertia, Vue 3/TypeScript + Tailwind, PostgreSQL 17, private local storage, FFmpeg and Docker Compose. WaveSurfer powers audio playback. The connected Album Engine offers a Canvas cover editor with local presets, square PNG export and optional fal backgrounds. Saved designs retain editable layers; masked edits and revision history are planned; see the [album guide](docs/album-engine.md).
+Laravel + Inertia, Vue 3/TypeScript + Tailwind, SQLite, private local storage, FFmpeg and optional Mailpit. WaveSurfer powers audio playback. The connected Album Engine offers a Canvas cover editor with local presets, square PNG export and optional fal backgrounds. Saved designs retain editable layers; masked edits and revision history are planned; see the [album guide](docs/album-engine.md).
 
 **flarf (flarf0039) administers the `main` branch.**
 
@@ -52,7 +52,7 @@ Open [localhost:5173](http://localhost:5173). No backend is needed. Tests: pnpm 
 
     cd backend && composer setup && php artisan serve
 
-Open [the demo API](http://127.0.0.1:8000/api/demo). SQLite seeds the isolated local API; PostgreSQL and local storage are the integration target. Tests: composer test.
+Open [the demo API](http://127.0.0.1:8000/api/demo). The app uses SQLite and private local storage. See [Sleeve Tickets](docs/tickets.md) for the artist dashboard, map and simulated VIP booking.
 
 **Together:** run pnpm dev:api in the frontend or pnpm build:inertia for the integrated Laravel app. See [development setup](docs/development.md) for Docker, environment and LAN instructions.
 
@@ -82,6 +82,8 @@ Free resources recommended on the Hackstage.ai Discord informed these choices.
 React examples served as visual references. The implementation uses Vue 3 and TypeScript. No paid resources or hosted mockup services are required.
 
 ## Product and engineering
+
+The [production plan and gap register](docs/production-plan.md) tracks the work from the current workspace to a production pilot.
 
 | Document | Purpose |
 | --- | --- |

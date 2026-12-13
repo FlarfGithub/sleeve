@@ -1,0 +1,55 @@
+-- Merging decision tree log ---
+manifest
+ADDED from /home/flofy/sleeve-production-ready/mobile/android/app/src/main/AndroidManifest.xml:1:1-16:12
+INJECTED from /home/flofy/sleeve-production-ready/mobile/android/app/src/main/AndroidManifest.xml:1:1-16:12
+INJECTED from /home/flofy/sleeve-production-ready/mobile/android/app/src/main/AndroidManifest.xml:1:1-16:12
+INJECTED from /home/flofy/sleeve-production-ready/mobile/android/app/src/main/AndroidManifest.xml:1:1-16:12
+	package
+		INJECTED from /home/flofy/sleeve-production-ready/mobile/android/app/src/main/AndroidManifest.xml
+	android:versionName
+		INJECTED from /home/flofy/sleeve-production-ready/mobile/android/app/src/main/AndroidManifest.xml
+	android:versionCode
+		INJECTED from /home/flofy/sleeve-production-ready/mobile/android/app/src/main/AndroidManifest.xml
+	xmlns:android
+		ADDED from /home/flofy/sleeve-production-ready/mobile/android/app/src/main/AndroidManifest.xml:1:11-69
+uses-permission#android.permission.INTERNET
+ADDED from /home/flofy/sleeve-production-ready/mobile/android/app/src/main/AndroidManifest.xml:2:5-67
+	android:name
+		ADDED from /home/flofy/sleeve-production-ready/mobile/android/app/src/main/AndroidManifest.xml:2:22-64
+application
+ADDED from /home/flofy/sleeve-production-ready/mobile/android/app/src/main/AndroidManifest.xml:4:5-15:19
+INJECTED from /home/flofy/sleeve-production-ready/mobile/android/app/src/main/AndroidManifest.xml:4:5-15:19
+	android:extractNativeLibs
+		INJECTED from /home/flofy/sleeve-production-ready/mobile/android/app/src/main/AndroidManifest.xml
+	android:label
+		ADDED from /home/flofy/sleeve-production-ready/mobile/android/app/src/main/AndroidManifest.xml:6:9-38
+	android:icon
+		ADDED from /home/flofy/sleeve-production-ready/mobile/android/app/src/main/AndroidManifest.xml:5:9-45
+	android:theme
+		ADDED from /home/flofy/sleeve-production-ready/mobile/android/app/src/main/AndroidManifest.xml:7:9-72
+	android:usesCleartextTraffic
+		ADDED from /home/flofy/sleeve-production-ready/mobile/android/app/src/main/AndroidManifest.xml:8:9-45
+activity#studio.sleeve.mobile.MainActivity
+ADDED from /home/flofy/sleeve-production-ready/mobile/android/app/src/main/AndroidManifest.xml:9:9-14:20
+	android:exported
+		ADDED from /home/flofy/sleeve-production-ready/mobile/android/app/src/main/AndroidManifest.xml:9:48-71
+	android:name
+		ADDED from /home/flofy/sleeve-production-ready/mobile/android/app/src/main/AndroidManifest.xml:9:19-47
+intent-filter#action:name:android.intent.action.MAIN+category:name:android.intent.category.LAUNCHER
+ADDED from /home/flofy/sleeve-production-ready/mobile/android/app/src/main/AndroidManifest.xml:10:13-13:29
+action#android.intent.action.MAIN
+ADDED from /home/flofy/sleeve-production-ready/mobile/android/app/src/main/AndroidManifest.xml:11:17-69
+	android:name
+		ADDED from /home/flofy/sleeve-production-ready/mobile/android/app/src/main/AndroidManifest.xml:11:25-66
+category#android.intent.category.LAUNCHER
+ADDED from /home/flofy/sleeve-production-ready/mobile/android/app/src/main/AndroidManifest.xml:12:17-77
+	android:name
+		ADDED from /home/flofy/sleeve-production-ready/mobile/android/app/src/main/AndroidManifest.xml:12:27-74
+uses-sdk
+INJECTED from /home/flofy/sleeve-production-ready/mobile/android/app/src/main/AndroidManifest.xml reason: use-sdk injection requested
+INJECTED from /home/flofy/sleeve-production-ready/mobile/android/app/src/main/AndroidManifest.xml
+INJECTED from /home/flofy/sleeve-production-ready/mobile/android/app/src/main/AndroidManifest.xml
+	android:targetSdkVersion
+		INJECTED from /home/flofy/sleeve-production-ready/mobile/android/app/src/main/AndroidManifest.xml
+	android:minSdkVersion
+		INJECTED from /home/flofy/sleeve-production-ready/mobile/android/app/src/main/AndroidManifest.xml

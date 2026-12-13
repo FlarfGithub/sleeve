@@ -17,8 +17,10 @@ Route::controller(AlbumController::class)
         Route::get('/{album}/cover', 'cover');
         Route::get('/{album}/cover/layers/{layer}', 'coverLayer')->whereIn('layer', ['photo', 'logo']);
         Route::post('/{album}/tracks', 'addTrack');
+        Route::put('/{album}/tracks', 'uploadTrack');
         Route::put('/{album}/tracks/order', 'reorder');
         Route::patch('/{album}/tracks/{track}', 'renameTrack');
+        Route::post('/{album}/tracks/{track}/mastering', 'mastering');
         Route::delete('/{album}/tracks/{track}', 'removeTrack');
         Route::get('/{album}/tracks/{track}/audio', 'audio');
         Route::get('/{album}/tracks/{track}/waveform', 'waveform')->middleware('throttle:30,1,album-waveform:');

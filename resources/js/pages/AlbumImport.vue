@@ -5,11 +5,13 @@ import { Disc3, Import } from '@lucide/vue';
 import { clock, type Album, type Summary } from '../lib/album';
 import { request } from '../lib/session';
 const props = defineProps<{
+  expanded?: boolean;
   requestError?: (message: string) => string;
   disabled: boolean;
   releaseId: number;
+  sourceId?: number | null;
 }>();
-const emit = defineEmits<{ imported: [releaseId: number, masterId: number, coverId: number] }>();
+const emit = defineEmits<{ imported: [releaseId: number, masterId: number, coverId: number, draftVersion: number] }>();
 const records = ref<Summary[]>([]);
 const record = ref<Album>();
 const choice = ref<number>();
@@ -42,6 +44,12 @@ function load(event: Event) {
   perform(async () => {
     reset();
     records.value = (await request<{ data: Summary[] }>(base)).data.filter((a) => a.status === 'ready');
+    if (props.sourceId && records.value.some(a => a.id === props.sourceId)) {
+      record.value = await request<Album>(`${base}/${props.sourceId}`);
+      if (record.value.tracks.length === 1 && record.value.tracks[0].duration_ms >= 15000) {
+        choice.value = record.value.tracks[0].id;
+      }
+    }
   });
 }
 function select(event: Event) {
@@ -57,19 +65,19 @@ function copy() {
   const id = choice.value;
   if (locked.value || !album || !id || !consent.value) return;
   perform(async () => {
-    const result = await request<{ master_id: number; cover_id: number }>(
+    const result = await request<{ master_id: number; cover_id: number; draft_version: number }>(
       `/api/v1/releases/${props.releaseId}/album-track`,
       'POST',
       { album_id: album.id, track_id: id, rights_consent: consent.value },
     );
     consent.value = false;
     copied.value = true;
-    emit('imported', props.releaseId, result.master_id, result.cover_id);
+    emit('imported', props.releaseId, result.master_id, result.cover_id, result.draft_version);
   });
 }
 </script>
 <template>
-  <details class="album-import" @toggle="load">
+  <details class="album-import" :open="expanded ?? !!sourceId" @toggle="load">
     <summary>
       <Disc3 :size="19" />
       {{
@@ -141,16 +149,16 @@ function copy() {
               {{ tr('Choose a track', 'Alege o piesă', 'Elige una pista', 'Choisissez une piste') }}
             </option>
             <option v-for="t in record.tracks" :key="t.id" :value="t.id" :disabled="t.duration_ms < 15000">
-              {{ t.position }}. {{ t.title }} · {{ clock(t.duration_ms) }}
+              {{ t.position }}. {{ t.title }} · {{ clock(t.duration_ms) }}{{ t.use_master ? ' · Auto Master' : '' }}
             </option>
           </select>
         </label>
         <small>{{
           tr(
-            'MP3 or WAV · 15 s minimum · 100 MiB maximum',
-            'MP3 sau WAV · minimum 15 s · maximum 100 MiB',
-            'MP3 o WAV · mínimo 15 s · máximo 100 MiB',
-            'MP3 ou WAV · 15 s minimum · 100 Mio maximum',
+            'MP3 or WAV · 15 s minimum · 200 MiB maximum',
+            'MP3 sau WAV · minimum 15 s · maximum 200 MiB',
+            'MP3 o WAV · mínimo 15 s · máximo 200 MiB',
+            'MP3 ou WAV · 15 s minimum · 200 Mio maximum',
           )
         }}</small>
         <label class="rights"
@@ -176,6 +184,7 @@ function copy() {
           }}
         </button>
         <p role="status" v-if="copied">
+          <a href="#release-materials">Jackpot ↗</a>
           {{
             tr(
               'Private copies saved to this release.',
@@ -194,7 +203,7 @@ function copy() {
   margin: 16px 0;
   border-block: 1px solid var(--border);
   font-size: 14px;
-  color: var(--navy);
+  color: var(--foreground);
 }
 summary,
 button,
@@ -226,7 +235,7 @@ select {
   border: 1px solid var(--border);
   padding: 10px;
   border-radius: 6px;
-  background: white;
+  background: var(--card);
 }
 button {
   justify-content: center;
@@ -241,7 +250,7 @@ button:disabled {
   cursor: not-allowed;
 }
 [role='alert'] {
-  color: #a3213b;
+  color: var(--destructive);
 }
 a {
   text-decoration: underline;

@@ -115,7 +115,15 @@ class WorkspaceAiTest extends TestCase
     {
         $this->actingAs(User::factory()->create());
         $path = $this->release().'/transcribe';
-        Http::fake(['https://api.groq.com/openai/v1/audio/transcriptions' => Http::response(['text' => 'Lyrics', 'words' => ['private']])]);
+        Http::fake(['https://api.groq.com/openai/v1/audio/transcriptions' => Http::response([
+            'text' => 'Salut, lume!',
+            'words' => [
+                'private',
+                ['word' => ' Salut, ', 'start' => 0.125, 'end' => 0.5, 'internal' => 'hidden'],
+                ['word' => 'lume!', 'start' => 0.55, 'end' => 1.01],
+                ['word' => 'invalid', 'start' => 1.2, 'end' => 2],
+            ],
+        ])]);
         $clip = function (int $seconds = 1) {
             $size = 16000 * $seconds;
             $wav = 'RIFF'.pack('V', 36 + $size).'WAVEfmt '.pack('VvvVVvv', 16, 1, 1, 8000, 16000, 2, 16).'data'.pack('V', $size).str_repeat("\0", $size);
@@ -129,7 +137,11 @@ class WorkspaceAiTest extends TestCase
         $this->postJson($path, ['consent' => true, 'audio' => $clip(61)])->assertUnprocessable();
         Http::assertNothingSent();
         $this->postJson($path, ['consent' => true, 'audio' => $clip(), 'prompt' => 'unapproved'])->assertExactJson([
-            'provider' => 'groq', 'status' => 'COMPLETED', 'text' => 'Lyrics',
+            'provider' => 'groq', 'status' => 'COMPLETED', 'text' => 'Salut, lume!',
+            'words' => [
+                ['text' => 'Salut,', 'startMs' => 125, 'endMs' => 500],
+                ['text' => 'lume!', 'startMs' => 550, 'endMs' => 1000],
+            ],
         ]);
         Http::assertSent(fn ($request) => $request->isMultipart() && $request->hasFile('file', null, 'clip.wav')
             && $request->hasHeader('Authorization', 'Bearer test-only') && ! str_contains($request->body(), 'private.wav')
@@ -137,7 +149,37 @@ class WorkspaceAiTest extends TestCase
         Http::assertSentCount(1);
     }
 
-    public function test_album_cover_job_is_separate_from_release_and_requires_consent(): void
+    public function test_album_design_selects_a_valid_template_before_queueing_one_background(): void
+    {
+        $this->actingAs(User::factory()->create());
+        $id = $this->postJson('/api/workspace/albums', ['title' => 'Private title', 'artist' => 'Private artist'])->json('id');
+        $path = "/api/workspace/albums/$id/ai";
+        $job = '764cabcf-b745-4b3e-ae38-1200304cf45b';
+        $reply = fn ($genre) => ['candidates' => [['content' => ['parts' => [['text' => json_encode([
+            'genre' => $genre, 'direction' => 'Brutalist', 'image' => 'A fractured landscape',
+        ])]]]]]];
+        Http::fake([
+            'generativelanguage.googleapis.com/*' => Http::sequence()->push($reply('Unknown'))->push($reply('Experimental')),
+            'https://queue.fal.run/fal-ai/flux/schnell' => Http::response(['request_id' => $job]),
+        ]);
+        $request = ['prompt' => 'Glitch skyline'];
+        $this->postJson("$path/cover-design", $request)->assertJsonPath('provider', 'mock');
+        config(['sleeve-ai.mode' => 'fal', 'sleeve-ai.workspace_providers' => ['fal']]);
+        $this->postJson("$path/cover-design", $request)->assertStatus(503);
+        config(['sleeve-ai.workspace_providers' => ['gemini','fal']]);
+        $this->postJson("$path/cover-design", ['prompt' => ''])->assertUnprocessable();
+        Http::assertNothingSent();
+        $this->postJson("$path/cover-design", $request)->assertStatus(502);
+        Http::assertSentCount(1);
+        $this->postJson("$path/cover-design", $request)->assertJsonPath('templateId', '10-7')->assertJsonPath('requestId', $job);
+        $this->getJson($path)->assertJsonPath('templateId', '10-7')->assertJsonPath('coverId', $job);
+        Http::assertSent(fn ($r) => str_contains($r->body(), 'Glitch skyline') && !str_contains($r->body(), 'Private'));
+        Http::assertSent(fn ($r) => str_contains($r['prompt'] ?? '', 'A fractured landscape') && !str_contains($r->body(), 'Private'));
+        $this->actingAs(User::factory()->create())->postJson("$path/cover-design", $request)->assertNotFound();
+        Http::assertSentCount(3);
+    }
+
+    public function test_album_cover_job_accepts_direct_requests_and_keeps_status_separate_from_release(): void
     {
         $owner = User::factory()->create();
         $this->actingAs($owner);
@@ -149,24 +191,27 @@ class WorkspaceAiTest extends TestCase
         config(['sleeve-ai.mode'=>'fal']);
         Http::fake([
             "$queue/schnell" => Http::response(['request_id' => $job]),
-            "$queue/requests/$job/status" => Http::response(['status' => 'COMPLETED']),
+            "$queue/requests/$job/status" => Http::sequence()->push(['status' => 'IN_PROGRESS'])->push(['status' => 'COMPLETED']),
             "$queue/requests/$job" => Http::response(['images' => [['url' => 'https://v3.fal.media/image.png']]]),
             'https://v3.fal.media/image.png' => Http::response(
                 UploadedFile::fake()->image('generated.png', 1000, 1000)->get(), 200, ['Content-Type' => 'image/png']
             ),
         ]);
-        $this->postJson("$album/cover-draft", ['prompt' => 'Night ferry'])->assertUnprocessable();
+        $this->postJson("$album/cover-draft", ['prompt' => ''])->assertUnprocessable();
         Http::assertNothingSent();
-        $this->postJson("$album/cover-draft", ['prompt' => 'Night ferry', 'consent' => true])->assertJsonPath('requestId', $job);
-        $this->getJson($album)->assertJsonPath('coverId', $job);
+        $this->postJson("$album/cover-draft", ['prompt' => 'Night ferry'])->assertJsonPath('requestId', $job);
+        $this->getJson($album)->assertJsonPath('coverId', $job)->assertJsonPath('coverStatus', 'IN_QUEUE');
         $this->getJson($release)->assertJsonMissingPath('coverId');
         $this->postJson("$release/cover-draft/$job", ['consent' => true])->assertNotFound();
-        $this->postJson("$album/cover-draft/$job", ['consent' => true])->assertJsonPath('url', 'https://v3.fal.media/image.png');
+        $this->postJson("$album/cover-draft/$job")->assertJsonPath('status', 'IN_PROGRESS');
+        $this->getJson($album)->assertJsonPath('coverStatus', 'IN_PROGRESS');
+        $this->postJson("$album/cover-draft/$job")->assertJsonPath('status', 'COMPLETED')->assertJsonMissingPath('url');
+        $this->getJson($album)->assertJsonPath('coverStatus', 'COMPLETED');
         $this->get("$album/cover-draft/$job/image")->assertOk()
             ->assertHeader('Content-Type', 'image/png')->assertHeader('X-Content-Type-Options', 'nosniff');
         $this->getJson("/api/workspace/albums/$id")->assertJsonPath('has_cover', false);
         $this->actingAs(User::factory()->create())->get("$album/cover-draft/$job/image")->assertNotFound();
-        Http::assertSentCount(4);
+        Http::assertSentCount(5);
     }
 
     public function test_cover_is_checked_by_its_owner_only_with_consent_and_no_external_fetches(): void

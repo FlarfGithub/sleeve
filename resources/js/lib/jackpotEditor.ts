@@ -8,7 +8,7 @@ export type JackpotDraft = {
   variant: Variant;
   design: Design;
   music_cues: { chorus_start_ms: number };
-  asset_selections: { master: { id: number }; cover: { id: number } };
+  asset_selections: { master: { id: number }; cover: { id: number }; phone_clip?: { id: number } };
 };
 type Edit = Design & { cue: number };
 const initial: Edit = { layout: "inset", palette: "ink", zoom: 100, cue: 0 };
@@ -17,23 +17,26 @@ export function cueLimit(duration: number) {
   return Number.isFinite(duration) ? Math.max(0, Math.floor((duration - 15) * 100 + 1e-6) / 100) : 0;
 }
 
-// Same frame boundaries and cosine easing as VideoRenderService::sleeveFilters.
-export function frameAt(seconds: number, variant: Variant) {
+// Sample the same 30 fps clock and short-side offsets as CoverAnimation::filters.
+export function frameAt(seconds: number, variant: Variant | 'C') {
   const frame = Math.min(449, Math.max(0, Math.floor(seconds * 30)));
-  const accent = frame < 90 && variant === "B";
-  const [from, to, progress] = frame < 90 ? [accent ? 120 : 100, 108, frame / 89]
-    : frame < 360 ? [108, 118, (frame - 90) / 269] : [118, 100, (frame - 360) / 89];
-  const eased = (1 - Math.cos(Math.PI * progress)) / 2;
-  return { scale: (from + (to - from) * eased) / 100, accent };
+  const t = frame / 30;
+  const panels = frame < 90 && variant === 'A' ? Array.from({length: 6}, (_, i) => {
+    const progress = Math.max(0, Math.min(1, (t - .14 * i) / 1.25));
+    return (i % 2 ? 1 : -1) * .14 * (1 + Math.cos(Math.PI * progress));
+  }) : [];
+  const reveal = frame < 90 ? Math.sin(Math.PI * (.2 + .8 * t / 3)) : -Math.sin(Math.PI * (t - 3) / 6);
+  const sway = Math.sin(Math.PI * t / 3);
+  return { panels, x: .06 * sway, y: .29 * reveal, tilt: .065 * sway, rotation: Math.PI * .52 * t };
 }
 
 // Input updates the canvas immediately; change commits one snapshot per gesture.
-export function createEditor() {
-  const current = shallowRef(initial);
-  const past = shallowRef<Edit[]>([]);
-  const future = shallowRef<Edit[]>([]);
-  let saved = initial;
-  function reset(edit: Edit = initial) {
+export function createEditor<T extends Edit = Edit>(seed: T = initial as T) {
+  const current = shallowRef<T>(seed);
+  const past = shallowRef<T[]>([]);
+  const future = shallowRef<T[]>([]);
+  let saved = seed;
+  function reset(edit: T = seed) {
     current.value = saved = edit;
     past.value = [];
     future.value = [];
@@ -44,16 +47,16 @@ export function createEditor() {
   }
   function commit() {
     const next = current.value;
-    if (next.cue === saved.cue && next.zoom === saved.zoom && next.layout === saved.layout && next.palette === saved.palette) return;
+    if (JSON.stringify(next) === JSON.stringify(saved)) return;
     past.value = [...past.value.slice(-49), saved];
     saved = next;
     future.value = [];
   }
   return {
-    get value() { return current.value; },
+    get value(): T { return current.value; },
     get canUndo() { return !!past.value.length; },
     get canRedo() { return !!future.value.length; },
-    update(patch: Partial<Edit>) { current.value = { ...current.value, ...patch }; },
+    update(patch: Partial<T>) { current.value = { ...current.value, ...patch }; },
     commit,
     undo() {
       commit();
@@ -80,7 +83,7 @@ export function createEditor() {
       };
     },
     restore(draft: JackpotDraft) {
-      reset({ ...draft.design, cue: draft.music_cues.chorus_start_ms / 1000 });
+      reset({ ...seed, ...draft.design, cue: draft.music_cues.chorus_start_ms / 1000 });
       const { master, cover } = draft.asset_selections;
       return { variant: draft.variant, masterId: master.id, coverId: cover.id };
     },

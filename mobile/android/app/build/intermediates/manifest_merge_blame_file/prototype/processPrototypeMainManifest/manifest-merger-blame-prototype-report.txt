@@ -1,0 +1,45 @@
+1<?xml version="1.0" encoding="utf-8"?>
+2<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+3    package="studio.sleeve.mobile"
+4    android:versionCode="2"
+5    android:versionName="0.2.1-prototype" >
+6
+7    <uses-sdk
+8        android:minSdkVersion="26"
+9        android:targetSdkVersion="36" />
+10
+11    <uses-permission android:name="android.permission.INTERNET" />
+11-->/home/flofy/sleeve-production-ready/mobile/android/app/src/main/AndroidManifest.xml:2:5-67
+11-->/home/flofy/sleeve-production-ready/mobile/android/app/src/main/AndroidManifest.xml:2:22-64
+12
+13    <application
+13-->/home/flofy/sleeve-production-ready/mobile/android/app/src/main/AndroidManifest.xml:4:5-15:19
+14        android:extractNativeLibs="false"
+15        android:icon="@drawable/sleeve_icon"
+15-->/home/flofy/sleeve-production-ready/mobile/android/app/src/main/AndroidManifest.xml:5:9-45
+16        android:label="Sleeve Studio"
+16-->/home/flofy/sleeve-production-ready/mobile/android/app/src/main/AndroidManifest.xml:6:9-38
+17        android:theme="@android:style/Theme.Material.Light.NoActionBar"
+17-->/home/flofy/sleeve-production-ready/mobile/android/app/src/main/AndroidManifest.xml:7:9-72
+18        android:usesCleartextTraffic="false" >
+18-->/home/flofy/sleeve-production-ready/mobile/android/app/src/main/AndroidManifest.xml:8:9-45
+19        <activity
+19-->/home/flofy/sleeve-production-ready/mobile/android/app/src/main/AndroidManifest.xml:9:9-14:20
+20            android:name="studio.sleeve.mobile.MainActivity"
+20-->/home/flofy/sleeve-production-ready/mobile/android/app/src/main/AndroidManifest.xml:9:19-47
+21            android:exported="true" >
+21-->/home/flofy/sleeve-production-ready/mobile/android/app/src/main/AndroidManifest.xml:9:48-71
+22            <intent-filter>
+22-->/home/flofy/sleeve-production-ready/mobile/android/app/src/main/AndroidManifest.xml:10:13-13:29
+23                <action android:name="android.intent.action.MAIN" />
+23-->/home/flofy/sleeve-production-ready/mobile/android/app/src/main/AndroidManifest.xml:11:17-69
+23-->/home/flofy/sleeve-production-ready/mobile/android/app/src/main/AndroidManifest.xml:11:25-66
+24
+25                <category android:name="android.intent.category.LAUNCHER" />
+25-->/home/flofy/sleeve-production-ready/mobile/android/app/src/main/AndroidManifest.xml:12:17-77
+25-->/home/flofy/sleeve-production-ready/mobile/android/app/src/main/AndroidManifest.xml:12:27-74
+26            </intent-filter>
+27        </activity>
+28    </application>
+29
+30</manifest>

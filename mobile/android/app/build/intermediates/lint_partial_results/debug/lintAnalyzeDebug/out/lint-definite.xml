@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<incidents format="6" by="lint 8.13.2" type="incidents">
+
+    <incident
+        id="AndroidGradlePluginVersion"
+        severity="warning"
+        message="A newer version of com.android.application than 8.13.2 is available: 9.5.3">
+        <fix-replace
+            description="Replace with 9.5.3"
+            family="Update versions"
+            oldString="8.13.2"
+            replacement="9.5.3"
+            priority="0"/>
+        <location
+            file="${:app*projectDir}/build.gradle"
+            line="2"
+            column="42"
+            startOffset="51"
+            endLine="2"
+            endColumn="50"
+            endOffset="59"/>
+        <map>
+            <entry
+                name="coordinate"
+                string="com.android.application"/>
+            <entry
+                name="revision"
+                string="9.5.3"/>
+        </map>
+    </incident>
+
+    <incident
+        id="SetJavaScriptEnabled"
+        severity="warning"
+        message="Using `setJavaScriptEnabled` can introduce XSS vulnerabilities into your application, review carefully">
+        <location
+            file="${:app*debug*MAIN*sourceProvider*0*javaDir*0}/studio/sleeve/mobile/MainActivity.java"
+            line="48"
+            column="9"
+            startOffset="1714"
+            endLine="48"
+            endColumn="57"
+            endOffset="1762"/>
+    </incident>
+
+</incidents>

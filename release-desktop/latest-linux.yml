@@ -1,0 +1,8 @@
+version: 0.2.1
+files:
+  - url: sleeve-ui-0.2.1.x86_64.rpm
+    sha512: QYG6YM+4YsOZrHf2GdKP8uThoxu25CMXnD1QX2aYyinPqIdadIJv2d2NDK5y1dcajVO7nfkb6Im+dSx6WO0Dvw==
+    size: 91375816
+path: sleeve-ui-0.2.1.x86_64.rpm
+sha512: QYG6YM+4YsOZrHf2GdKP8uThoxu25CMXnD1QX2aYyinPqIdadIJv2d2NDK5y1dcajVO7nfkb6Im+dSx6WO0Dvw==
+releaseDate: '2026-12-13T04:28:15.425Z'

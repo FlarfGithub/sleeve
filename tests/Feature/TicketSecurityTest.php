@@ -14,6 +14,26 @@ final class TicketSecurityTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_map_only_lists_upcoming_public_tickets_and_keeps_unknown_cities_searchable(): void
+    {
+        $this->actingAs(User::factory()->create());
+        $this->putJson('/api/v1/artist', ['name' => 'Sleeve Artist', 'bio' => null])->assertOk();
+        $payload = ['title' => 'Live', 'venue' => 'The Stage', 'date' => today()->toDateString(), 'capacity' => 2];
+        foreach (['București', 'Unlisted Place', 'Paris', 'Madrid', 'Berlin'] as $city) {
+            $id = $this->postJson('/api/v1/events', $payload + ['city' => $city])->assertCreated()->json('id');
+            if ($city === 'Paris') continue;
+            $urls[$city] = $this->postJson("/api/v1/events/$id/publish", ['publication_consent' => true])->assertOk()->json('url');
+            if ($city === 'Madrid') DB::table('events')->where('id', $id)->update(['event_date' => today()->subDay()->toDateString()]);
+            if ($city === 'Berlin') $this->deleteJson("/api/v1/events/$id/publish")->assertOk();
+        }
+        auth()->logout();
+        $this->get('/tickets', ['X-Inertia' => 'true', 'X-Inertia-Version' => (string) app(Middleware::class)->version(request())])
+            ->assertOk()->assertJsonCount(2, 'props.concerts')->assertJsonPath('props.concerts.0.url', $urls['București'])
+            ->assertJsonPath('props.concerts.0.available', 2)->assertJsonPath('props.concerts.0.venue', 'The Stage')
+            ->assertJsonPath('props.concerts.0.point', fn ($p) => abs($p[0] - 44.43) < .1 && abs($p[1] - 26.1) < .1)
+            ->assertJsonPath('props.concerts.1.point', null)->assertJsonMissingPath('props.concerts.0.id');
+    }
+
     public function test_free_reservations_are_scoped_verified_idempotent_and_capacity_limited(): void
     {
         $owner = User::factory()->create();
@@ -23,7 +43,9 @@ final class TicketSecurityTest extends TestCase
         $payload = ['title' => 'A live show', 'city' => 'Bucharest', 'venue' => 'The Stage',
             'date' => now()->addWeek()->toDateString(), 'capacity' => 1];
         $this->postJson('/api/v1/events', $payload)->assertUnauthorized();
-        $id = $this->actingAs($owner)->postJson('/api/v1/events', $payload)->assertCreated()->json('id');
+        $this->actingAs($owner)->postJson('/api/v1/events', $payload)->assertForbidden();
+        $this->putJson('/api/v1/artist', ['name' => 'Sleeve Artist', 'bio' => null])->assertOk();
+        $id = $this->postJson('/api/v1/events', $payload)->assertCreated()->json('id');
         $this->getJson('/api/v1/events')->assertJsonCount(1, 'events')->assertJsonPath('events.0.status', 'draft');
         // RefreshDatabase may retain the fixture seeded by DemoTest in the suite.
         DB::table('artists')->whereNull('user_id')->where('slug', 'mira-vale')->update(['slug' => 'hidden-demo-fixture']);

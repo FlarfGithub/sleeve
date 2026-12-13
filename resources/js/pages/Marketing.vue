@@ -1,8 +1,14 @@
 <script setup lang="ts">
 import { locale, tr } from '@/lib/i18n';
+import ThemeToggle from '@/components/ThemeToggle.vue';
+import ReleaseHighlights from '@/components/ReleaseHighlights.vue';
+import SiteFooter from '@/components/SiteFooter.vue';
+import AppDownloads from '@/components/AppDownloads.vue';
 import LanguagePicker from '@/components/LanguagePicker.vue';
-import { computed, ref } from "vue";
-import { ArrowUpRight, ArrowRight, CirclePlay } from "@lucide/vue";
+import { computed, defineAsyncComponent, ref } from "vue";
+import type { Catalog } from '@/lib/subscriptions';
+import PlanPicker from '@/components/PlanPicker.vue';
+import { ArrowUpRight } from "@lucide/vue";
 import AccountMenu from "../components/auth/AccountMenu.vue";
 const tokenEmailLink = /^#(verify-email|reset-password)\?/.test(
   window.location.hash,
@@ -11,7 +17,14 @@ import mira from "../assets/mira.webp";
 import coast from "../assets/coast.webp";
 import concert from "../assets/concert.webp";
 import actions from "../assets/actions.webp";
-const props = defineProps<{ section: string; workspaceUrl: string | null; demoAvailable: boolean }>();
+const LegalDocument = defineAsyncComponent(() => import('@/components/LegalDocument.vue'));
+const props = defineProps<{
+  section: string; workspaceUrl: string | null; catalog?: Catalog;
+  downloads?: {platform:'android' | 'linux' | 'windows' | 'linux-deb' | 'linux-rpm'; name:string; bytes:number; url:string}[];
+  appVersion?: string;
+  operator?: string | null; contact?: string | null;
+}>();
+const installed = /Sleeve(?:Android|Desktop)\//.test(navigator.userAgent);
 const workspaceLabel = computed(() => props.workspaceUrl === '/verify-email'
   ? tr('Verify email', 'Verifică emailul', 'Verificar correo', 'Vérifier l’e-mail')
   : tr('Open workspace', 'Deschide spațiul de lucru', 'Abrir espacio de trabajo', 'Ouvrir l’espace de travail'));
@@ -86,6 +99,7 @@ const page = computed(
   () => pages.value.find((p) => p.id === props.section) ?? pages.value[0]!,
 );
 const tilt = ref({ x: 0, y: 0 });
+const hasHighlights = ref(false);
 function move(e: PointerEvent) {
   if (
     e.pointerType === "touch" ||
@@ -101,20 +115,21 @@ function move(e: PointerEvent) {
 </script>
 <template>
   <AccountMenu v-if="tokenEmailLink" />
-  <div class="market" :lang="locale" :data-section="page.id">
-    <header class="top">
+  <div class="market" :lang="locale" :data-section="section">
+    <header class="top" id="top" tabindex="-1">
       <a class="brand" href="/">sleeve<span>.</span></a>
       <nav :aria-label="tr('Main navigation', 'Navigare principală', 'Navegación principal', 'Navigation principale')">
         <a
           v-for="p in pages"
           :key="p.id"
           :href="p.path"
-          :aria-current="page.id === p.id ? 'page' : undefined"
+          :aria-current="section === p.id ? 'page' : undefined"
           >{{ p.name }}</a
         >
+        <a href="/pricing" :aria-current="section === 'pricing' ? 'page' : undefined">{{ tr('Plans', 'Abonamente', 'Planes', 'Offres') }}</a>
       </nav>
       <div class="access">
-        <LanguagePicker />
+        <LanguagePicker /><ThemeToggle />
         <a v-if="workspaceUrl" class="button small" :href="workspaceUrl">{{ workspaceLabel }} <ArrowUpRight :size="16" aria-hidden="true" /></a>
         <template v-else><a href="/login">{{ tr('Log in', 'Intră în cont', 'Acceder', 'Connexion') }}</a
         ><a class="button small" href="/register"
@@ -122,11 +137,13 @@ function move(e: PointerEvent) {
         /></a></template>
       </div>
     </header>
-    <main>
+    <LegalDocument v-if="section === 'terms' || section === 'privacy'" :kind="section" :operator="operator" :contact="contact" />
+    <PlanPicker v-else-if="section === 'pricing' && catalog" :catalog="catalog" />
+    <main v-else>
       <section class="hero" :key="page.id">
         <img
           class="backdrop"
-          :src="page.id === 'tickets' ? concert : coast"
+          :src="coast"
           alt=""
         />
         <svg
@@ -149,22 +166,14 @@ function move(e: PointerEvent) {
             {{ page.title }}<br /><em>{{ page.accent }}</em>
           </h1>
           <p>{{ page.description }}</p>
-          <div class="cta">
-            <div class="actions">
-              <a class="button" :href="workspaceUrl ?? '/register'">
-                {{ workspaceUrl ? workspaceLabel : tr('Create your workspace', 'Creează-ți spațiul de lucru', 'Crea tu espacio de trabajo', 'Crée ton espace de travail') }}
-                <ArrowUpRight :size="18" aria-hidden="true" />
-              </a>
-              <a v-if="page.id === 'home' && !workspaceUrl" class="button presentation" href="/prezentare" hreflang="ro">
-                <CirclePlay :size="19" aria-hidden="true" />
-                {{ tr('Interactive demo (RO)', 'Demo interactiv', 'Demo interactiva (RO)', 'Démo interactive (RO)') }}
-              </a>
-            </div>
-            <a v-if="demoAvailable" class="secondary" href="/demo"
-              >{{ tr('Local API demo', 'Demo cu API local', 'Demo con API local', 'Démo avec API locale') }}
-              <ArrowRight :size="16" aria-hidden="true"
-            /></a>
-          </div>
+          <a class="button" :href="workspaceUrl ?? '/register'">
+            {{ workspaceUrl ? workspaceLabel : tr('Create your workspace', 'Creează-ți spațiul de lucru', 'Crea tu espacio de trabajo', 'Crée ton espace de travail') }}
+            <ArrowUpRight :size="18" aria-hidden="true" />
+          </a>
+          <a v-if="hasHighlights && section === 'home'" class="watch" href="#highlights">
+            {{ tr('Watch new releases','Vezi lansările noi','Ver novedades','Voir les nouveautés') }} ↓
+          </a>
+          <AppDownloads v-if="!installed && section==='home' && downloads?.length" :packages="downloads" :version="appVersion" />
         </div>
         <div
           class="scene"
@@ -197,6 +206,7 @@ function move(e: PointerEvent) {
           </div>
         </div>
       </section>
+      <ReleaseHighlights v-if="section === 'home' || section === 'jackpot'" @available="hasHighlights=$event"/>
       <section class="lower">
         <div class="intro">
           <span class="kicker">{{ tr('YOUR CREATIVE UNIVERSE', 'UNIVERSUL TĂU CREATIV', 'TU UNIVERSO CREATIVO', 'TON UNIVERS CRÉATIF') }}</span>
@@ -212,16 +222,11 @@ function move(e: PointerEvent) {
         </div>
       </section>
     </main>
-    <footer>
-      <a class="brand" href="/">sleeve<span>.</span></a
-      ><span>{{ tr('Independent by nature.', 'Independent prin natură.', 'Independiente por naturaleza.', 'Indépendant par nature.') }}</span
-      ><a :href="workspaceUrl ?? '/login'"
-        >{{ workspaceUrl ? workspaceLabel : tr('Artist access', 'Acces artiști', 'Acceso para artistas', 'Accès artistes') }} <ArrowUpRight :size="16" aria-hidden="true"
-      /></a>
-    </footer>
+    <SiteFooter :current="section" :workspace-url="workspaceUrl" :workspace-label="workspaceLabel" />
   </div>
 </template>
 <style scoped>
+.watch { margin:8px 14px;font-size:14px;font-weight:750;text-decoration:underline;text-underline-offset:5px }
 .market {
   min-height: 100vh;
   background: var(--stage-ink);
@@ -230,6 +235,8 @@ function move(e: PointerEvent) {
   overflow: hidden;
 }
 .top {
+  position: relative;
+  z-index: 1;
   max-width: 1450px;
   margin: auto;
   padding: 18px clamp(18px, 6vw, 88px);
@@ -290,8 +297,7 @@ nav a:is([aria-current], :hover, :focus-visible)::after {
   transform: none;
 }
 nav a:is(:hover, :focus-visible),
-.access a:hover,
-.secondary:hover {
+.access a:not(.button):hover {
   color: white;
 }
 nav a[aria-current="page"] {
@@ -366,6 +372,7 @@ nav a[aria-current="page"] {
   z-index: -1;
 }
 .copy {
+  min-width: 0;
   position: relative;
   z-index: 2;
 }
@@ -408,30 +415,6 @@ nav a[aria-current="page"] {
   max-width: 440px;
   margin: 0 0 30px;
 }
-.secondary {
-  width: fit-content;
-  color: #c0d7f4;
-  margin-top: 6px;
-  font-size: 12px;
-}
-.cta {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-}
-.actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 12px;
-}
-.presentation {
-  color: #e4f2ff;
-  background: #10254e80;
-  box-shadow: inset 0 0 0 1px #8dcaff80;
-}
-.presentation:is(:hover, :focus-visible) {
-  background: #234372;
-}
 .scene {
   position: relative;
   aspect-ratio: 1.03;
@@ -445,6 +428,7 @@ nav a[aria-current="page"] {
   position: absolute;
   inset: -20%;
   z-index: -1;
+  pointer-events: none;
   background: radial-gradient(ellipse, #245799 0%, transparent 68%);
 }
 .object {
@@ -587,7 +571,7 @@ nav a[aria-current="page"] {
 }
 .lower {
   background: var(--background);
-  color: var(--navy);
+  color: var(--foreground);
   padding: 75px clamp(22px, 6vw, 88px) 90px;
 }
 .lower .kicker {
@@ -606,7 +590,7 @@ nav a[aria-current="page"] {
 }
 .cards {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 20px;
 }
 .tile {
@@ -631,7 +615,7 @@ nav a[aria-current="page"] {
 .tile div {
   position: absolute;
   inset: auto 0 0;
-  padding: 24px;
+  padding: clamp(14px, 1.8vw, 24px);
   background: linear-gradient(transparent, #101f3ee8);
 }
 .tile span {
@@ -640,22 +624,14 @@ nav a[aria-current="page"] {
 }
 .tile h3 {
   display: flex;
-  justify-content: space-between;
-  font-size: 28px;
-  font-weight: 800;
-}
-footer {
-  display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 20px;
-  flex-wrap: wrap;
-  padding: 35px clamp(22px, 6vw, 88px);
-  color: #b6c6df;
+  gap: 6px;
+  overflow-wrap: anywhere;
+  font-size: clamp(19px, 2vw, 28px);
+  font-weight: 800;
 }
-footer .brand {
-  color: white;
-}
+.tile h3 svg { flex: none; }
 @media (prefers-reduced-motion: no-preference) {
   nav a[aria-current]::after {
     view-transition-name: market-cursor;
@@ -686,9 +662,10 @@ footer .brand {
   .copy p {
     animation-delay: 110ms;
   }
-  .cta {
+  .copy > .button {
     animation-delay: 165ms;
   }
+  .copy > #downloads { animation-delay:220ms }
   .object {
     animation: frame-in 0.8s var(--sleeve-ease) backwards;
   }
@@ -733,9 +710,19 @@ footer .brand {
     font-size: 6.4rem;
   }
 }
+@media (min-width:851px) and (max-width:1100px) {
+  .top { padding-block:10px;gap:8px }
+  .top nav { order:3;width:100%;justify-content:space-evenly }
+  .market[data-section="home"] .hero { padding-block:24px }
+  .market[data-section="home"] .copy p { margin-bottom:15px }
+  .market[data-section="home"] #downloads { margin-top:15px }
+}
 @media (max-width: 1040px) {
   .hero h1 {
     font-size: 4.25rem;
+  }
+  .cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 @media (max-width: 850px) {
@@ -776,9 +763,6 @@ footer .brand {
   .sea {
     mask-image: none;
   }
-  .cards {
-    grid-template-columns: 1fr;
-  }
   .tile {
     aspect-ratio: 1.8;
   }
@@ -794,12 +778,11 @@ footer .brand {
   .cover-caption {
     padding: 10px;
   }
-  footer {
-    gap: 8px;
-  }
-  footer > span {
-    order: 3;
-    width: 100%;
+
+}
+@media (max-width: 640px) {
+  .cards {
+    grid-template-columns: 1fr;
   }
 }
 @media (max-width: 480px) {
@@ -810,6 +793,11 @@ footer .brand {
   .access {
     gap: 6px;
     flex-wrap: wrap;
+  }
+  .top nav {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0;
   }
   .small {
     padding: 8px;
@@ -828,6 +816,15 @@ footer .brand {
   }
 }
 @media (max-width: 380px) {
+  .access { margin-left:auto }
+  .access :deep(.language-picker) { width:42px }
+  .access :deep(.language-picker svg:first-child) { display:none }
+  .access .small { padding:6px }
+  .market[data-section="home"] .hero { padding-block:18px }
+  .market[data-section="home"] .copy p { margin-bottom:12px;line-height:1.45 }
+  .market[data-section="home"] #downloads { margin-top:16px }
+  .market[data-section="home"] nav a { min-height:38px }
+  .access .small { white-space:normal;max-width:155px;text-align:center }
   .hero h1 {
     font-size: 3.25rem;
   }
@@ -841,4 +838,22 @@ footer .brand {
     transform: rotate(-9deg);
   }
 }
+
+[data-theme="light"] .market {
+  background:var(--card);
+  color:var(--foreground);
+  --ring:var(--deep-blue);
+}
+[data-theme="light"] .top { border-color:var(--border); }
+[data-theme="light"] .market :is(nav a,.access>a:not(.button),.copy p,.note) {color:var(--muted-foreground)}
+[data-theme="light"] .market :is(.brand,.top a[aria-current],.top a:not(.button):hover) {color:var(--foreground)}
+[data-theme="light"] .market :is(.kicker,.hero h1 em,.note b,.brand span) {color:var(--deep-blue)}
+[data-theme="light"] .hero:before {
+  background:linear-gradient(105deg,#f8fbff 8%,#f0f6ffed 42%,#c4deff50 100%),linear-gradient(transparent 65%,#f6f7fa);
+}
+[data-theme="light"] .market .button {background:var(--primary);color:var(--primary-foreground)}
+[data-theme="light"] .sea {color:#31558644}
+[data-theme="light"] .note {background:#f6f7faee;padding:6px;border-radius:8px}
+.access :deep(.sleeve-theme-toggle) { width:34px; padding:7px; border:0; }
+.access :deep(.sleeve-theme-toggle span) { display:none; }
 </style>

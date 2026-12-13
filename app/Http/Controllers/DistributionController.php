@@ -3,6 +3,8 @@
 namespace App\Http\Controllers;
 
 use App\Services\DistributionWorkflow;
+use App\Services\Jackpot\ReleasePair;
+use App\Services\DistributionAllowance;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
@@ -11,9 +13,10 @@ final class DistributionController extends Controller
 {
     public function show(int $releaseId): array
     {
-        $at = DB::table('releases')->where('id', $releaseId)->value('demo_distributed_at');
+        $release = DB::table('releases')->where('id', $releaseId)->firstOrFail();
         return [
-            'distribution' => DistributionWorkflow::receipt($at, $releaseId),
+            'terms' => app(DistributionAllowance::class)->terms(auth()->id(), $release->source_album_id, $releaseId),
+            'distribution' => DistributionWorkflow::receipt($release->demo_distributed_at, $releaseId),
             'revisions' => DB::table('distribution_revisions')->where('release_id', $releaseId)
                 ->orderByDesc('revision')->limit(20)->get(['id', 'revision', 'package', 'created_at'])
                 ->map(fn ($row) => [
@@ -32,13 +35,18 @@ final class DistributionController extends Controller
         $catalog = array_column(\App\Services\SimulatedDistribution::catalog(), 'platform');
         $data = $request->validate([
             'title' => 'sometimes|required|string|max:180',
-            'release_date' => 'nullable|date|after_or_equal:today',
+            'release_date' => 'nullable|date',
             'cover_asset_id' => 'required|integer|min:1',
             'artwork_approved' => 'required|accepted',
             'platforms' => 'required|array|min:1|max:40',
             'platforms.*' => ['required', 'string', 'distinct', Rule::in($catalog)],
-        ]);
-        DistributionWorkflow::submit($releaseId, $data);
+        ] + ReleasePair::rules());
+        DB::transaction(function () use ($releaseId, $data, $request) {
+            DistributionWorkflow::submit($releaseId, $data, $request->user()->id);
+            if (isset($data['jackpot'])) {
+                app(ReleasePair::class)->start($releaseId, $request->user()->id, $data['jackpot']);
+            }
+        });
         return $this->show($releaseId);
     }
 

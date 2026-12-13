@@ -1,0 +1,2 @@
+#- File Locator -
+listingFile=../../../../outputs/apk/prototype/output-metadata.json

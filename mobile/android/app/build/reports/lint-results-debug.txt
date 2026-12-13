@@ -1,0 +1,23 @@
+/home/flofy/sleeve-production-ready/mobile/android/app/build.gradle:2: Warning: A newer version of com.android.application than 8.13.2 is available: 9.5.3 [AndroidGradlePluginVersion]
+    id 'com.android.application' version '8.13.2'
+                                         ~~~~~~~~
+
+   Explanation for issues of type "AndroidGradlePluginVersion":
+   This detector looks for usage of the Android Gradle Plugin where the
+   version you are using is not the current stable release. Using older
+   versions is fine, and there are cases where you deliberately want to stick
+   with an older version. However, you may simply not be aware that a more
+   recent version is available, and that is what this lint check helps find.
+
+/home/flofy/sleeve-production-ready/mobile/android/app/src/main/java/studio/sleeve/mobile/MainActivity.java:48: Warning: Using setJavaScriptEnabled can introduce XSS vulnerabilities into your application, review carefully [SetJavaScriptEnabled]
+        webView.getSettings().setJavaScriptEnabled(true);
+        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+   Explanation for issues of type "SetJavaScriptEnabled":
+   Your code should not invoke setJavaScriptEnabled if you are not sure that
+   your app really requires JavaScript support.
+
+   https://goo.gle/SetJavaScriptEnabled
+   https://developer.android.com/training/articles/security-tips
+
+0 errors, 2 warnings

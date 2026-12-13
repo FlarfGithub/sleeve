@@ -1,0 +1,8 @@
+studio.sleeve.mobile.app-pngs-0 /home/flofy/sleeve-production-ready/mobile/android/app/build/generated/res/pngs/release
+studio.sleeve.mobile.app-resValues-1 /home/flofy/sleeve-production-ready/mobile/android/app/build/generated/res/resValues/release
+studio.sleeve.mobile.app-updated_navigation_xml-2 /home/flofy/sleeve-production-ready/mobile/android/app/build/generated/updated_navigation_xml/release
+studio.sleeve.mobile.app-packageReleaseResources-3 /home/flofy/sleeve-production-ready/mobile/android/app/build/intermediates/incremental/release/packageReleaseResources/merged.dir
+studio.sleeve.mobile.app-packageReleaseResources-4 /home/flofy/sleeve-production-ready/mobile/android/app/build/intermediates/incremental/release/packageReleaseResources/stripped.dir
+studio.sleeve.mobile.app-release-5 /home/flofy/sleeve-production-ready/mobile/android/app/build/intermediates/merged_res/release/mergeReleaseResources
+studio.sleeve.mobile.app-main-6 /home/flofy/sleeve-production-ready/mobile/android/app/src/main/res
+studio.sleeve.mobile.app-release-7 /home/flofy/sleeve-production-ready/mobile/android/app/src/release/res

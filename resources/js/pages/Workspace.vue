@@ -1,32 +1,36 @@
 <script setup lang="ts">
-import LanguagePicker from '@/components/LanguagePicker.vue';
+import { ArrowUpRight, Plus, Music2, Radio, Mic2, ChartNoAxesCombined, Tickets, ShoppingBag } from '@lucide/vue';
 import { tr } from '@/lib/i18n';
-import { computed, nextTick, onMounted, onBeforeUnmount, ref } from 'vue';
-import { request, navigate } from '../lib/session';
+import { defineAsyncComponent, inject, watchEffect, computed, nextTick, onMounted, onBeforeUnmount, ref } from 'vue';
+import { AudioLines, Clapperboard, Globe, LayoutGrid, Play, Trash2, X } from '@lucide/vue';
+import ActivityPulse from '@/components/ActivityPulse.vue';
+import { request } from '../lib/session';
 import WorkspaceAi from '@/components/WorkspaceAi.vue';
+import ReleaseReadiness from '@/components/ReleaseReadiness.vue';
+import ReleaseTracklist from '@/components/ReleaseTracklist.vue';
 import HubPanel from './HubPanel.vue';
 import ReleaseOverview from './ReleaseOverview.vue';
-import JackpotEditor from './JackpotEditor.vue';
 import AlbumImport from './AlbumImport.vue';
+import JackpotGallery from '@/components/JackpotGallery.vue';
+import JackpotMaterials from '@/components/JackpotMaterials.vue';
+import type { Summary } from '@/lib/album';
 import MasteringPanel from './MasteringPanel.vue';
-import type { Design } from '../lib/jackpotEditor';
+import type { RenderProject as Project } from '../lib/jackpotStudio';
 import type { Distribution } from '../lib/distribution';
+const JackpotEditor=defineAsyncComponent(()=>import('./JackpotEditor.vue'));
 type Release = {
+  source_album_id: number | null;
+  published_at: string | null;
+  preview_job_id: number | null;
   id: number;
   title: string;
   release_type: string;
   created_at: string;
+  release_date?: string | null;
+  draft_version: number;
   distribution: Distribution;
 };
 type Asset = { id: number; role: string; mime_type: string; duration_ms: number | null };
-type Variant = {
-  job_id: number;
-  variant_id: string;
-  status: string;
-  progress_percent: number;
-  export_url?: string | null;
-};
-type Project = { project_id: number; status: string; variants: Variant[] };
 const releaseTypes = computed<Record<string, string>>(() => ({
   single: tr('Single', 'Single', 'Sencillo', 'Single'),
   ep: 'EP',
@@ -35,34 +39,107 @@ const releaseTypes = computed<Record<string, string>>(() => ({
 const assetRoles = computed<Record<string, string>>(() => ({
   master: tr('master', 'master', 'máster', 'master'),
   cover: tr('cover', 'copertă', 'portada', 'pochette'),
+  ai_insert:'B-roll · fal AI',voice_note:'Voice note', early_demo:'Early demo', music_video:'Music video', bts:'Behind the scenes',
   phone_clip: tr('opening clip', 'clip de început', 'clip de apertura', 'clip d’ouverture'),
 }));
-const renderStatuses = computed<Record<string, string>>(() => ({
-  queued: tr('queued', 'în așteptare', 'en cola', 'en attente'),
-  running: tr('running', 'în curs', 'en proceso', 'en cours'),
-  completed: tr('completed', 'finalizat', 'completado', 'terminé'),
-  failed: tr('failed', 'eșuat', 'fallido', 'échec'),
-}));
-const props = defineProps<{ name: string }>();
+const props = defineProps<{ name: string; artistName: string; userId: number; uploadMaxBytes: number }>();
+const studio=location.pathname==='/workspace/jackpot';
+const home = location.pathname === '/workspace';
+const finish = (id:number) => '/workspace/albums?release='+id;
+const published = computed(() => releases.value.filter(r=>r.published_at && r.preview_job_id)
+  .sort((a,b)=>String(b.published_at).localeCompare(String(a.published_at)) || b.id-a.id));
+const featured = computed(()=>published.value.find(r=>r.id===Number(new URLSearchParams(location.search).get('release'))) ?? published.value[0]);
+const dashboard=computed(()=>release.value?'/workspace?release='+release.value.id:'/workspace');
+const editorUrl=computed(()=>'/workspace/jackpot?release='+release.value?.id);
+const pairReady=ref(false);
+function switchPublished(event:Event){
+  location.assign('/workspace?release='+(event.target as HTMLSelectElement).value+'#published-jackpot');
+}
+function switchStudio(event:Event){
+  const field=event.target as HTMLSelectElement;
+  const id=field.value;
+  field.value=String(release.value?.id);
+  location.assign('/workspace/jackpot?release='+id);
+}
+function openVideo(id:number){location.assign(editorUrl.value+'&video='+id)}
 const releases = ref<Release[]>([]),
   release = ref<Release | null>(null),
   assets = ref<Asset[]>([]),
   projects = ref<Project[]>([]);
-const title = ref(''),
-  releaseType = ref('single'),
-  role = ref('master'),
+const sidebarRelease = inject('workspaceRelease', ref<number>());
+watchEffect(() => {
+  sidebarRelease.value = release.value?.id ?? featured.value?.id ?? releases.value[0]?.id;
+});
+const role = ref('master'),
   file = ref<File | null>(null),
   consent = ref(false),
   master = ref<number | null>(null),
   cover = ref<number | null>(null),
-  openingClip = ref<number | null>(null),
-  jackpotMode = ref<'automatic' | 'manual'>('automatic'),
   error = ref(''),
+  selectionNotice = ref(false),
   busy = ref(false),
   loading = ref(true),
   fileInput = ref<HTMLInputElement | null>(null);
+const uploadNotice = ref<'saved' | 'reused' | null>(null);
+const materials=ref<InstanceType<typeof JackpotMaterials>>();
+const previewAsset = ref<number>();
+const mediaError = ref('');
+const uploading = ref(false);
+const importedPair = ref<{master:number;cover:number}>();
+const gallery=ref<InstanceType<typeof JackpotGallery>>();
+const hubPanel=ref<InstanceType<typeof HubPanel>>();
+const jackpot=ref<InstanceType<typeof JackpotEditor>>();
+const readinessRevision = ref(0);
+const draftTitle = ref('');
+const draftType = ref('single');
+const draftDate = ref('');
+const draftNotice = ref('');
+const tracklistEditor = ref<{ isDirty: () => boolean } | null>(null);
+const draftDirty = computed(() => !!release.value && (
+  draftTitle.value !== release.value.title || draftType.value !== release.value.release_type
+  || draftDate.value !== (release.value.release_date?.slice(0, 10) ?? '')
+));
+function guardUnsaved(event: BeforeUnloadEvent) {
+  if (!draftDirty.value && !jackpot.value?.isDirty() && !materials.value?.pending && !tracklistEditor.value?.isDirty()) return;
+  event.preventDefault();
+  event.returnValue = '';
+}
+function canLeaveDraft() {
+  return !materials.value?.pending && ((!draftDirty.value && !tracklistEditor.value?.isDirty() && !jackpot.value?.isDirty()) || window.confirm(tr(
+    'Discard unsaved release, track or Jackpot changes?', 'Renunți la modificările nesalvate ale lansării, pieselor sau montajului Jackpot?',
+    '¿Descartar los cambios sin guardar?', 'Abandonner les modifications non enregistrées ?',
+  )));
+}
+async function saveDraft() {
+  if (!release.value || !draftDirty.value) return;
+  const selected = release.value;
+  await perform(async () => {
+    const response = await request<{ release: Pick<Release, 'id' | 'title' | 'release_type' | 'release_date' | 'draft_version'> }>(
+      `/api/v1/releases/${selected.id}`, 'PATCH', {
+        title: draftTitle.value.trim(), release_type: draftType.value,
+        release_date: draftDate.value || null, draft_version: selected.draft_version,
+      },
+    );
+    Object.assign(selected, response.release);
+    draftTitle.value = selected.title;
+    draftType.value = selected.release_type;
+    draftDate.value = selected.release_date?.slice(0, 10) ?? '';
+    readinessRevision.value++;
+    draftNotice.value = tr('Draft saved.', 'Ciornă salvată.', 'Borrador guardado.', 'Brouillon enregistré.');
+  });
+}
+const oversize = computed(() => (file.value?.size ?? 0) > props.uploadMaxBytes);
+const uploadLimit = computed(() => new Intl.NumberFormat(undefined, { maximumFractionDigits: 2 }).format(props.uploadMaxBytes / (1024 * 1024)));
 function requestError(message: string) {
   switch (message) {
+    case 'This file belongs to a mastering run.':
+      return tr('Used in mastering. Keep this original.', 'Păstrează originalul folosit la mastering.', 'Original usado en masterización.', 'Original utilisé pour le mastering.');
+    case 'This file belongs to a distribution revision.':
+      return tr('Used in a distribution revision.', 'Fișier folosit într-o revizie de distribuție.', 'Archivo utilizado en distribución.', 'Fichier utilisé pour la distribution.');
+    case 'This file belongs to a saved Jackpot edit or export.':
+      return tr(message, 'Fișier folosit într-un montaj salvat sau exportat.', 'En uso en un montaje o exportación.', 'Utilisé par un montage ou un export.');
+    case 'Reload the release before deleting this file.':
+      return tr(message, 'Reîncarcă lansarea înainte să ștergi fișierul.', 'Recarga el lanzamiento antes de borrar.', 'Rechargez la sortie avant de supprimer.');
     case 'Unable to refresh.':
       return tr(
         'Unable to refresh.',
@@ -134,13 +211,12 @@ const masters = computed(() =>
     assets.value.filter((a) => ['master', 'mastered'].includes(a.role) && a.duration_ms !== null && a.duration_ms >= 15000),
   ),
   originalMasters = computed(() => masters.value.filter((a) => a.role === 'master')),
-  covers = computed(() => assets.value.filter((a) => a.role === 'cover')),
-  openingClips = computed(() => assets.value.filter((a) => a.role === 'phone_clip'));
+  covers = computed(() => assets.value.filter((a) => a.role === 'cover'));
 const rendering = computed(() => projects.value.some(p => p.variants.some(v => ['queued', 'running'].includes(v.status))));
 const previewRevision = computed(() =>
   projects.value
     .flatMap((p) => p.variants)
-    .filter((v) => v.status === 'completed')
+    .filter((v) => v.status === 'completed' && v.duration_ms === 15000)
     .map((v) => v.job_id)
     .join(','),
 );
@@ -157,20 +233,31 @@ async function perform(fn: () => Promise<void>) {
     busy.value = false;
   }
 }
+const albums = ref<Summary[]>([]);
+const unlinked = computed(() => albums.value.filter(album =>
+  !releases.value.some(item => item.source_album_id === album.id)));
 async function loadReleases() {
   releases.value = (await request<{ releases: Release[] }>('/api/v1/releases')).releases;
 }
-async function refreshAssets(id: number, version: number) {
-  const result = await request<{ assets: Asset[] }>(`/api/v1/releases/${id}/assets`);
-  if (version !== epoch) return;
-  assets.value = result.assets;
-  if (!masters.value.some((a) => a.id === master.value)) master.value = masters.value[0]?.id ?? null;
-  if (!covers.value.some((a) => a.id === cover.value)) cover.value = covers.value[0]?.id ?? null;
+let assetRequest=0;
+async function refreshAssets(id:number, version:number) {
+  const seq=++assetRequest;
+  const result=await request<{assets:Asset[]; approvedMasterId?:number}>(`/api/v1/releases/${id}/assets`);
+  if (version!==epoch || seq!==assetRequest || stopped) return;
+  assets.value=result.assets;
+  if (importedPair.value && (!masters.value.some(a => a.id === importedPair.value?.master)
+    || !covers.value.some(a => a.id === importedPair.value?.cover))) importedPair.value = undefined;
+  master.value=importedPair.value?.master ?? masters.value.find(a=>a.id===result.approvedMasterId)?.id ?? originalMasters.value[0]?.id ?? null;
+  cover.value=importedPair.value?.cover ?? covers.value[0]?.id ?? null;
+}
+async function materialsChanged() {
+  if (!release.value) return;
+  await refreshAssets(release.value.id,epoch);
 }
 async function refreshProjects(id: number, version: number) {
   const result = await request<{ projects: Project[] }>(`/api/v1/releases/${id}/projects`);
   if (version !== epoch || stopped) return;
-  projects.value = result.projects.slice(0, 6);
+  projects.value = result.projects;
 }
 function schedule() {
   clearTimeout(timer);
@@ -189,31 +276,88 @@ function schedule() {
       if (v === epoch) error.value = e instanceof Error ? e.message : 'Unable to refresh.';
     }
     if (v === epoch) schedule();
-  }, 15000);
+  }, 4500);
 }
-async function select(item: Release) {
+function writeSelection(id: number, push: boolean) {
+  const url = new URL(location.href);
+  if (url.searchParams.get('release') === String(id)) return;
+  url.searchParams.set('release', String(id));
+  url.searchParams.delete('master');
+  url.searchParams.delete('cover');
+  if (push) history.pushState(history.state, '', url);
+  else history.replaceState(history.state, '', url);
+}
+async function select(item: Release, push = false, confirmed = false) {
+  if (release.value?.id === item.id) return focusRelease();
+  if (!confirmed && !canLeaveDraft()) {
+    if (release.value) writeSelection(release.value.id,false);
+    return;
+  }
+  if (push) selectionNotice.value = false;
+  writeSelection(item.id, push);
   clearTimeout(timer);
   const version = ++epoch;
+  pairReady.value=false;
   release.value = item;
+  draftTitle.value = item.title;
+  draftType.value = item.release_type;
+  draftDate.value = item.release_date?.slice(0, 10) ?? '';
+  draftNotice.value = '';
+  role.value = 'master';
+  previewAsset.value = undefined;
+  mediaError.value = '';
+  const params = new URLSearchParams(location.search);
+  importedPair.value = params.has('master') && params.has('cover')
+    ? {master: Number(params.get('master')), cover: Number(params.get('cover'))} : undefined;
+  if (importedPair.value) {
+    params.delete('master');
+    params.delete('cover');
+    history.replaceState(history.state, '', location.pathname+'?'+params+location.hash);
+  }
   assets.value = [];
   projects.value = [];
   master.value = null;
   cover.value = null;
-  openingClip.value = null;
   file.value = null;
   consent.value = false;
+  uploadNotice.value = null;
   if (fileInput.value) fileInput.value.value = '';
   await Promise.all([refreshAssets(item.id, version), refreshProjects(item.id, version)]);
-  if (version === epoch) schedule();
+  if (version === epoch) {
+    schedule();
+    if (push) await focusRelease();
+  }
 }
-async function imported(id: number, masterId: number, coverId: number) {
+function requestedRelease(): Release | undefined {
+  const search = new URLSearchParams(location.search);
+  const requested = Number(search.get('release'));
+  const match = releases.value.find(r => r.id === requested);
+  selectionNotice.value = search.has('release') && search.get('release') !== 'latest' && !match;
+  return match ?? releases.value[0];
+}
+async function restoreSelection() {
+  const item = requestedRelease();
+  if (!item || release.value?.id === item.id) return;
+  try {
+    await select(item);
+  } catch (e) {
+    error.value = e instanceof Error ? e.message : 'Unable to load workspace.';
+  }
+}
+async function imported(id: number, masterId: number, coverId: number, draftVersion: number) {
   if (release.value?.id !== id) return;
   const version = epoch;
   await perform(async () => {
     await refreshAssets(id, version);
+    readinessRevision.value++;
     if (version !== epoch) return;
+    if (release.value) release.value.draft_version = draftVersion;
+    const listed = releases.value.find(item => item.id === id);
+    if (listed) listed.draft_version = draftVersion;
     master.value = masterId;
     cover.value = coverId;
+    importedPair.value = {master:masterId,cover:coverId};
+    await focusRelease();
   });
 }
 async function masterApproved(assetId: number) {
@@ -221,91 +365,142 @@ async function masterApproved(assetId: number) {
   const id = release.value.id, version = epoch;
   await perform(async () => {
     await refreshAssets(id, version);
-    if (version === epoch && masters.value.some(a => a.id === assetId)) master.value = assetId;
+    readinessRevision.value++;
+    if (version === epoch && masters.value.some(a => a.id === assetId)) {
+      importedPair.value = undefined;
+      master.value = assetId;
+    }
   });
 }
 async function focusRelease() {
   await nextTick();
-  document.getElementById('release-heading')?.focus({ preventScroll: false });
-}
-async function create() {
-  await perform(async () => {
-    const result = await request<{ id: number; distribution: Distribution }>('/api/v1/releases', 'POST', {
-      title: title.value,
-      release_type: releaseType.value,
-    });
-    title.value = '';
-    await loadReleases();
-    const item = releases.value.find((r) => r.id === result.id);
-    if (item) {
-      await select(item);
-      await focusRelease();
-    }
-  });
+  document.getElementById('pair-heading')?.focus({preventScroll:true});
+  document.getElementById('release-ads')?.scrollIntoView({block:'start'});
 }
 async function distribute() {
   if (!release.value) return;
   location.assign(`/workspace/distribution?release=${release.value.id}`);
 }
+function chooseUpload(kind:'master'|'cover'){
+  if(busy.value)return;
+  if(role.value!==kind){role.value=kind;changeRole()}
+  document.getElementById('release-media')?.scrollIntoView({block:'start'});
+  fileInput.value?.focus({preventScroll:true});
+}
 function chooseFile(e: Event) {
+  mediaError.value = '';
+  consent.value = false;
+  uploadNotice.value = null;
   file.value = (e.target as HTMLInputElement).files?.[0] ?? null;
 }
+function changeRole() {
+  consent.value = false;
+  uploadNotice.value = null;
+  file.value = null;
+  if (fileInput.value) fileInput.value.value = '';
+}
 async function upload() {
-  if (!release.value || !file.value || !consent.value) return;
+  if (!release.value || !file.value || !consent.value || oversize.value || busy.value || materials.value?.pending) return;
+  mediaError.value = '';
+  uploading.value = true;
   const id = release.value.id,
     version = epoch;
   await perform(async () => {
+    uploadNotice.value = null;
     const body = new FormData();
     body.append('file', file.value!);
     body.append('role', role.value);
     body.append('rights_consent', '1');
-    await request(`/api/v1/releases/${id}/assets`, 'POST', body);
+    const result = await request<{ existed: boolean; asset_id: number }>(`/api/v1/releases/${id}/assets`, 'POST', body);
+    if (version !== epoch) return;
+    uploadNotice.value = result.existed ? 'reused' : 'saved';
     file.value = null;
     consent.value = false;
     if (fileInput.value) fileInput.value.value = '';
     await refreshAssets(id, version);
+    if (version!==epoch) return;
+    readinessRevision.value++;
+    if(role.value==='cover') cover.value=result.asset_id;
+    else master.value=result.asset_id;
+    if(master.value && cover.value) {
+      importedPair.value={master:master.value,cover:cover.value};
+      await focusRelease();
+    }
+    else role.value=master.value?'cover':'master';
   });
+  uploading.value = false;
+  if (version === epoch) mediaError.value=error.value;
 }
-async function generate({ cue, design }: { cue: number; design: Design }) {
-  if (!release.value || master.value === null || cover.value === null) return;
-  const id = release.value.id,
-    version = epoch;
+async function removePrimary(asset: Asset) {
+  const item = release.value;
+  if (!item || busy.value || materials.value?.pending) return;
+  mediaError.value = '';
+  uploadNotice.value = null;
+  if (draftDirty.value || tracklistEditor.value?.isDirty() || jackpot.value?.isDirty()) {
+    mediaError.value = tr('Save edits first.', 'Salvează întâi modificările.', 'Guarda los cambios.', 'Enregistrez vos modifications.');
+    return;
+  }
+  const label = asset.role === 'master'
+    ? tr('Remove audio and draft credits?', 'Ștergi fișierul audio și creditele piesei din ciornă?', '¿Eliminar audio y créditos?', 'Supprimer le son et les crédits ?')
+    : tr('Delete artwork?', 'Ștergi coperta?', '¿Eliminar portada?', 'Supprimer la pochette ?');
+  if (!window.confirm(label+' #'+asset.id+' · '+item.title)) return;
+  const version = epoch;
   await perform(async () => {
-    await request(`/api/v1/releases/${id}/jackpot`, 'POST', {
-      recipe_type: 'moving_sleeve',
-      asset_selections: { master: { id: master.value }, cover: { id: cover.value },
-        ...(openingClip.value !== null ? { phone_clip: { id: openingClip.value } } : {}) },
-      design,
-      music_cues: { chorus_start_ms: Math.round(cue * 1000) },
-    });
-    await refreshProjects(id, version);
-    schedule();
+    await request('/api/v1/releases/'+item.id+'/assets/'+asset.id,'DELETE',{ draft_version:item.draft_version });
+    item.draft_version++;
+    if (version!==epoch) return;
+    previewAsset.value=undefined;
+    assets.value=assets.value.filter(a=>a.id!==asset.id);
+    readinessRevision.value++;
+    await refreshAssets(item.id,version);
+    if (!master.value || !cover.value) role.value=master.value?'cover':'master';
   });
+  if (version===epoch) mediaError.value=error.value;
 }
-async function generateAutomatically() {
-  if (!release.value || !masters.value.length || !covers.value.length) return;
-  const id = release.value.id, version = epoch;
-  await perform(async () => {
-    await request(`/api/v1/releases/${id}/jackpot`, 'POST', { recipe_type: 'moving_sleeve', mode: 'automatic' });
-    await refreshProjects(id, version);
-    schedule();
-  });
+async function refreshRenders() {
+  if (!release.value) return;
+  await refreshProjects(release.value.id,epoch);
+  schedule();
+}
+let initialSection = location.hash.slice(1);
+function focusSection() {
+  const anchor = initialSection;
+  initialSection = '';
+  if (anchor.startsWith('release-') || anchor === 'published-jackpot') {
+    void nextTick(() => document.getElementById(anchor)?.scrollIntoView({block:'start'}));
+  }
 }
 onMounted(async () => {
+  if(!studio&&location.hash==='#release-jackpot'){
+    location.replace('/workspace/jackpot'+location.search);
+    return;
+  }
+  window.addEventListener('beforeunload', guardUnsaved);
+  if (home && location.hash.startsWith('#release-') && location.hash !== '#release-library') {
+    const target = new URL(location.href);
+    target.pathname = '/workspace/albums';
+    if (!target.searchParams.has('release')) target.searchParams.set('release','latest');
+    location.replace(target.href);
+    return;
+  }
+  if (!home) window.addEventListener('popstate', restoreSelection);
   try {
     await loadReleases();
-    const target = Number(new URLSearchParams(location.search).get('release'));
-    const item = releases.value.find((r) => r.id === target) ?? releases.value[0];
-    if (item) await select(item);
-    if (location.hash === '#release-jackpot')
-      nextTick(() => document.getElementById('release-jackpot')?.scrollIntoView());
+    if (!home) {
+      const item = requestedRelease();
+      if (item) await select(item);
+    }
+    if(home)albums.value = (await request<{ data: Summary[] }>('/api/workspace/albums')).data;
   } catch (e) {
     error.value = e instanceof Error ? e.message : 'Unable to load workspace.';
   } finally {
     loading.value = false;
+    if (home || studio || !release.value) focusSection();
   }
 });
 onBeforeUnmount(() => {
+  window.removeEventListener('beforeunload', guardUnsaved);
+  window.removeEventListener('popstate', restoreSelection);
   stopped = true;
   epoch++;
   clearTimeout(timer);
@@ -313,83 +508,26 @@ onBeforeUnmount(() => {
 </script>
 <template>
   <div class="workspace">
-    <aside>
-      <a class="brand" href="/">sleeve<span>.</span></a>
-      <LanguagePicker />
-      <div class="rail-label">
-        {{ tr('YOUR WORKSPACE', 'SPAȚIUL TĂU DE LUCRU', 'TU ESPACIO DE TRABAJO', 'VOTRE ESPACE DE TRAVAIL') }}
-      </div>
-      <a class="rail-link active" href="/workspace">◉ &nbsp; Studio / Jackpot / Hub</a
-      ><a class="rail-link" href="/workspace/albums">Album Engine</a>
-      <a class="rail-link" href="/workspace/distribution">↗ &nbsp; {{ tr('Distribution', 'Distribuție', 'Distribución', 'Distribution') }}</a>
-      <a class="rail-link" href="/workspace/site">Site builder</a>
-      <a class="rail-link" href="/workspace/merch">Merch studio</a>
-      <a class="rail-link" href="/workspace/shows">Shows / VIP</a>
-      <a class="rail-link" href="/workspace/artist">{{
-        tr('Artist website', 'Site-ul artistului', 'Web del artista', 'Site de l’artiste')
-      }}</a>
-      <a class="rail-link" href="/workspace/tickets"
-        >◈ &nbsp; {{ tr('Tickets', 'Bilete', 'Entradas', 'Billets') }}</a
-      ><a class="rail-link" href="/account"
-        >◎ &nbsp;
-        {{
-          tr('Account security', 'Securitatea contului', 'Seguridad de la cuenta', 'Sécurité du compte')
-        }}</a
-      >
-      <div class="rail-foot">
-        <span>{{
-          tr('Signed in as', 'Conectat ca', 'Sesión iniciada como', 'Connecté en tant que')
-        }}</span><strong>{{ props.name }}</strong
-        ><button
-          @click="
-            perform(async () => {
-              const r = await request<{ redirect: string }>('/api/auth/logout', 'POST');
-              navigate(r.redirect);
-            })
-          "
-          :disabled="busy"
-        >
-          {{ tr('Sign out', 'Deconectare', 'Cerrar sesión', 'Se déconnecter') }} ↗
-        </button>
-      </div>
-    </aside>
     <main>
-      <header>
-        <div>
-          <div class="eyebrow">
-            {{
-              tr(
-                'YOUR CREATIVE WORKSPACE',
-                'SPAȚIUL TĂU DE CREAȚIE',
-                'TU ESPACIO CREATIVO',
-                'VOTRE ESPACE DE CRÉATION',
-              )
-            }}
-          </div>
-          <h1>
-            {{ tr('Good to see you,', 'Bine ai revenit,', 'Qué gusto verte,', 'Bonjour,') }}
-            <em>{{ props.name }}.</em>
-          </h1>
-          <p>
-            {{
-              tr(
-                'Your release is just the beginning. Manage its media, visuals, campaigns and live events in one place.',
-                'Lansarea e doar începutul. Gestionează fișierele media, imaginile, campaniile și evenimentele live într-un singur loc.',
-                'Tu lanzamiento es solo el principio. Gestiona archivos, imágenes, campañas y eventos en directo en un solo lugar.',
-                'Votre sortie n’est que le début. Gérez vos médias, visuels, campagnes et concerts au même endroit.',
-              )
-            }}
-          </p>
-        </div>
-        <a class="outline" href="/workspace/albums"
-          >{{
-            tr('Open Album Engine', 'Deschide Album Engine', 'Abrir Album Engine', 'Ouvrir Album Engine')
-          }}
-          ↗</a
-        >
+      <header v-if="studio" class="compact studio-head">
+        <h1>Jackpot Studio</h1>
+        <select v-if="release" aria-label="Release" :value="release.id" @change="switchStudio">
+          <option v-for="r in releases" :key="r.id" :value="r.id">{{r.title}}</option>
+        </select>
+        <a class="outline" :href="dashboard">← {{tr('Dashboard','Panou principal','Panel','Tableau de bord')}}</a>
+      </header>
+      <header v-else class="heading">
+        <h1>{{home ? artistName : 'Release Studio'}}<span>.</span></h1>
+        <a class="primary-link" href="/workspace/albums?new=1"><Plus :size="18" /> {{tr('New release','Lansare nouă','Nuevo lanzamiento','Nouvelle sortie')}}</a>
       </header>
       <div v-if="error" class="alert" role="alert">{{ requestError(error) }}</div>
-      <div v-if="loading" role="status">
+      <div v-if="selectionNotice" class="alert" role="status">{{ tr(
+        'The requested release is unavailable. Showing your latest release.',
+        'Lansarea cerută nu este disponibilă. Este afișată ultima ta lansare.',
+        'El lanzamiento solicitado no está disponible. Se muestra el más reciente.',
+        'La sortie demandée est indisponible. La plus récente est affichée.',
+      ) }}</div>
+      <ActivityPulse v-if="loading">
         {{
           tr(
             'Loading your releases…',
@@ -398,61 +536,55 @@ onBeforeUnmount(() => {
             'Chargement de vos sorties…',
           )
         }}
+      </ActivityPulse>
+      <div v-else-if="studio" class="promotion">
+        <template v-if="release">
+          <JackpotEditor ref="jackpot" id="release-jackpot" :key="'jackpot-'+release.id"
+            :release-id="release.id" :title="release.title" :master-id="master" :cover-id="cover" :prefer-selection="!!importedPair"
+            :assets="assets" @refresh-assets="refreshAssets(release.id,epoch)" :projects="projects" :disabled="busy || !!materials?.pending" :rendering="rendering" :refresh="refreshRenders" />
+        </template>
+        <a v-else class="outline" href="/workspace/albums?new=1">{{tr('Create a release','Creează o lansare','Crear lanzamiento','Créer une sortie')}} ↗</a>
       </div>
-      <div v-else class="grid">
-        <section class="card library">
-          <div class="eyebrow">
-            {{ tr('01 / RELEASES', '01 / LANSĂRI', '01 / LANZAMIENTOS', '01 / SORTIES') }}
+      <div v-else-if="home" class="home">
+        <section class="numbers" aria-label="Demo statistics">
+          <div><ChartNoAxesCombined :size="21"/><b>28 {{tr('days','zile','días','jours')}}</b><small>{{tr('Sample data','Date simulate','Datos de ejemplo','Données fictives')}}</small></div>
+          <div><b>24,860</b><small>Streams</small></div>
+          <div><b>8,410</b><small>{{tr('Listeners','Ascultători','Oyentes','Auditeurs')}}</small></div>
+          <div><b>1,284</b><small>{{tr('Saves','Salvări','Guardados','Enregistrements')}}</small></div>
+        </section>
+        <nav class="shortcuts" aria-label="Workspace">
+          <a href="/workspace/albums"><Music2/> Release Studio</a>
+          <a href="/workspace/distribution"><Radio/> {{tr('Distribution','Distribuție','Distribución','Distribution')}}</a>
+          <a href="/workspace/site"><Globe/> Site builder</a>
+          <a href="/workspace/marketing"><Mic2/> Marketing AI</a>
+          <a href="/tickets/artist"><Tickets/> Tickets</a>
+          <a href="/workspace/merch"><ShoppingBag/> Merch</a>
+          <a href="/workspace/royalties"><ChartNoAxesCombined/> Royalties</a>
+        </nav>
+        <section v-if="featured" class="published" id="published-jackpot">
+          <video :key="featured.id" controls playsinline preload="metadata" :src="'/api/v1/jobs/'+featured.preview_job_id+'/export'" />
+          <div>
+            <small>JACKPOT AI · {{tr('Published preview','Clip publicat','Vídeo publicado','Aperçu publié')}}</small>
+            <h2>{{featured.title}}</h2>
+            <select v-if="published.length>1" :value="featured.id" aria-label="Published release" @change="switchPublished">
+              <option v-for="record in published" :value="record.id" :key="record.id">{{record.title}}</option>
+            </select>
+            <nav class="shortcuts">
+              <a :href="finish(featured.id)+'#release-ads'"><Clapperboard/> Jackpot A/B</a>
+              <a :href="finish(featured.id)+'#release-materials'"><Plus/> {{tr('Manage assets','Materiale','Archivos','Médias')}}</a>
+              <a :href="finish(featured.id)+'#release-hub'"><Globe/> Artist Hub</a>
+            </nav>
           </div>
-          <h2>{{ tr('Your releases', 'Lansările tale', 'Tus lanzamientos', 'Vos sorties') }}</h2>
-          <p>
-            {{
-              tr(
-                'Create a release, upload media, approve mastering, then prepare distribution.',
-                'Creează lansarea, încarcă fișierele, aprobă masteringul și pregătește distribuția.',
-                'Crea el lanzamiento, sube los archivos, aprueba el mastering y prepara la distribución.',
-                'Créez la sortie, importez vos fichiers, approuvez le mastering et préparez la distribution.',
-              )
-            }}
-          </p>
-          <form @submit.prevent="create" class="form">
-            <label
-              >{{ tr('Release title', 'Titlul lansării', 'Título del lanzamiento', 'Titre de la sortie')
-              }}<input
-                v-model="title"
-                :placeholder="
-                  tr('Your next record', 'Următorul tău disc', 'Tu próximo disco', 'Votre prochain disque')
-                "
-                required
-                maxlength="180" /></label
-            ><label
-              >{{ tr('Release type', 'Tipul lansării', 'Tipo de lanzamiento', 'Type de sortie')
-              }}<select v-model="releaseType">
-                <option value="single">{{ releaseTypes.single }}</option>
-                <option value="ep">{{ releaseTypes.ep }}</option>
-                <option value="album">{{ releaseTypes.album }}</option>
-              </select></label
-            ><button :disabled="busy">
-              {{
-                tr(
-                  'Create release',
-                  'Creează lansare',
-                  'Crear lanzamiento',
-                  'Créer la sortie',
-                )
-              }}
-              ↗</button
-            ><small class="demo-note">{{
-              tr(
-                'Distribution is simulated after you approve your audio masters.',
-                'Distribuția este simulată după aprobarea masterelor audio.',
-                'La distribución se simula después de aprobar los másters.',
-                'La distribution est simulée après l’approbation des masters.',
-              )
-            }}</small>
-          </form>
+        </section>
+        <section id="release-library" class="library">
+          <h2>{{tr('Your releases','Lansările tale','Tus lanzamientos','Vos sorties')}}</h2>
           <div class="release-list">
-            <p v-if="!releases.length">
+            <a v-for="a in unlinked" :key="'album-'+a.id" class="release" :href="'/workspace/albums?album='+a.id">
+              <img v-if="a.status==='ready'" :src="'/api/workspace/albums/'+a.id+'/cover'" alt="" loading="lazy" />
+              <Music2 v-else/>
+              <span><b>{{a.title}}</b><small>{{releaseTypes[a.release_type]}} · {{a.artist}} · {{a.status}}</small></span><ArrowUpRight/>
+            </a>
+            <p v-if="!releases.length && !unlinked.length">
               {{
                 tr(
                   'Your first release starts here.',
@@ -462,19 +594,15 @@ onBeforeUnmount(() => {
                 )
               }}
             </p>
-            <button
-              v-for="r in releases"
-              :key="r.id"
-              class="release"
-              :class="{ selected: release?.id === r.id }"
-              :disabled="busy"
-              @click="perform(() => select(r))"
+            <a v-for="r in releases" :key="r.id" class="release" :href="finish(r.id)"
             >
-              <span class="disc">◎</span
+              <img v-if="r.source_album_id && albums.some(a => a.id === r.source_album_id && a.status === 'ready')" :src="`/api/workspace/albums/${r.source_album_id}/cover`" alt="" loading="lazy" />
+              <span v-else class="disc">◎</span
               ><span
                 ><b>{{ r.title }}</b
                 ><small
-                  >{{ releaseTypes[r.release_type] ?? r.release_type }} ·
+                  ><template v-if="r.published_at">Hub · {{tr('Published','Publicat','Publicado','Publié')}} · </template>{{ releaseTypes[r.release_type] ?? r.release_type }} ·
+                  <template v-if="r.source_album_id && albums.some(a => a.id === r.source_album_id && a.status === 'ready')">{{ tr('Approved privately','Aprobat privat','Aprobado en privado','Approuvé en privé') }} · </template>
                   {{
                     r.distribution.status === 'distributed'
                       ? tr('Live (demo)', 'Live (demo)', 'En vivo (demo)', 'En ligne (démo)')
@@ -482,24 +610,43 @@ onBeforeUnmount(() => {
                         ? tr('Needs correction', 'Necesită corecție', 'Requiere corrección', 'Correction requise')
                         : r.distribution.status === 'queued'
                           ? tr('In distribution (demo)', 'În distribuție (demo)', 'En distribución (demo)', 'En distribution (démo)')
-                          : tr('Draft', 'Ciornă', 'Borrador', 'Brouillon')
+                          : r.source_album_id ? tr('Distribution draft','Distribuție în ciornă','Distribución en borrador','Distribution en brouillon')
+                            : tr('Draft', 'Ciornă', 'Borrador', 'Brouillon')
                   }}</small
                 ></span
               ><span>↗</span>
-            </button>
+            </a>
           </div>
+
         </section>
-        <div class="content" v-if="release">
-          <ReleaseOverview
-            :title="release.title"
-            :release-type="release.release_type"
-            :distribution="release.distribution"
-            :busy="busy"
-            :has-master="masters.length > 0"
-            :has-cover="covers.length > 0"
-            :has-previews="previewRevision.length > 0"
-            @distribute="distribute"
-          />
+      </div>
+      <div v-else-if="release" class="finish">
+        <nav class="shortcuts stages">
+          <a href="/workspace#release-library"><LayoutGrid/> {{tr('Releases','Lansări','Lanzamientos','Sorties')}}</a>
+          <a v-if="release.source_album_id" :href="'/workspace/albums?album='+release.source_album_id"><Music2/> {{tr('Edit album','Editează albumul','Editar álbum','Modifier l’album')}}</a>
+          <a href="#release-media"><AudioLines/> Audio</a>
+          <a href="#release-mastering">Mastering</a>
+          <a href="#release-distribution">{{tr('Distribution','Distribuție','Distribución','Distribution')}}</a>
+          <a href="#release-materials"><Plus/> {{tr('Assets','Materiale','Archivos','Médias')}}</a>
+          <a href="#release-ads">Jackpot A/B</a><a href="#release-hub">Hub</a>
+        </nav>
+        <div class="content">
+          <AlbumImport :expanded="!originalMasters.length || initialSection === 'release-import'" v-if="release.source_album_id" id="release-import" class="card"
+            :key="'linked-' + release.id" :source-id="release.source_album_id" :release-id="release.id"
+            :disabled="busy" @imported="imported" />
+          <section class="card draft-editor" aria-labelledby="draft-editor-title">
+            <div class="eyebrow">{{ tr('RELEASE DRAFT', 'CIORNA LANSĂRII', 'BORRADOR', 'BROUILLON') }}</div>
+            <h2 id="draft-editor-title">{{ tr('Edit release details', 'Editează detaliile lansării', 'Editar lanzamiento', 'Modifier la sortie') }}</h2>
+            <p>{{ tr('Save details before distribution. Previous approved revisions are kept.', 'Salvează detaliile înainte de distribuție. Reviziile aprobate anterior se păstrează.', 'Guarda los detalles antes de distribuir.', 'Enregistre les détails avant distribution.') }}</p>
+            <form class="form" @submit.prevent="saveDraft">
+              <label>{{ tr('Title', 'Titlu', 'Título', 'Titre') }}<input v-model="draftTitle" required maxlength="180" :disabled="busy" @input="draftNotice = ''" /></label>
+              <label>{{ tr('Release type', 'Tip lansare', 'Tipo', 'Type') }}<select v-model="draftType" :disabled="busy" @change="draftNotice = ''"><option value="single">Single</option><option value="ep">EP</option><option value="album">Album</option></select></label>
+              <label>{{ tr('Planned release date', 'Data planificată', 'Fecha prevista', 'Date prévue') }}<input v-model="draftDate" type="date" :disabled="busy" @input="draftNotice = ''" /></label>
+              <button type="submit" :disabled="busy || !draftDirty || !draftTitle.trim()">{{ tr('Save draft', 'Salvează ciorna', 'Guardar borrador', 'Enregistrer le brouillon') }} ↗</button>
+            </form>
+            <p v-if="draftDirty" role="status">{{ tr('Unsaved changes', 'Modificări nesalvate', 'Cambios sin guardar', 'Modifications non enregistrées') }}</p>
+            <p v-else-if="draftNotice" role="status">{{ draftNotice }}</p>
+          </section>
           <section id="release-media" class="card">
             <div class="eyebrow">
               {{
@@ -527,10 +674,8 @@ onBeforeUnmount(() => {
                 >{{ tr('Media type', 'Tipul fișierului', 'Tipo de archivo', 'Type de fichier')
                 }}<select
                   v-model="role"
-                  @change="
-                    file = null;
-                    if (fileInput) fileInput.value = '';
-                  "
+                  :disabled="busy"
+                  @change="changeRole"
                 >
                   <option value="master">
                     {{
@@ -552,18 +697,18 @@ onBeforeUnmount(() => {
                       )
                     }}
                   </option>
-                  <option value="phone_clip">{{ tr('Opening clip (MP4 / MOV)', 'Clip de început (MP4 / MOV)', 'Clip de apertura (MP4 / MOV)', 'Clip d’ouverture (MP4 / MOV)') }}</option>
                 </select></label
               ><label
                 >{{ tr('Choose file', 'Alege fișierul', 'Elegir archivo', 'Choisir un fichier')
                 }}<input
                   ref="fileInput"
                   type="file"
-                  :accept="role === 'master' ? 'audio/mpeg,audio/wav,.wav,.mp3' : role === 'phone_clip' ? 'video/mp4,video/quicktime,.mp4,.mov' : 'image/png,image/jpeg'"
+                  :accept="role==='master' ? 'audio/mpeg,audio/wav,.wav,.mp3' : 'image/png,image/jpeg'"
+                  :disabled="busy"
                   @change="chooseFile"
                   required /></label
               ><label class="check"
-                ><input type="checkbox" v-model="consent" required />
+                ><input type="checkbox" v-model="consent" :disabled="busy || !file || oversize" required />
                 {{
                   tr(
                     'I have the rights to use this file.',
@@ -571,129 +716,72 @@ onBeforeUnmount(() => {
                     'Tengo derecho a usar este archivo.',
                     'J’ai le droit d’utiliser ce fichier.',
                   )
-                }}</label
-              ><button :disabled="busy || !file || !consent">
+                }}</label>
+              <small>{{ tr('Upload limit on this server', 'Limită de upload pe acest server', 'Límite de carga en este servidor', 'Limite de téléversement sur ce serveur') }} · {{ uploadLimit }} MiB</small>
+              <small v-if="oversize" role="alert">{{ tr('This file exceeds the upload limit.', 'Fișierul depășește limita de upload.', 'El archivo supera el límite de carga.', 'Le fichier dépasse la limite de téléversement.') }}</small>
+              <button :disabled="busy || materials?.pending || !file || !consent || oversize">
                 {{ tr('Upload media', 'Încarcă fișierul', 'Subir archivo', 'Importer le fichier') }} ↗
               </button>
+              <p v-if="uploadNotice" role="status">{{ uploadNotice === 'saved'
+                ? tr('Private asset saved.', 'Fișierul a fost salvat privat.', 'Archivo privado guardado.', 'Fichier privé enregistré.')
+                : tr('Existing private asset is available.', 'Fișierul privat existent este disponibil.', 'El archivo privado existente está disponible.', 'Le fichier privé existant est disponible.') }}</p>
             </form>
-            <div class="assets">
-              <div v-for="a in assets" :key="a.id">
-                <b>{{ assetRoles[a.role] ?? a.role }}</b><span
-                  >{{ a.mime_type }} · #{{ a.id
-                  }}<template v-if="a.duration_ms"> · {{ Math.round(a.duration_ms / 1000) }}s</template></span
-                >
-              </div>
-            </div>
-          </section>
-          <MasteringPanel :key="'mastering-' + release.id" :release-id="release.id" :sources="originalMasters" :disabled="busy" @approved="masterApproved" />
-          <WorkspaceAi :key="'ai-' + release.id" :release-id="release.id" />
-          <section id="release-jackpot" class="card jackpot">
-            <div class="eyebrow">03 / JACKPOT</div>
-            <h2>{{ tr('Make it move.', 'Dă-i viață.', 'Dale movimiento.', 'Animez votre pochette.') }}</h2>
-            <div class="jackpot-modes" role="group" aria-label="Jackpot mode">
-              <button type="button" :aria-pressed="jackpotMode === 'automatic'" @click="jackpotMode = 'automatic'">{{ tr('Automatic', 'Automat', 'Automático', 'Automatique') }}</button>
-              <button type="button" :aria-pressed="jackpotMode === 'manual'" @click="jackpotMode = 'manual'">{{ tr('Manual', 'Manual', 'Manual', 'Manuel') }}</button>
-            </div>
-            <button v-if="jackpotMode === 'automatic'" type="button" :disabled="busy || rendering || !masters.length || !covers.length" @click="generateAutomatically">
-              {{ tr('Generate 3 drafts', 'Generează 3 variante', 'Generar 3 borradores', 'Générer 3 brouillons') }}
-            </button>
-            <div v-show="jackpotMode === 'manual'" class="form">
-              <label
-                >{{
-                  tr(
-                    'Master (15 seconds minimum)',
-                    'Master (minimum 15 secunde)',
-                    'Máster (mínimo 15 segundos)',
-                    'Master (15 secondes minimum)',
-                  )
-                }}<select v-model="master" required :disabled="busy">
-                  <option :value="null" disabled>
-                    {{
-                      tr('Choose audio', 'Alege fișierul audio', 'Elegir audio', 'Choisir le fichier audio')
-                    }}
-                  </option>
-                  <option v-for="a in masters" :key="a.id" :value="a.id">
-                    {{ tr('Master #', 'Master nr. ', 'Máster n.º ', 'Master n° ') }}{{ a.id }} ·
-                    {{ Math.round((a.duration_ms ?? 0) / 1000) }}s
-                  </option>
-                </select></label
-              ><label
-                >{{ tr('Cover artwork', 'Copertă', 'Portada', 'Pochette')
-                }}<select v-model="cover" required :disabled="busy">
-                  <option :value="null" disabled>
-                    {{ tr('Choose cover', 'Alege coperta', 'Elegir portada', 'Choisir la pochette') }}
-                  </option>
-                  <option v-for="a in covers" :key="a.id" :value="a.id">
-                    {{ tr('Artwork #', 'Copertă nr. ', 'Portada n.º ', 'Pochette n° ') }}{{ a.id }}
-                  </option>
-                </select></label
-              >
-            </div>
             <AlbumImport
+              v-if="!release.source_album_id"
               :request-error="requestError"
               :key="'album-' + release.id"
               :release-id="release.id"
               :disabled="busy"
               @imported="imported"
             />
-            <label v-if="jackpotMode === 'manual' && openingClips.length">
-              {{ tr('Opening B footage', 'Filmarea pentru începutul B', 'Vídeo de apertura B', 'Vidéo d’ouverture B') }}
-              <select v-model="openingClip" :disabled="busy">
-                <option :value="null">{{ tr('Animated artwork', 'Copertă animată', 'Portada animada', 'Pochette animée') }}</option>
-                <option v-for="clip in openingClips" :key="clip.id" :value="clip.id">MP4/MOV #{{ clip.id }}</option>
-              </select>
-            </label>
-            <video v-if="jackpotMode === 'manual' && openingClip" class="opening-clip" :src="`/api/v1/releases/${release.id}/assets/${openingClip}/preview`" controls muted playsinline preload="metadata" />
-            <JackpotEditor v-if="jackpotMode === 'manual'"
-              :key="release.id"
-              :release-id="release.id"
-              :master-id="master"
-              :cover-id="cover"
-              :disabled="busy || rendering"
-              @update:masterId="master = $event"
-              @update:coverId="cover = $event"
-              @generate="generate"
-            />
-            <div v-if="projects.length" class="projects">
-              <article v-for="p in projects" :key="p.project_id">
-                <h3>
-                  {{ tr('Project #', 'Proiect nr. ', 'Proyecto n.º ', 'Projet n° ') }}{{ p.project_id }}
-                </h3>
-                <div class="variants">
-                  <div v-for="v in p.variants" :key="v.job_id || v.variant_id" class="variant">
-                    <b>{{ tr('Variant', 'Varianta', 'Variante', 'Variante') }} {{ v.variant_id }}</b
-                    ><span>{{ renderStatuses[v.status] ?? v.status }}</span
-                    ><progress
-                      v-if="['queued', 'running'].includes(v.status)"
-                      :value="v.progress_percent"
-                      max="100"
-                      :aria-label="
-                        tr(
-                          'Render progress',
-                          'Progresul randării',
-                          'Progreso de renderizado',
-                          'Progression du rendu',
-                        ) +
-                        ' ' +
-                        v.variant_id
-                      "
-                    ></progress
-                    ><video
-                      v-if="v.status === 'completed' && v.export_url"
-                      :src="v.export_url"
-                      controls
-                      preload="metadata"
-                      playsinline
-                    ></video
-                    ><a v-if="v.status === 'completed' && v.export_url" :href="v.export_url" download
-                      >{{ tr('Download MP4', 'Descarcă MP4', 'Descargar MP4', 'Télécharger le MP4') }} ↓</a
-                    >
-                  </div>
-                </div>
-              </article>
+            <ActivityPulse v-if="uploading">{{tr('Checking media…','Se verifică fișierul…','Verificando…','Vérification…')}}</ActivityPulse>
+            <p v-if="mediaError" class="error" role="alert">{{requestError(mediaError)}}</p>
+            <div class="assets">
+              <div v-for="a in assets.filter(a => ['master','mastered','cover'].includes(a.role))" :key="a.id">
+                <b>{{ assetRoles[a.role] ?? a.role }}</b><span
+                  >{{ a.mime_type }} · #{{ a.id
+                  }}<template v-if="a.duration_ms"> · {{ Math.round(a.duration_ms / 1000) }}s</template></span
+                >
+                <button type="button" :title="tr('Preview','Previzualizare','Vista previa','Aperçu')"
+                  :aria-expanded="previewAsset === a.id" @click="previewAsset=previewAsset===a.id?undefined:a.id">
+                  <X v-if="previewAsset===a.id" :size="17"/><Play v-else :size="17"/>
+                </button>
+                <button v-if="a.role !== 'mastered'" class="delete" type="button" :disabled="busy || materials?.pending"
+                  :title="tr('Remove','Șterge','Eliminar','Supprimer')" @click="removePrimary(a)"><Trash2 :size="17"/></button>
+                <template v-if="previewAsset===a.id">
+                  <img v-if="a.role==='cover'" :src="'/api/v1/releases/'+release.id+'/assets/'+a.id+'/preview'" :alt="release.title"/>
+                  <audio v-else :src="'/api/v1/releases/'+release.id+'/assets/'+a.id+'/preview'" controls @play="gallery?.pause()"/>
+                </template>
+              </div>
             </div>
           </section>
+          <ReleaseTracklist @loaded="focusSection" :key="release.id" ref="tracklistEditor" :release-id="release.id" :source-ids="originalMasters.map(a => a.id)" :release-title="release.title" :artist-name="props.artistName" :draft-version="release.draft_version" :disabled="busy || draftDirty" @saved="version => { if (release) release.draft_version = version; readinessRevision++ }" />
+          <MasteringPanel id="release-mastering" :key="'mastering-' + release.id" :release-id="release.id" :sources="originalMasters" :disabled="busy" @approved="masterApproved" />
+          <div id="release-distribution">
+          <ReleaseReadiness :release-id="release.id" :refresh-key="readinessRevision" />
+          <ReleaseOverview
+            :title="release.title"
+            :release-type="release.release_type"
+            :distribution="release.distribution"
+            :busy="busy"
+            :has-master="masters.length > 0"
+            :has-cover="covers.length > 0"
+            :has-previews="pairReady||previewRevision.length > 0"
+            @distribute="distribute"
+          />
+          </div>
+          <JackpotMaterials ref="materials" :key="'materials-' + release.id" :release-id="release.id" :title="release.title"
+            :assets="assets" :max-bytes="uploadMaxBytes" :disabled="busy" :editing="!!jackpot?.isDirty()"
+            :refresh="materialsChanged" @edit-video="openVideo($event)" />
+        <JackpotGallery v-if="release" ref="gallery" :key="'ads-'+release.id" :release-id="release.id"
+          :title="release.title" :assets="assets" :projects="projects"
+          :selection="{master:master??0,cover:cover??0}" :disabled="busy||!!materials?.pending"
+          @upload="chooseUpload" @ready="pairReady=$event" @review="job=>hubPanel?.review(job)" />
+          <WorkspaceAi :key="'ai-' + release.id" :release-id="release.id" />
+        </div>
+        <div class="promotion">
           <HubPanel
+            ref="hubPanel"
             :request-error="requestError"
             id="release-hub"
             :key="release.id"
@@ -701,45 +789,22 @@ onBeforeUnmount(() => {
             :preview-revision="previewRevision"
           />
         </div>
-        <section v-else class="card empty">
-          <div class="disc big">◎</div>
-          <h2>
-            {{
-              tr(
-                'Your next record starts here.',
-                'Următorul tău disc începe aici.',
-                'Tu próximo disco empieza aquí.',
-                'Votre prochain disque commence ici.',
-              )
-            }}
-          </h2>
-          <p>
-            {{
-              tr(
-                'Start in Studio, finish the masters, then prepare your demo distribution.',
-                'Începe în Studio, finalizează masterele, apoi pregătește distribuția demo.',
-                'Empieza en Studio, finaliza los másters y prepara la distribución demo.',
-                'Commencez dans Studio, finalisez les masters, puis préparez la distribution démo.',
-              )
-            }}
-          </p>
-        </section>
       </div>
+      <a v-else href="/workspace/albums" class="outline">Release Studio <ArrowUpRight/></a>
     </main>
   </div>
 </template>
 <style scoped>
-.jackpot-modes { display: flex; gap: .5rem; margin-block: .75rem; }
-.jackpot-modes button[aria-pressed=true] { background: var(--accent); color: #151612; }
-.opening-clip { display: block; width: min(100%, 320px); margin-block: .75rem; }
-
+.studio-head{gap:12px;flex-wrap:wrap}.studio-head select{width:auto;max-width:100%;margin-right:auto}
+header.compact{align-items:center;padding-bottom:14px;margin-bottom:20px;border-bottom:1px solid var(--border)}
+header.compact h1{font-size:26px;margin:0}
+header.compact .eyebrow{display:none}
+header.compact a{font-size:13px}
+#release-library{scroll-margin-top:16px}
+.promotion {grid-column:1/-1;min-width:0;display:grid;grid-template-columns:minmax(0,1fr);gap:20px}
 .workspace .content {
   min-width: 0;
   grid-template-columns: minmax(0, 1fr);
-}
-.workspace .rail-link:hover {
-  background: #223b64;
-  color: white;
 }
 .workspace .release {
   overflow-wrap: anywhere;
@@ -748,8 +813,7 @@ onBeforeUnmount(() => {
 .workspace .release:hover {
   translate: 3px 0;
 }
-.workspace .content > section,
-.workspace .projects article {
+.workspace .content > section {
   animation: sleeve-rise 0.35s var(--sleeve-ease) backwards;
 }
 .workspace main {
@@ -761,63 +825,7 @@ onBeforeUnmount(() => {
   letter-spacing: 0;
 }
 
-.workspace {
-  min-height: 100vh;
-  display: grid;
-  grid-template-columns: var(--rail) 1fr;
-  background: var(--background);
-  color: var(--navy);
-}
-aside {
-  position: sticky;
-  top: 0;
-  height: 100vh;
-  overflow-y: auto;
-  padding: 28px 20px;
-  display: flex;
-  flex-direction: column;
-  background: var(--navy);
-  color: white;
-  gap: 12px;
-}
-.brand {
-  font-size: 39px;
-  font-weight: 850;
-  letter-spacing: -0.09em;
-  margin-bottom: 35px;
-}
-.brand span {
-  color: var(--light-blue);
-}
-.rail-label,
-.eyebrow {
-  font-size: 10px;
-  font-weight: 850;
-  letter-spacing: 0.13em;
-  color: var(--light-blue);
-}
-.rail-link {
-  padding: 13px;
-  border-radius: 8px;
-  color: #c1d0e7;
-  font-weight: 700;
-}
-.rail-link.active {
-  background: #223b64;
-  color: white;
-}
-.rail-foot {
-  margin-top: auto;
-  display: grid;
-  gap: 8px;
-}
-.rail-foot span {
-  font-size: 11px;
-  color: #a6bad7;
-}
-.rail-foot button {
-  background: #223b64;
-}
+.eyebrow {font-size:11px;font-weight:800}
 main {
   min-width: 0;
   padding: clamp(20px, 4vw, 48px);
@@ -837,9 +845,9 @@ header {
   color: var(--deep-blue);
 }
 h1 {
-  font-size: clamp(35px, 4.7vw, 65px);
+  font-size: 32px;
   font-weight: 850;
-  letter-spacing: -0.07em;
+  letter-spacing: 0;
   line-height: 1.04;
   margin: 12px 0;
 }
@@ -851,22 +859,16 @@ h1 em {
   letter-spacing: 0;
 }
 p {
-  color: #5e738e;
+  color: var(--muted-foreground);
   line-height: 1.6;
   margin: 8px 0 15px;
-}
-.grid {
-  display: grid;
-  grid-template-columns: minmax(230px, 1fr) minmax(0, 2fr);
-  gap: 20px;
-  align-items: start;
 }
 .content {
   display: grid;
   gap: 20px;
 }
 .card {
-  background: white;
+  background: var(--card);
   border: 1px solid var(--border);
   border-radius: 14px;
   padding: 24px;
@@ -896,8 +898,8 @@ select {
   border: 1px solid var(--input);
   border-radius: 8px;
   padding: 11px;
-  background: white;
-  color: var(--navy);
+  background: var(--card);
+  color: var(--foreground);
 }
 .check {
   display: flex;
@@ -926,12 +928,12 @@ button:disabled {
 }
 .outline {
   background: transparent;
-  color: var(--navy);
+  color: var(--foreground);
   white-space: nowrap;
 }
 .demo-note {
   font-size: 11px;
-  color: #5e738e;
+  color: var(--muted-foreground);
   line-height: 1.45;
 }
 #release-media,
@@ -950,7 +952,7 @@ button:disabled {
   gap: 10px;
   text-align: left;
   background: var(--background);
-  color: var(--navy);
+  color: var(--foreground);
   border: 1px solid var(--border);
   justify-content: flex-start;
 }
@@ -958,6 +960,12 @@ button:disabled {
   background: var(--ice-blue);
   border-color: var(--light-blue);
 }
+.release img { width: 44px; height: 44px; object-fit: cover; border-radius: 6px; flex: none }
+.approved-release small:first-of-type { color: var(--success) }
+.approved-art { display:block; width:min(220px,100%); aspect-ratio:1; margin:0 auto 18px; border-radius:8px }
+.empty h2 { overflow-wrap:anywhere }
+.empty button { display:inline-flex; gap:8px; align-items:center }
+#release-import { scroll-margin: 24px }
 .release span:nth-child(2) {
   flex: 1;
   min-width: 0;
@@ -965,7 +973,7 @@ button:disabled {
 }
 .release small {
   display: block;
-  color: #5e738e;
+  color: var(--muted-foreground);
   text-transform: capitalize;
 }
 .disc {
@@ -995,6 +1003,8 @@ button:disabled {
   margin-top: 18px;
 }
 .assets > div {
+  flex-wrap:wrap;
+  align-items:center;
   display: flex;
   justify-content: space-between;
   gap: 10px;
@@ -1003,84 +1013,18 @@ button:disabled {
   text-transform: capitalize;
 }
 .assets span {
+  flex:1;
+  overflow-wrap:anywhere;
   font-size: 11px;
-  color: #5e738e;
+  color: var(--muted-foreground);
 }
-.projects article {
-  border-top: 1px solid var(--border);
-  margin-top: 24px;
-  padding-top: 16px;
-}
-.projects h3 {
-  font-weight: 850;
-}
-.variants {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 12px;
-  margin-top: 10px;
-}
-.variant {
-  display: grid;
-  gap: 8px;
-  background: var(--background);
-  padding: 12px;
-  border-radius: 9px;
-  min-width: 0;
-}
-.variant span {
-  text-transform: capitalize;
-  color: #5e738e;
-}
-.variant progress {
-  width: 100%;
-  accent-color: var(--deep-blue);
-}
-.variant video {
-  width: 100%;
-  max-height: 350px;
-  background: var(--navy);
-  border-radius: 8px;
-}
-.variant a {
-  color: var(--deep-blue);
-  font-weight: 800;
-}
-.alert {
-  background: #fff0f2;
-  color: #8e2038;
-  padding: 14px;
-  border-radius: 9px;
-  margin-bottom: 20px;
-}
-@media (max-width: 900px) {
-  .workspace {
-    grid-template-columns: 1fr;
-  }
-  aside {
-    height: auto;
-    position: static;
-    flex-direction: row;
-    align-items: center;
-    flex-wrap: wrap;
-    padding: 16px;
-  }
-  .brand {
-    margin: 0 auto 0 0;
-  }
-  .rail-label,
-  .rail-foot span,
-  .rail-foot strong {
-    display: none;
-  }
-  .rail-foot {
-    margin: 0;
-  }
-  .grid {
-    grid-template-columns: 1fr;
-  }
-}
+.assets button { min-height:40px;min-width:40px;padding:6px;background:var(--muted);color:var(--foreground);display:grid;place-items:center }
+.assets button.delete { color:var(--destructive) }
+.assets img,.assets audio { width:100%;max-height:260px;object-fit:contain }
 @media (max-width: 500px) {
+  header.compact{justify-content:flex-end;margin-bottom:10px;padding-bottom:10px}
+  header.compact>div{display:none}
+  header.compact a{padding:6px 10px}
   header {
     flex-wrap: wrap;
   }
@@ -1090,5 +1034,41 @@ button:disabled {
   .card {
     padding: 18px;
   }
+}
+.workspace{display:block;min-width:0;color:var(--foreground)}
+.workspace main{max-width:1160px;padding:28px 24px;margin:auto}
+.heading{flex-wrap:wrap;align-items:center;margin:0 0 22px}
+.heading h1,.home h2{font-size:32px;font-weight:850;letter-spacing:0;margin:0;overflow-wrap:anywhere}
+.heading h1 span{color:var(--ring)}
+.primary-link,.shortcuts a{display:inline-flex;align-items:center;gap:7px;font-weight:750;font-size:14px;padding:10px 0}
+.primary-link{color:var(--primary-foreground);background:var(--primary);border-radius:8px;padding:12px 16px}
+.home,.finish{display:grid;grid-template-columns:minmax(0,1fr);gap:24px}
+.numbers{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;padding:20px 0;border-block:1px solid var(--border)}
+.numbers div{display:grid;align-content:center;gap:4px}
+.numbers div:first-child{grid-template-columns:auto 1fr;align-items:center;gap:4px 8px}
+.numbers div:first-child small{grid-column:1/-1}
+.numbers b{font-size:23px;line-height:1.2;font-variant-numeric:tabular-nums}
+.home small{font-size:13px;color:var(--muted-foreground);font-weight:600}
+.shortcuts{display:flex;gap:4px 22px;flex-wrap:wrap}
+.shortcuts a:hover,.home a.release:hover{color:var(--deep-blue);text-decoration:underline}
+.shortcuts svg{width:17px;height:17px}
+.published{display:grid;grid-template-columns:164px minmax(0,1fr);align-items:center;gap:28px;padding-block:24px;border-block:1px solid var(--border)}
+.published video{width:100%;aspect-ratio:9/16;background:black;border-radius:8px}
+.published h2{margin:8px 0 16px}
+.published select{max-width:100%}
+.home .library h2{font-size:22px}
+.home .release-list{max-height:none;grid-template-columns:repeat(auto-fit,minmax(min(100%,310px),1fr));gap:10px;overflow:visible}
+.home a.release{border:1px solid var(--border);border-radius:8px;min-width:0;display:flex;gap:12px;align-items:center;padding:14px}
+.home a.release span:has(b){display:grid;gap:4px;flex:1;min-width:0;overflow-wrap:anywhere}
+.stages{padding-block:8px;border-block:1px solid var(--border)}
+.finish :is(section,div[id]){scroll-margin-top:80px}
+.finish .card{border:0;border-radius:0;background:transparent;padding:18px 0;border-top:1px solid var(--border)}
+.finish #release-distribution{display:grid;gap:18px}
+@media(max-width:650px){
+ .workspace main{padding:20px 16px}
+ .numbers{grid-template-columns:1fr 1fr}
+ .published{grid-template-columns:108px minmax(0,1fr);gap:16px}
+ .published h2,.heading h1{font-size:24px}
+ .shortcuts{gap:2px 16px}
 }
 </style>

@@ -103,7 +103,12 @@ class WorkspaceSecurityTest extends TestCase
     public function test_media_is_scoped_and_real_ab_video_exports_are_private(): void
     {
         if (!Process::run(['ffmpeg', '-version'])->successful() || !Process::run(['ffprobe', '-version'])->successful()) $this->markTestSkipped('FFmpeg required');
-        Storage::fake('local');
+        // Independent PHPUnit processes must not clean each other's in-flight renders.
+        $root = sys_get_temp_dir().'/sleeve-ab-'.bin2hex(random_bytes(12));
+        mkdir($root,0700);
+        $this->beforeApplicationDestroyed(fn () => \Illuminate\Support\Facades\File::deleteDirectory($root));
+        config(['filesystems.disks.local.root'=>$root]);
+        Storage::forgetDisk('local');
         $this->getJson('/api/v1/releases')->assertUnauthorized();
         $owner = User::factory()->create();
         $other = User::factory()->create();
@@ -188,7 +193,18 @@ class WorkspaceSecurityTest extends TestCase
                 'youtube_music' => 'https://music.youtube.com/watch?v=AbC_123-XyZ'];
             $choice['streaming_links'] = $streaming;
             $hubUrl = $this->postJson($hubApi, $choice)->assertOk()->assertJsonPath('hub.streaming_links', $streaming)->json('hub.url');
+            $dashboard = fn () => collect($this->getJson('/api/v1/releases')->assertOk()->json('releases'))->firstWhere('id', $release);
+            $published = $dashboard();
+            $this->assertNotNull($published['published_at']);
+            $this->assertSame($choice['job_id'], $published['preview_job_id']);
             $this->postJson($hubApi, $choice)->assertOk()->assertJsonPath('hub.url', $hubUrl);
+            $this->getJson('/highlights')->assertExactJson(['items' => []]);
+            $this->postJson($hubApi, $choice + ['listed' => true])->assertOk()->assertJsonPath('hub.url', $hubUrl);
+            $this->getJson('/highlights')->assertJsonCount(1, 'items')->assertJsonPath('items.0.url', $hubUrl)
+                ->assertJsonMissingPath('items.0.export_url')->assertJsonMissingPath('items.0.job_id');
+            $this->postJson($hubApi, $choice + ['listed' => false])->assertOk()->assertJsonPath('hub.url', $hubUrl);
+            $this->getJson('/highlights')->assertExactJson(['items' => []]);
+            $this->postJson($hubApi, $choice + ['listed' => true])->assertOk();
             $link = $this->postJson($campaignApi, ['job_id' => $result[0]['job_id']])->assertOk()->json('url');
             $this->postJson($campaignApi, ['job_id' => $result[0]['job_id']])->assertOk()->assertJsonPath('url', $link);
             $otherLink = $this->postJson($campaignApi, ['job_id' => $result[1]['job_id']])->assertOk()->json('url');
@@ -240,6 +256,7 @@ class WorkspaceSecurityTest extends TestCase
             $changed['streaming_links'] = ['spotify' => $streaming['spotify']];
             $updatedHub = $this->postJson($hubApi, $changed)->assertOk()->assertJsonPath('hub.streaming_links', $changed['streaming_links'])->json('hub.url');
             $this->assertNotSame($hubUrl, $updatedHub);
+            $this->getJson('/highlights')->assertJsonPath('items.0.url', $updatedHub);
             $this->get($hubUrl)->assertNotFound();
             $this->get($link)->assertNotFound();
             $this->actingAs($other)->deleteJson($booking)->assertOk();
@@ -248,6 +265,10 @@ class WorkspaceSecurityTest extends TestCase
             $this->actingAs($owner);
             $this->get($updatedHub, ['X-Inertia' => 'true', 'X-Inertia-Version' => (string) app(\Inertia\Middleware::class)->version(request())])->assertOk()->assertJsonPath('props.streamingLinks', $changed['streaming_links']);
             $this->deleteJson($hubApi)->assertOk()->assertJsonPath('hub', null);
+            $unpublished = $dashboard();
+            $this->assertNull($unpublished['published_at']);
+            $this->assertNull($unpublished['preview_job_id']);
+            $this->getJson('/highlights')->assertExactJson(['items' => []]);
             $this->get($updatedHub)->assertNotFound();
             $this->get($hubUrl)->assertNotFound();
             $this->get($hubUrl.'/preview')->assertNotFound();

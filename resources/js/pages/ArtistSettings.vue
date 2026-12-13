@@ -8,7 +8,10 @@ import Artist from './Artist.vue';
 import { defaults, colors, mainRelease, storeLink, theme, type ArtistSite } from '../lib/artist';
 import { request } from '../lib/session';
 
-const props = defineProps<ArtistSite & { url: string | null }>();
+import type { SiteLayout, Block, Product } from '@/lib/siteBuilder';
+const props = defineProps<ArtistSite & { url: string | null; site?: ArtistSite & {
+  layout: SiteLayout; blocks: Block[]; products: Product[];
+} }>();
 const saved = ref(props.profile);
 const savedDesign = ref({ ...defaults, ...props.design });
 const design = ref({ ...savedDesign.value });
@@ -97,6 +100,7 @@ async function change(action: 'save' | 'publish' | 'unpublish') {
   <main class="editor">
     <header>
       <a href="/workspace"><ArrowLeft :size="18" /> {{ tr('Workspace', 'Spațiu de lucru', 'Espacio de trabajo', 'Espace de travail') }}</a>
+      <a href="/workspace/site"><Globe :size="18" /> Site builder</a>
       <LanguagePicker v-if="!showing" />
       <button class="secondary" :disabled="!profile.name || busy" @click="openPreview"><Eye :size="18" /> {{ tr('Preview', 'Previzualizare', 'Vista previa', 'Aperçu') }}</button>
     </header>
@@ -114,6 +118,8 @@ async function change(action: 'save' | 'publish' | 'unpublish') {
         <p class="counter">{{ bio.length }} / 1200</p>
         <fieldset :disabled="busy">
           <legend>{{ tr('Art direction','Direcție vizuală','Dirección visual','Direction artistique') }}</legend>
+          <a v-if="site" href="/workspace/site">Site builder <ArrowUpRight :size="16" /></a>
+          <template v-else>
           <div class="sample" :style="theme(selected?.identity,design)">
             <b>{{ profile.name || 'Sleeve' }}</b><span>{{ selected?.title }}</span>
           </div>
@@ -136,6 +142,7 @@ async function change(action: 'save' | 'publish' | 'unpublish') {
             <select v-model="design.layout"><option value="music">{{ tr('Music','Muzică','Música','Musique') }}</option><option value="tour">{{ tr('Shows','Concerte','Conciertos','Concerts') }}</option><option value="bio">{{ tr('Bio','Biografie','Biografía','Biographie') }}</option></select>
           </label>
           <label class="consent"><input type="checkbox" v-model="design.popup" />{{ tr('Release pop-up · once per session','Anunț lansare · o dată pe sesiune','Anuncio de lanzamiento · una vez por sesión','Annonce de sortie · une fois par session') }}</label>
+          </template>
           <label>{{ tr('Merch link','Link magazin','Enlace de tienda','Lien boutique') }}
             <input type="url" v-model.trim="design.shop" placeholder="https://artist.bandcamp.com/merch" maxlength="300" :aria-invalid="shopError" />
           </label>
@@ -174,19 +181,20 @@ async function change(action: 'save' | 'publish' | 'unpublish') {
           : tr('Website preview', 'Previzualizarea site-ului', 'Vista previa del sitio web', 'Aperçu du site') }}</b>
         <button autofocus class="secondary" @click="preview?.close()"><X :size="18" /> {{ tr('Close', 'Închide', 'Cerrar', 'Fermer') }}</button>
       </div>
-      <Artist v-if="showing" :design="design" preview :profile="profile" :releases="releases" :events="events" />
+      <Artist v-if="showing && site" v-bind="site" :design="design" preview :profile="profile" :city-url="null" />
+      <Artist v-else-if="showing" :design="design" preview :profile="profile" :releases="releases" :events="events" />
     </dialog>
   </main>
 </template>
 
 <style scoped>
 fieldset{min-width:0;margin-top:28px}legend{font-size:1.35rem;font-weight:800;margin-bottom:12px}
-select{display:block;width:100%;font-weight:600;border:1px solid #9ab0cc;border-radius:6px;background:white;padding:10px;margin-top:6px}
+select{display:block;width:100%;font-weight:600;border:1px solid #9ab0cc;border-radius:6px;background: var(--card);padding:10px;margin-top:6px}
 .sample{display:grid;gap:18px;padding:22px;background:var(--paper);color:var(--ink);border-left:10px solid var(--signal);overflow-wrap:anywhere}
 .sample b{font:var(--slant) var(--weight) 2rem/1.1 var(--display)}.sample span{color:var(--highlight)}
 .choices{display:flex;gap:12px;flex-wrap:wrap}.choices label{position:relative;display:grid;justify-items:center;gap:6px;cursor:pointer;font-size:13px}
 .choices i{height:34px;width:34px;border-radius:50%;border:1px solid #0002}.choices input{position:absolute;opacity:0;inset:0;cursor:pointer}
-.choices input:checked+i{outline:2px solid var(--navy);outline-offset:3px}.choices input:focus-visible+i{outline:3px dashed var(--deep-blue);outline-offset:3px}
+.choices input:checked+i{outline:2px solid var(--foreground);outline-offset:3px}.choices input:focus-visible+i{outline:3px dashed var(--deep-blue);outline-offset:3px}
 
 .editor { width:min(1050px, 90%); margin:auto; padding:26px 0 80px; }
 header, .bar, .counts a, button, a, .consent { display:flex; align-items:center; gap:10px; }
@@ -198,10 +206,10 @@ h2 { margin-bottom:18px; }
 .columns { display:grid; grid-template-columns:1.45fr 1fr; gap:42px; }
 form, section { min-width:0; padding-top:24px; border-top:2px solid var(--navy); }
 label { display:block; font-weight:800; margin:18px 0 8px; }
-input:not([type=checkbox]), textarea { display:block; width:100%; border:1px solid #9ab0cc; padding:12px; border-radius:6px; background:white; }
-input[type=checkbox] { width:20px; height:20px; flex-shrink:0; accent-color:var(--navy); }
+input:not([type=checkbox]), textarea { display:block; width:100%; border:1px solid #9ab0cc; padding:12px; border-radius:6px; background: var(--card); }
+input[type=checkbox] { width:20px; height:20px; flex-shrink:0; accent-color:var(--ring); }
 textarea { resize:vertical; }
-p { margin:8px 0; color:#455972; }
+p { margin:8px 0; color:var(--muted-foreground); }
 .counter { text-align:right; font-size:.8rem; }
 .counts { margin:18px 0; }
 .counts a { border-bottom:1px solid var(--border); }
@@ -211,14 +219,14 @@ a:hover, .site-link { text-decoration:underline; }
 .site-link { overflow-wrap:anywhere; }
 button { padding:10px 16px; border-radius:8px; min-height:44px; font-weight:800; background:var(--navy); color:white; border:1px solid; }
 form button, section button { margin-top:16px; }
-.secondary { background:white; color:var(--navy); }
-button:hover:not(:disabled) { background:var(--deep-blue); color:white; }
+.secondary { background: var(--card); color: var(--foreground); }
+button:hover:not(:disabled) { background: #234f87; color:white; }
 button:disabled { opacity:.5; }
-.danger, [role=alert] { color:var(--destructive); }
-[role=status] { color:#16653a; }
+.danger, [role=alert] { color:var(--destructive); background:var(--error-bg); }
+[role=status] { color:var(--success); }
 [role] { margin-bottom:24px; font-weight:700; }
 dialog { width:100%; height:100dvh; max-width:none; max-height:none; overscroll-behavior:contain; }
-.bar { background:white; padding:8px 5%; position:sticky; top:0; z-index:2; }
+.bar { background: var(--card); padding:8px 5%; position:sticky; top:0; z-index:2; }
 @media (max-width:740px) {
   .columns { grid-template-columns:1fr; }
   h1 { font-size:1.8rem; margin:26px 0; }
