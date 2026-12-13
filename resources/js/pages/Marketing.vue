@@ -1,15 +1,15 @@
 <script setup lang="ts">
 import { locale, tr } from '@/lib/i18n';
 import ThemeToggle from '@/components/ThemeToggle.vue';
-import ReleaseHighlights from '@/components/ReleaseHighlights.vue';
 import SiteFooter from '@/components/SiteFooter.vue';
-import AppDownloads from '@/components/AppDownloads.vue';
 import LanguagePicker from '@/components/LanguagePicker.vue';
 import { computed, defineAsyncComponent, ref } from "vue";
 import type { Catalog } from '@/lib/subscriptions';
-import PlanPicker from '@/components/PlanPicker.vue';
 import { ArrowUpRight } from "@lucide/vue";
-import AccountMenu from "../components/auth/AccountMenu.vue";
+const AccountMenu = defineAsyncComponent(() => import('../components/auth/AccountMenu.vue'));
+const AppDownloads = defineAsyncComponent(() => import('@/components/AppDownloads.vue'));
+const PlanPicker = defineAsyncComponent(() => import('@/components/PlanPicker.vue'));
+const ReleaseHighlights = defineAsyncComponent(() => import('@/components/ReleaseHighlights.vue'));
 const tokenEmailLink = /^#(verify-email|reset-password)\?/.test(
   window.location.hash,
 );

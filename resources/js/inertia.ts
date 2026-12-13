@@ -1,7 +1,6 @@
 import { createInertiaApp } from "@inertiajs/vue3";
 import { createApp, h, defineComponent, type DefineComponent } from "vue";
 import "./style.css";
-import AuthenticatedLayout from './layouts/AuthenticatedLayout.vue';
 import { initTheme } from './lib/themeMode';
 initTheme();
 
@@ -34,7 +33,10 @@ createInertiaApp({
     const load = pages[`./pages/${name}.vue`];
     if (!load) throw new Error('Unknown page: ' + name);
     const page = (await load()).default;
-    if (authenticatedPages.has(name)) page.layout = AuthenticatedLayout;
+    if (authenticatedPages.has(name)) {
+      const { default: AuthenticatedLayout } = await import('./layouts/AuthenticatedLayout.vue');
+      page.layout = AuthenticatedLayout;
+    }
     return page;
   },
   setup({ el, App, props, plugin }) {
