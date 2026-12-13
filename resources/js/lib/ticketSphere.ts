@@ -12,12 +12,12 @@ export function createRenderer(canvas: HTMLCanvasElement, lite: boolean, refresh
   camera.position.z = 4;
   const texture = new TextureLoader().load(earthUrl, refresh, undefined, failed);
   texture.colorSpace = SRGBColorSpace;
-  texture.anisotropy = Math.min(renderer.capabilities.getMaxAnisotropy(), lite ? 2 : 8);
+  texture.anisotropy = Math.min(renderer.capabilities.getMaxAnisotropy(), lite ? 2 : 16);
   const relief = new TextureLoader().load(heightUrl, refresh);
-  const segments = lite ? 144 : 320;
+  const segments = lite ? 128 : 256;
   const earth = new Mesh(new SphereGeometry(1, segments, segments / 2), new MeshPhongMaterial({
     map: texture, shininess: 16, specular: 0x173746,
-    bumpMap: relief, bumpScale: .026, displacementMap: relief, displacementScale: .045,
+    bumpMap: relief, bumpScale: .026,
   }));
   const sun = new DirectionalLight(0xffffff, 3.3);
   sun.position.set(-3, 4, 5);
