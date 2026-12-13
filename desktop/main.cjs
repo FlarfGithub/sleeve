@@ -3,7 +3,7 @@ const path = require('node:path');
 const { pathToFileURL } = require('node:url');
 
 const demo = pathToFileURL(path.join(__dirname, '../dist-desktop/index.html'));
-const liveSite = new URL('https://sleeve-production-fwm9xb.laravel.cloud/');
+const liveSite = new URL('https://sleeve-production-fwm9xb.laravel.cloud/workspace');
 const workspace = new URL('http://127.0.0.1:8000/workspace');
 const mediaWorkspace = new URL('http://127.0.0.1:8010/workspace');
 const sleeveOrigins = new Set([liveSite.origin, workspace.origin, mediaWorkspace.origin]);

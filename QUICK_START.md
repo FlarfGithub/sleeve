@@ -79,7 +79,7 @@ install -m 0644 "release-desktop/Sleeve Studio Setup 0.2.1.exe" storage/app/down
 
 Pe Linux, marchează AppImage ca executabil înainte de lansare. Installerul Windows al prototipului este nesemnat. APK-ul Android 8+ folosește cheia de test locală. Actualizarea în loc a APK-ului necesită aceeași cheie la compilare.
 
-Cu Node 24 și pnpm 12, rulează `pnpm install --frozen-lockfile`, apoi `pnpm desktop`. Aplicația Electron deschide [Sleeve în producție](https://sleeve-production-fwm9xb.laravel.cloud/). **Sleeve → Offline Demo** deschide demo-ul cu date fictive fără conexiune. Aplicația folosește o sesiune separată de browser.
+Cu Node 24 și pnpm 12, rulează `pnpm install --frozen-lockfile`, apoi `pnpm desktop`. Aplicația Electron deschide direct [workspace-ul Sleeve](https://sleeve-production-fwm9xb.laravel.cloud/workspace), fără pagina principală de prezentare. **Sleeve → Offline Demo** deschide demo-ul cu date fictive fără conexiune. Aplicația folosește o sesiune separată de browser.
 
 Pentru dezvoltare cu Laravel local, pornește serverul ca în secțiunea 2 și selectează **Sleeve → Local Workspace (8000)**. Pentru serverul media (`composer dev:media`), selectează **Local Workspace (8010)**.
 
